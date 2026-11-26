@@ -20,9 +20,11 @@ const {
 } = require('./lib/bitbucket-service');
 
 const {
+  parseConfluenceInput,
   extractPageIdFromInput,
   listSpaces,
   listSpacePages,
+  findPageBySpaceAndTitle,
   getPageById,
   getChildPages,
   getPageAttachments,
@@ -945,14 +947,16 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
 
       const body = await readJson(req);
       const rawPageInput = (body?.pageId || body?.pageInput || '').trim();
-      const resolvedPageId = extractPageIdFromInput(rawPageInput);
-      const spaceKey = (body?.spaceKey || '').trim();
+      const parsedInput = parseConfluenceInput(rawPageInput);
+      let resolvedPageId = parsedInput.pageId;
+      const spaceKey = (body?.spaceKey || parsedInput.spaceKey || '').trim();
+      const parsedTitle = parsedInput.title;
       const includeChildren = body?.includeChildren !== false;
       const includeComments = body?.includeComments !== false;
       const includeAttachments = body?.includeAttachments !== false;
       const maxPages = Math.min(Math.max(Number(body?.maxPages) || 10, 1), 30);
 
-      if (!resolvedPageId && !spaceKey) {
+      if (!resolvedPageId && !parsedTitle && !spaceKey) {
         return send(res, 400, {
           error: 'Provide a valid Confluence Page URL/ID or a Space Key.'
         });
@@ -964,6 +968,21 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
         token: process.env.CONFLUENCE_TOKEN,
         buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined
       };
+
+      // Resolve title-based URLs like viewpage.action?spaceKey=...&title=... or /display/SPACE/Title
+      if (!resolvedPageId && parsedTitle) {
+        const matched = await findPageBySpaceAndTitle({
+          ...confAuth,
+          spaceKey,
+          title: parsedTitle
+        });
+        if (!matched) {
+          return send(res, 404, {
+            error: `Confluence page not found for title "${parsedTitle}"${spaceKey ? ` in space "${spaceKey}"` : ''}.`
+          });
+        }
+        resolvedPageId = matched.id;
+      }
 
       const loadedPages = [];
       const loadedAttachments = [];

@@ -404,6 +404,7 @@ main{
   border-radius:18px;
   font-size:13.5px;
   line-height:1.6;
+  overflow-wrap:anywhere;
   word-break:break-word;
 }
 .msg-row.user .msg-bubble{
@@ -457,17 +458,18 @@ main{
   font-size:11.5px;
   color:var(--slate600);
   line-height:1.45;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .composer{padding:14px 16px;border-top:1px solid var(--slate100);background:#fff}
-.starters{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.starters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .starter{
-  white-space:nowrap;
   border:1px solid var(--slate200);
   background:var(--slate50);
   border-radius:999px;
-  padding:7px 12px;
-  font-size:11.5px;
+  padding:6px 11px;
+  font-size:11px;
   font-weight:600;
   color:var(--slate600);
 }
