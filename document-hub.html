@@ -1180,24 +1180,16 @@ document.getElementById('uploadDocumentBtn').addEventListener('click', async () 
   btn.innerHTML = '<span class="spin">⟳</span> Uploading &amp; Indexing...';
 
   try {
-    const arrayBuffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(arrayBuffer);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    const base64 = btoa(binary);
-
     const response = await fetch('/api/document/upload', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fileName: file.name,
-        content: base64
-      })
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name)
+      },
+      body: file
     });
 
-    const result = await response.json();
+    const result = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
     if (!response.ok) {
       throw new Error(result.error || 'Upload failed.');
     }

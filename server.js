@@ -103,22 +103,40 @@ function send(res, status, body, type = 'application/json') {
   res.end(type.includes('json') ? JSON.stringify(body) : body);
 }
 
-function readJson(req) {
+function readRawBody(req, maxBytes = 100 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
-    let d = '';
-    req.on('data', c => {
-      d += c;
-      if (d.length > 10e6) req.destroy();
-    });
-    req.on('end', () => {
-      try {
-        resolve(JSON.parse(d || '{}'));
-      } catch (e) {
-        reject(e);
+    const chunks = [];
+    let totalBytes = 0;
+    let exceeded = false;
+
+    req.on('data', chunk => {
+      if (exceeded) return;
+      totalBytes += chunk.length;
+      if (totalBytes > maxBytes) {
+        exceeded = true;
+        const err = new Error(`Upload too large. Maximum allowed size is ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+        err.statusCode = 413;
+        reject(err);
+        req.resume();
+        return;
       }
+      chunks.push(chunk);
     });
-    req.on('error', reject);
+
+    req.on('end', () => {
+      if (!exceeded) resolve(Buffer.concat(chunks));
+    });
+
+    req.on('error', err => {
+      if (!exceeded) reject(err);
+    });
   });
+}
+
+async function readJson(req, maxBytes = 25 * 1024 * 1024) {
+  const buf = await readRawBody(req, maxBytes);
+  const textBody = buf.toString('utf8');
+  return JSON.parse(textBody || '{}');
 }
 
 // HTTP Header Builder.
@@ -1308,29 +1326,45 @@ ${matches.join('\n\n---\n\n')}`
       req.method === 'POST' &&
       req.url === '/api/document/upload'
     ) {
-      const body = await readJson(req);
+      const contentType = String(req.headers['content-type'] || '').toLowerCase();
+      let fileName = '';
+      let buffer = null;
 
-      if (!body?.fileName || !body?.content) {
+      if (contentType.includes('application/octet-stream')) {
+        const rawHeaderName = req.headers['x-file-name'] || '';
+        try {
+          fileName = decodeURIComponent(String(rawHeaderName)).trim();
+        } catch {
+          fileName = String(rawHeaderName).trim();
+        }
+        buffer = await readRawBody(req, 100 * 1024 * 1024);
+      } else {
+        const body = await readJson(req, 100 * 1024 * 1024);
+        fileName = String(body?.fileName || '').trim();
+        if (body?.content) {
+          buffer = Buffer.from(body.content, 'base64');
+        }
+      }
+
+      if (!fileName || !buffer || buffer.length === 0) {
         return send(res, 400, {
-          error: 'fileName and content are required'
+          error: 'fileName and file content are required'
         });
       }
 
-      const buffer = Buffer.from(body.content, 'base64');
-
       const extractedText = await extractTextFromDocument({
-        fileName: body.fileName,
+        fileName,
         fileBuffer: buffer
       });
 
       setDocumentContext({
-        fileName: body.fileName,
+        fileName,
         rawText: extractedText
       });
 
       return send(res, 200, {
         success: true,
-        fileName: body.fileName,
+        fileName,
         characters: extractedText.length
       });
     }
@@ -1865,7 +1899,7 @@ ${safeJiraContext}
 
     send(res, 404, { error: 'Not found' });
   } catch (e) {
-    send(res, 500, { error: e.message || 'Unexpected error' });
+    send(res, e.statusCode || 500, { error: e.message || 'Unexpected error' });
   }
 });
 
