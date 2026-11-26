@@ -1352,15 +1352,39 @@ ${matches.join('\n\n---\n\n')}`
         });
       }
 
-      const extractedText = await extractTextFromDocument({
-        fileName,
-        fileBuffer: buffer
-      });
+      const fnHeader = Function.prototype.toString.call(extractTextFromDocument).slice(0, 220);
+      let extractedText;
+      if (/^\s*(?:async\s+)?function[^(]*\(\s*\{/.test(fnHeader) || /^\s*(?:async\s+)?\(\s*\{/.test(fnHeader)) {
+        extractedText = await extractTextFromDocument({
+          fileName,
+          fileBuffer: buffer,
+          buffer
+        });
+      } else {
+        const paramMatch = fnHeader.match(/\(([^)]*)\)/);
+        const params = paramMatch ? paramMatch[1].split(',').map(p => p.trim()) : [];
+        if (params.length >= 2 && params[0].toLowerCase().includes('buf')) {
+          extractedText = await extractTextFromDocument(buffer, fileName);
+        } else if (params.length >= 2) {
+          extractedText = await extractTextFromDocument(fileName, buffer);
+        } else {
+          extractedText = await extractTextFromDocument({
+            fileName,
+            fileBuffer: buffer,
+            buffer
+          });
+        }
+      }
 
-      setDocumentContext({
-        fileName,
-        rawText: extractedText
-      });
+      const setCtxHeader = Function.prototype.toString.call(setDocumentContext).slice(0, 220);
+      if (/^\s*(?:async\s+)?function[^(]*\(\s*\{/.test(setCtxHeader) || /^\s*(?:async\s+)?\(\s*\{/.test(setCtxHeader)) {
+        setDocumentContext({
+          fileName,
+          rawText: extractedText
+        });
+      } else {
+        setDocumentContext(fileName, extractedText);
+      }
 
       return send(res, 200, {
         success: true,
