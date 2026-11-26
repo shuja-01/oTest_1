@@ -392,6 +392,49 @@ main{min-width:0;flex:1;padding:24px 28px;max-width:1520px;margin:0 auto;width:1
 .dist-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#4f46e5,#06b6d4)}
 .dist-val{width:30px;text-align:right;font-weight:700;color:var(--slate800);font-size:11px}
 
+.type-cards-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:12px;
+}
+.type-card{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 14px;
+  border-radius:14px;
+  background:#fff;
+  border:1px solid var(--slate200);
+  min-width:155px;
+  cursor:pointer;
+  transition:all .16s ease;
+}
+.type-card:hover{
+  transform:translateY(-1px);
+  border-color:#a5b4fc;
+  box-shadow:0 6px 16px rgba(79,70,229,.09);
+}
+.type-card-icon{
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  font-size:16px;
+  background:var(--indigoSoft);
+  color:var(--indigo);
+  flex:none;
+}
+.type-card.t-defect .type-card-icon{background:#fef2f2;color:#dc2626}
+.type-card.t-test .type-card-icon{background:#f5f3ff;color:#7c3aed}
+.type-card.t-story .type-card-icon{background:#ecfdf5;color:#059669}
+.type-card.t-task .type-card-icon{background:#eff6ff;color:#2563eb}
+.type-card.t-epic .type-card-icon{background:#fffbeb;color:#d97706}
+.type-card-name{font-size:11px;font-weight:700;color:var(--slate500);line-height:1.2}
+.type-card-count{font-size:20px;font-weight:800;color:var(--slate900);line-height:1.2;margin-top:2px}
+.type-card-pct{font-size:10px;color:var(--slate400);font-weight:600;margin-left:4px}
+
 .workspace{
   display:grid;
   grid-template-columns:minmax(0,1.55fr) minmax(330px,.75fr);
@@ -884,12 +927,13 @@ textarea{
 
     <section id="jiraAnalyticsStrip" class="card analytics-strip hidden">
       <div class="side-title">
-        <h3 style="margin:0;font-size:14px">Live Jira Context Breakdown</h3>
+        <h3 id="analyticsHeading" style="margin:0;font-size:15px">Live Jira Ticket Breakdown</h3>
         <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
       </div>
+      <div id="issueTypeCardsRow" class="type-cards-row"></div>
       <div class="analytics-grid">
         <div class="analytics-panel">
-          <h4>Issue types</h4>
+          <h4>All issue types</h4>
           <div id="issueTypeDistList"></div>
         </div>
         <div class="analytics-panel">
@@ -1057,6 +1101,7 @@ let domain = "";
 let application = "";
 let showAllSources = false;
 let metadataLoaded = false;
+let activeAnalyticsSource = "jira";
 
 let jiraMetadata = {
   domains: [],
@@ -1195,7 +1240,7 @@ function fillAppSelectDropdown() {
   renderStarters();
 }
 
-function renderDistributionBars(containerId, distObj, totalCount) {
+function renderDistributionBars(containerId, distObj, totalCount, maxItems = 12) {
   const el = $(containerId);
   const entries = Object.entries(distObj || {}).sort((a, b) => b[1] - a[1]);
   if (entries.length === 0) {
@@ -1204,7 +1249,7 @@ function renderDistributionBars(containerId, distObj, totalCount) {
   }
   const denom = Math.max(totalCount || entries.reduce((s, [, v]) => s + v, 0), 1);
   el.innerHTML = entries
-    .slice(0, 6)
+    .slice(0, maxItems)
     .map(([label, val]) => {
       const pct = Math.max(Math.round((val / denom) * 100), 4);
       return `
@@ -1218,20 +1263,88 @@ function renderDistributionBars(containerId, distObj, totalCount) {
     .join("");
 }
 
-function renderJiraAnalytics(jiraData) {
+function getIssueTypeStyle(typeName) {
+  const lower = String(typeName || "").toLowerCase();
+  if (lower.includes("defect") || lower.includes("bug") || lower.includes("incident")) {
+    return { cls: "t-defect", icon: "🐞" };
+  }
+  if (lower.includes("test")) {
+    return { cls: "t-test", icon: "🧪" };
+  }
+  if (lower.includes("story") || lower.includes("ust") || lower.includes("requirement") || lower.includes("feature")) {
+    return { cls: "t-story", icon: "📘" };
+  }
+  if (lower.includes("epic")) {
+    return { cls: "t-epic", icon: "⚡" };
+  }
+  return { cls: "t-task", icon: "📌" };
+}
+
+function formatIssueTypeSummaryLine(issueTypeDistribution) {
+  const entries = Object.entries(issueTypeDistribution || {}).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) return "";
+  return entries.map(([type, count]) => `${type}: ${count}`).join(" • ");
+}
+
+function renderJiraAnalytics(jiraData, programData) {
   const strip = $("jiraAnalyticsStrip");
-  if (!jiraData || !jiraData.count) {
+  const hasJira = Boolean(jiraData && jiraData.count > 0);
+  const hasProgram = Boolean(programData && programData.loaded && programData.analytics);
+
+  if (!hasJira && !hasProgram) {
     strip.classList.add("hidden");
     return;
   }
 
-  strip.classList.remove("hidden");
-  const analytics = jiraData.analytics || {};
-  $("analyticsMeta").textContent = `${jiraData.count} loaded of ${jiraData.total ?? jiraData.count} matching`;
+  const useJira = (activeAnalyticsSource === "program" && hasProgram) ? false : hasJira;
+  const activeSource = useJira ? "jira" : "program";
+  const totalCount = useJira ? jiraData.count : (programData.totalIssues || 0);
+  const totalMatching = useJira ? (jiraData.total ?? jiraData.count) : (programData.totalIssues || 0);
+  const analytics = (useJira ? jiraData.analytics : programData.analytics) || {};
 
-  renderDistributionBars("issueTypeDistList", analytics.issueTypeDistribution, jiraData.count);
-  renderDistributionBars("statusDistList", analytics.statusDistribution, jiraData.count);
-  renderDistributionBars("phaseDistList", analytics.testPhaseDistribution, jiraData.count);
+  strip.classList.remove("hidden");
+  $("analyticsHeading").textContent = useJira
+    ? "Live Jira Ticket Breakdown"
+    : `Live Program Knowledge Breakdown (${programData.projectName || "Program"})`;
+  $("analyticsMeta").textContent = `${totalCount} loaded${totalMatching > totalCount ? ` of ${totalMatching} matching` : ""}`;
+
+  // Prominent ticket-type cards row (Test Cases, Defects, Bugs, UST, Stories, etc.)
+  const typeEntries = Object.entries(analytics.issueTypeDistribution || {}).sort((a, b) => b[1] - a[1]);
+  const cardsRow = $("issueTypeCardsRow");
+  if (typeEntries.length === 0) {
+    cardsRow.innerHTML = "";
+  } else {
+    const denom = Math.max(totalCount, 1);
+    cardsRow.innerHTML = typeEntries
+      .map(([typeName, count]) => {
+        const st = getIssueTypeStyle(typeName);
+        const pct = Math.round((count / denom) * 100);
+        return `
+          <div class="type-card ${st.cls}" data-issue-type="${escapeHtml(typeName)}" title="Click to ask AI about ${escapeHtml(typeName)} tickets">
+            <div class="type-card-icon">${st.icon}</div>
+            <div>
+              <div class="type-card-name">${escapeHtml(typeName)}</div>
+              <div class="type-card-count">${count}<span class="type-card-pct">${pct}%</span></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    cardsRow.querySelectorAll("[data-issue-type]").forEach(card => {
+      card.onclick = () => {
+        const t = card.dataset.issueType;
+        $("knowledgeSource").value = activeSource;
+        $("knowledgeSource").onchange();
+        ask(`Summarize all loaded "${t}" Jira tickets, including key issues and statuses.`);
+        $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    });
+  }
+
+  renderDistributionBars("issueTypeDistList", analytics.issueTypeDistribution, totalCount, 20);
+  renderDistributionBars("statusDistList", analytics.statusDistribution, totalCount, 8);
+  renderDistributionBars("phaseDistList", analytics.testPhaseDistribution, totalCount, 8);
 
   const scenarios = analytics.scenarios || [];
   if (scenarios.length === 0) {
@@ -1243,9 +1356,9 @@ function renderJiraAnalytics(jiraData) {
       .join("");
     $("scenarioChips").querySelectorAll("[data-scenario]").forEach(chip => {
       chip.onclick = () => {
-        $("knowledgeSource").value = "jira";
+        $("knowledgeSource").value = activeSource;
         renderStarters();
-        ask(`Explain the test cases and coverage for scenario: ${chip.dataset.scenario}`);
+        ask(`Explain the tickets and coverage for scenario: ${chip.dataset.scenario}`);
         $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
       };
     });
@@ -1386,8 +1499,10 @@ function updateDynamicDashboard() {
   const jiraData = liveState.jiraContext;
   if (jiraData && jiraData.count > 0) {
     $("metricJiraCount").textContent = jiraData.count;
+    const typeLine = formatIssueTypeSummaryLine(jiraData.analytics?.issueTypeDistribution);
     const totalMatch = jiraData.total ?? jiraData.count;
-    $("metricJiraSub").textContent = `${jiraData.count} loaded of ${totalMatch} matching`;
+    $("metricJiraSub").textContent = typeLine || `${jiraData.count} loaded of ${totalMatch} matching`;
+    $("metricJiraSub").title = typeLine || `${jiraData.count} loaded of ${totalMatch} matching`;
   } else {
     $("metricJiraCount").textContent = "0";
     $("metricJiraSub").textContent = jiraConnected ? "Click 'Get context' to load" : "Connect to Jira first";
@@ -1395,7 +1510,9 @@ function updateDynamicDashboard() {
 
   if (liveState.programStatus?.loaded) {
     $("metricProgramCount").textContent = liveState.programStatus.totalIssues ?? 0;
-    $("metricProgramSub").textContent = liveState.programStatus.projectName || "Loaded";
+    const progTypeLine = formatIssueTypeSummaryLine(liveState.programStatus.analytics?.issueTypeDistribution);
+    $("metricProgramSub").textContent = progTypeLine || liveState.programStatus.projectName || "Loaded";
+    $("metricProgramSub").title = progTypeLine || liveState.programStatus.projectName || "Loaded";
   } else {
     $("metricProgramCount").textContent = "0";
     $("metricProgramSub").textContent = "Not loaded yet";
@@ -1443,7 +1560,7 @@ function updateDynamicDashboard() {
     : (jiraConnected ? "Jira connected — load a knowledge source to raise readiness." : "Connect Jira and load context to build knowledge readiness.");
 
   // 4. Analytics strip & Application snapshot card
-  renderJiraAnalytics(jiraData);
+  renderJiraAnalytics(jiraData, liveState.programStatus);
   updateSelectedWorkspaceLabels();
 
   if (jiraData && jiraData.count > 0) {
@@ -1454,6 +1571,7 @@ function updateDynamicDashboard() {
       `Loaded ${jiraData.count} Jira work items (out of ${jiraData.total ?? jiraData.count} matching) for ${jiraData.application || application || "selected application"} in ${jiraData.domain || domain || "selected domain"}.`;
 
     const pills = [
+      ...Object.entries(analytics.issueTypeDistribution || {}).map(([t, cnt]) => `${t}: ${cnt}`),
       ...Object.entries(analytics.statusDistribution || {}).map(([st, cnt]) => `${st}: ${cnt}`),
       ...(analytics.components || []).slice(0, 5).map(c => `Component: ${c}`),
       ...(analytics.labels || []).slice(0, 4).map(l => `#${l}`)
@@ -1738,14 +1856,18 @@ $("syncBtn").onclick = async () => {
 };
 
 $("metricCardJira").onclick = () => {
+  activeAnalyticsSource = "jira";
+  updateDynamicDashboard();
   $("knowledgeSource").value = "jira";
   $("knowledgeSource").onchange();
   ($("jiraAnalyticsStrip").classList.contains("hidden") ? $("chatCard") : $("jiraAnalyticsStrip")).scrollIntoView({ behavior: "smooth", block: "start" });
 };
 $("metricCardProgram").onclick = () => {
+  activeAnalyticsSource = "program";
+  updateDynamicDashboard();
   $("knowledgeSource").value = "program";
   $("knowledgeSource").onchange();
-  $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  ($("jiraAnalyticsStrip").classList.contains("hidden") ? $("chatCard") : $("jiraAnalyticsStrip")).scrollIntoView({ behavior: "smooth", block: "start" });
 };
 $("metricCardBitbucket").onclick = () => { window.location.href = "/bitbucket-hub.html"; };
 $("metricCardDoc").onclick = () => { window.location.href = "/document-hub.html"; };
@@ -1901,6 +2023,7 @@ $("loadContext").onclick = async () => {
     application = data.application || $("contextApp").value;
     window.JiraContext = data;
     liveState.jiraContext = data;
+    activeAnalyticsSource = "jira";
 
     $("issueCount").textContent = `${data.count} issues`;
     $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${data.domain} / ${data.application} • ${data.jql}`;
@@ -1961,16 +2084,23 @@ $("loadProgramKnowledge").onclick = async () => {
       throw new Error(data.error || "Failed to load Program Knowledge.");
     }
 
+    const progTypeSummary = formatIssueTypeSummaryLine(data.analytics?.issueTypeDistribution);
     $("issueCount").textContent = `${data.totalIssues} program issues`;
     $("contextSubtitle").textContent = `Program/Project: ${data.projectName}`;
     output.innerHTML =
       `Program Knowledge loaded successfully.<br>` +
       `Program/Project: ${escapeHtml(data.projectName)}<br>` +
       `Total Issues Loaded: ${data.totalIssues}<br>` +
+      (progTypeSummary ? `Issue Types: <strong>${escapeHtml(progTypeSummary)}</strong><br>` : "") +
       `Knowledge Assistant is ready.`;
     output.classList.add("success");
 
+    activeAnalyticsSource = "program";
     await refreshDashboardSummary();
+    addMessage(
+      "assistant",
+      `Loaded ${data.totalIssues} Jira issues for Program/Project **${data.projectName}**${progTypeSummary ? ` (${progTypeSummary})` : ""}. Switch Knowledge Source to Program Knowledge or click any ticket-type card above to ask questions.`
+    );
   } catch (err) {
     output.textContent = err.message || "Failed to load Program Knowledge.";
     output.classList.add("error");

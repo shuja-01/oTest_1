@@ -69,10 +69,11 @@ const dns = require('dns').promises;
 
 const PORT = process.env.PORT || 8080;
 
-// Active Jira session & in-memory Jira context summary.
+// Active Jira session & in-memory Jira/Program context summaries.
 // Credentials are stored in server memory only and never written to disk.
 let session = null;
 let jiraContextState = null;
+let programAnalyticsState = null;
 
 function send(res, status, body, type = 'application/json') {
   res.writeHead(status, {
@@ -381,7 +382,11 @@ const server = http.createServer(async (req, res) => {
           model: process.env.INTERNAL_LLM_MODEL || 'Not configured'
         },
         jira: jiraContextState,
-        program: getProgramProjectStatus(),
+        program: {
+          ...getProgramProjectStatus(),
+          analytics: programAnalyticsState?.analytics || null,
+          jql: programAnalyticsState?.jql || ''
+        },
         bitbucket: getBitbucketStatus(session),
         document: getDocumentStatus(),
         serverTime: new Date().toISOString()
@@ -807,16 +812,23 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
               'summary',
               'status',
               'issuetype',
+              'priority',
+              'labels',
+              'components',
               'description',
-              'customfield_15309'
+              'customfield_15309',
+              'customfield_10949',
+              'customfield_18605'
             ].join(',')
           })
         );
 
         total = data.total || 0;
-        issues.push(...(data.issues || []));
+        const pageIssues = data.issues || [];
+        if (pageIssues.length === 0) break;
+        issues.push(...pageIssues);
 
-        startAt += PAGE_SIZE;
+        startAt += pageIssues.length;
         console.log(`[Program KB] Loaded ${issues.length}/${total} issues`);
       } while (issues.length < total);
 
@@ -825,11 +837,21 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
         issues
       });
 
+      const analytics = buildJiraAnalytics(issues);
+      programAnalyticsState = {
+        projectName: selectedProgramProject,
+        totalIssues: issues.length,
+        jql: finalJql,
+        loadedAt: new Date().toISOString(),
+        analytics
+      };
+
       return send(res, 200, {
         success: true,
         projectName: selectedProgramProject,
         totalIssues: issues.length,
-        jql: finalJql
+        jql: finalJql,
+        analytics
       });
     }
 
