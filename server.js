@@ -168,10 +168,15 @@ function cleanBase(url) {
   return u.toString().replace(/\/$/, '');
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 // Common Jira API wrapper.
 // Handles:
 // - Authentication
 // - Request execution
+// - Automatic HTTP 429 rate-limit retry with Retry-After / exponential backoff
 // - JSON parsing
 // - Error handling
 // - Diagnostic logging
@@ -181,6 +186,7 @@ async function jiraFetch(endpoint, options = {}) {
     throw new Error('Connect to Jira first');
   }
   const url = session.baseUrl + endpoint;
+  const maxRetries = 3;
 
   console.log('\n=========== JIRA REQUEST ===========');
   console.log('URL:', url);
@@ -190,45 +196,71 @@ async function jiraFetch(endpoint, options = {}) {
   }
   console.log('====================================\n');
 
-  try {
-    const response = await fetch(url, {
-      ...options,
-      headers: buildHeaders(
-        session,
-        options.headers || {}
-      )
-    });
-
-    const text = await response.text();
-    console.log('\n=========== JIRA RESPONSE ===========');
-    console.log(text.substring(0, 5000));
-    console.log('=====================================');
-
-    let data;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      data = JSON.parse(text);
-    } catch {
-      data = { message: text };
-    }
+      const response = await fetch(url, {
+        ...options,
+        headers: buildHeaders(
+          session,
+          options.headers || {}
+        )
+      });
 
-    if (!response.ok) {
-      throw new Error(
+      const textBody = await response.text();
+      console.log('\n=========== JIRA RESPONSE ===========');
+      console.log(textBody.substring(0, 5000));
+      console.log('=====================================');
+
+      let data;
+      try {
+        data = JSON.parse(textBody);
+      } catch {
+        data = { message: textBody };
+      }
+
+      const errorMessage =
         data.errorMessages?.join('; ') ||
         data.message ||
-        `Jira returned HTTP ${response.status}`
-      );
+        `Jira returned HTTP ${response.status}`;
+
+      const isRateLimited =
+        response.status === 429 ||
+        /rate\s*limit/i.test(errorMessage);
+
+      if (isRateLimited && attempt < maxRetries) {
+        const retryAfterSec = Number(response.headers.get('retry-after'));
+        const delayMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
+          ? Math.min(retryAfterSec * 1000, 15000)
+          : Math.min(2000 * Math.pow(2, attempt), 15000);
+        console.warn(`[Jira] Rate limited (HTTP ${response.status}). Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries})...`);
+        await sleep(delayMs);
+        continue;
+      }
+
+      if (!response.ok) {
+        const err = new Error(
+          isRateLimited
+            ? 'Jira rate limit exceeded. Wait 30–60 seconds or reduce Max Issues (e.g. 200–500) before retrying.'
+            : errorMessage
+        );
+        err.statusCode = response.status === 429 ? 429 : 500;
+        throw err;
+      }
+
+      console.log('\n=========== JIRA RESPONSE ===========');
+      console.log('Issues Returned:', data.total || 0);
+      console.log('=====================================\n');
+      return data;
+    } catch (err) {
+      if (attempt >= maxRetries || !/rate\s*limit/i.test(err.message || '')) {
+        console.error('=========== JIRA ERROR ===========');
+        console.error('URL:', url);
+        console.error('Message:', err.message);
+        console.error('Cause:', err.cause);
+        console.error('==================================');
+        throw err;
+      }
     }
-    console.log('\n=========== JIRA RESPONSE ===========');
-    console.log('Issues Returned:', data.total || 0);
-    console.log('=====================================\n');
-    return data;
-  } catch (err) {
-    console.error('=========== JIRA ERROR ===========');
-    console.error('URL:', url);
-    console.error('Message:', err.message);
-    console.error('Cause:', err.cause);
-    console.error('==================================');
-    throw err;
   }
 }
 
@@ -1204,6 +1236,9 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
 
         startAt += pageIssues.length;
         console.log(`[Program KB] Loaded ${issues.length}/${total} issues`);
+        if (issues.length < total) {
+          await sleep(250);
+        }
       } while (issues.length < total);
 
       setProgramProjectContext({
@@ -1217,6 +1252,8 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
         totalIssues: issues.length,
         jql: finalJql,
         loadedAt: new Date().toISOString(),
+        loadedAtMs: Date.now(),
+        rawIssues: issues,
         analytics
       };
 
@@ -1828,25 +1865,45 @@ ${safeJiraContext}
         'customfield_18608'  // Sub Scenario ID
       ].join(',');
 
-      // Paginated Jira Search API — supports loading 25, 50, 100, 200, 500, 1000, or ALL matching issues.
-      const PAGE_SIZE = 200;
-      let startAt = 0;
+      // Reuse recently loaded Program KB issues if JQL matches (avoids duplicate Jira calls & rate limits)
+      const CACHE_TTL_MS = 5 * 60 * 1000;
+      const canReuseProgramCache =
+        programAnalyticsState &&
+        Array.isArray(programAnalyticsState.rawIssues) &&
+        programAnalyticsState.jql === jql &&
+        Date.now() - (programAnalyticsState.loadedAtMs || 0) < CACHE_TTL_MS;
+
       let total = 0;
-      const issues = [];
+      let issues = [];
 
-      do {
-        const remaining = loadAll ? PAGE_SIZE : Math.min(PAGE_SIZE, targetMax - issues.length);
-        const data = await jiraFetch(
-          `/rest/api/latest/search?jql=${encodeURIComponent(jql)}&startAt=${startAt}&maxResults=${remaining}&fields=${fields}`
-        );
-        total = data.total || 0;
-        const pageIssues = data.issues || [];
-        if (pageIssues.length === 0) break;
+      if (canReuseProgramCache) {
+        total = programAnalyticsState.rawIssues.length;
+        issues = loadAll
+          ? programAnalyticsState.rawIssues.slice()
+          : programAnalyticsState.rawIssues.slice(0, targetMax);
+        console.log(`[Jira Context] Reused ${issues.length}/${total} cached Program KB issues (0 Jira API calls)`);
+      } else {
+        // Paginated Jira Search API — uses 500/page with a polite throttle to avoid Jira 429 rate limits.
+        const PAGE_SIZE = 500;
+        let startAt = 0;
 
-        issues.push(...pageIssues);
-        startAt += pageIssues.length;
-        console.log(`[Jira Context] Loaded ${issues.length}/${total} issues`);
-      } while (issues.length < total && issues.length < targetMax);
+        do {
+          const remaining = loadAll ? PAGE_SIZE : Math.min(PAGE_SIZE, targetMax - issues.length);
+          const data = await jiraFetch(
+            `/rest/api/latest/search?jql=${encodeURIComponent(jql)}&startAt=${startAt}&maxResults=${remaining}&fields=${fields}`
+          );
+          total = data.total || 0;
+          const pageIssues = data.issues || [];
+          if (pageIssues.length === 0) break;
+
+          issues.push(...pageIssues);
+          startAt += pageIssues.length;
+          console.log(`[Jira Context] Loaded ${issues.length}/${total} issues`);
+          if (issues.length < total && issues.length < targetMax) {
+            await sleep(250);
+          }
+        } while (issues.length < total && issues.length < targetMax);
+      }
 
       const analytics = buildJiraAnalytics(issues);
       const contextText = makeContext(b.domain, b.application, issues, jql);
