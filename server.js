@@ -1,5 +1,5 @@
-// TODO: Missing lines 1–270 (imports: http, fs, path, dns, dotenv, lib modules; PORT, session, send, readJson, cleanUrl, jiraFetch, makeContext)
-// Bitbucket integration imports (ensure these are included at top of server.js):
+require('dotenv').config();
+
 const {
   listRepositories,
   getRepositoryDetails,
@@ -19,10 +19,295 @@ const {
   searchBitbucketChunks
 } = require('./lib/bitbucket-service');
 
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { URL } = require('url');
+
+const {
+  jiraSearch
+} = require('./lib/jira-client');
+
+const {
+  getDomainApplicationMetadata
+} = require('./lib/metadata-service');
+
+const {
+  callInternalLlm
+} = require('./lib/ai-client');
+
+const {
+  buildJiraAssistantPrompt
+} = require('./lib/prompts/jira-knowledge-assistant');
+
+const {
+  getDocumentContext,
+  getDocumentStatus,
+  setDocumentContext,
+  extractTextFromDocument,
+  searchRelevantChunks,
+  resetDocumentContext
+} = require('./lib/document-service');
+
+const {
+  getProgramProjectContext,
+  setProgramProjectContext,
+  getProgramProjectStatus,
+  resetProgramProjectContext,
+  searchProgramProjectChunks
+} = require('./lib/program-project-service');
+
+// Internal Jira may use enterprise SSL certificates that are not
+// trusted by the local Node runtime. Disable certificate validation
+// for local POC development only if needed.
+// process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
+// DNS troubleshooting endpoint support.
+// Allows verification that the Jira hostname is resolvable
+// from the local machine before API calls are attempted.
+const dns = require('dns').promises;
+
+const PORT = process.env.PORT || 8080;
+
+// Active Jira session & in-memory Jira context summary.
+// Credentials are stored in server memory only and never written to disk.
+let session = null;
+let jiraContextState = null;
+
+function send(res, status, body, type = 'application/json') {
+  res.writeHead(status, {
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(type.includes('json') ? JSON.stringify(body) : body);
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let d = '';
+    req.on('data', c => {
+      d += c;
+      if (d.length > 10e6) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(d || '{}'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+// HTTP Header Builder.
+// Creates standardized Jira request headers.
+// Supports:
+// - Basic Authentication
+// - Bearer Token Authentication
+// - Custom additional headers
+function buildHeaders(session, extra = {}) {
+  const headers = {
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'ZephyrApiClient/1.0',
+    ...extra
+  };
+  if (session.authType === 'bearer') {
+    headers.Authorization = `Bearer ${session.secret}`;
+  } else {
+    headers.Authorization = `Basic ${Buffer.from(`${session.username}:${session.secret}`).toString('base64')}`;
+  }
+  return headers;
+}
+
+function cleanBase(url) {
+  const u = new URL(url);
+  if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Only HTTP/HTTPS Jira URLs are allowed');
+  return u.toString().replace(/\/$/, '');
+}
+
+// Common Jira API wrapper.
+// Handles:
+// - Authentication
+// - Request execution
+// - JSON parsing
+// - Error handling
+// - Diagnostic logging
+// All Jira and Zephyr API calls should go through this function.
+async function jiraFetch(endpoint, options = {}) {
+  if (!session) {
+    throw new Error('Connect to Jira first');
+  }
+  const url = session.baseUrl + endpoint;
+
+  console.log('\n=========== JIRA REQUEST ===========');
+  console.log('URL:', url);
+  console.log('METHOD:', options.method || 'GET');
+  if (options.body) {
+    console.log('BODY:', options.body);
+  }
+  console.log('====================================\n');
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: buildHeaders(
+        session,
+        options.headers || {}
+      )
+    });
+
+    const text = await response.text();
+    console.log('\n=========== JIRA RESPONSE ===========');
+    console.log(text.substring(0, 5000));
+    console.log('=====================================');
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { message: text };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data.errorMessages?.join('; ') ||
+        data.message ||
+        `Jira returned HTTP ${response.status}`
+      );
+    }
+    console.log('\n=========== JIRA RESPONSE ===========');
+    console.log('Issues Returned:', data.total || 0);
+    console.log('=====================================\n');
+    return data;
+  } catch (err) {
+    console.error('=========== JIRA ERROR ===========');
+    console.error('URL:', url);
+    console.error('Message:', err.message);
+    console.error('Cause:', err.cause);
+    console.error('==================================');
+    throw err;
+  }
+}
+
+function text(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) return v.map(text).join(' ');
+  if (typeof v === 'object') {
+    if (v.value) return text(v.value);
+    if (v.name) return text(v.name);
+    if (v.text) return v.text;
+    if (v.content) return text(v.content);
+    return Object.values(v).map(text).join(' ');
+  }
+  return String(v);
+}
+
+// Context Builder.
+// Converts Jira issue data into structured text
+// that can be consumed by the Knowledge Hub AI assistant.
+// Produces summaries, status distribution, components,
+// and testcase references.
+function makeContext(domain, application, issues, jql) {
+  const detailedIssues = issues.map(issue => {
+    const f = issue.fields || {};
+    return {
+      key: issue.key,
+      summary: f.summary,
+      programProject: text(f.customfield_15309),
+      domain: text(f.customfield_10130),
+      application: text(f.customfield_11002),
+      testPhase: text(f.customfield_10949),
+      scenario: text(f.customfield_18605),
+      scenarioId: text(f.customfield_18606),
+      subScenario: text(f.customfield_18607),
+      subScenarioId: text(f.customfield_18608)
+    };
+  });
+
+  const statuses = {};
+  issues.forEach(i => {
+    const s = i.fields?.status?.name || 'Unknown';
+    statuses[s] = (statuses[s] || 0) + 1;
+  });
+
+  const components = [...new Set(issues.flatMap(i => (i.fields?.components || []).map(c => c.name)).filter(Boolean))];
+
+  return `APPLICATION KNOWLEDGE CONTEXT
+APPLICATION: ${application}
+DOMAIN: ${domain}
+Test cases retrieved: ${issues.length}
+Status distribution: ${Object.entries(statuses).map(([k, v]) => `${k}: ${v}`).join(', ')}
+Components: ${components.join(', ') || 'Not available'}
+
+TESTCASE KNOWLEDGE:
+${detailedIssues
+    .slice(0, 50)
+    .map(x => `
+Issue Key: ${x.key}
+Summary: ${x.summary}
+Program/Project: ${x.programProject}
+Domain: ${x.domain}
+Application: ${x.application}
+Scenario: ${x.scenario}
+Test Phase: ${x.testPhase}
+`)
+    .join('\n')}`;
+}
+
+function buildJiraAnalytics(issues) {
+  const statusDistribution = {};
+  const priorityDistribution = {};
+  const testPhaseDistribution = {};
+  const scenarioSet = new Set();
+  const componentSet = new Set();
+  const labelSet = new Set();
+
+  (issues || []).forEach(issue => {
+    const f = issue.fields || {};
+    const status = f.status?.name || 'Unknown';
+    statusDistribution[status] = (statusDistribution[status] || 0) + 1;
+
+    const priority = f.priority?.name || 'Unspecified';
+    priorityDistribution[priority] = (priorityDistribution[priority] || 0) + 1;
+
+    const phase = text(f.customfield_10949).trim();
+    if (phase) {
+      testPhaseDistribution[phase] = (testPhaseDistribution[phase] || 0) + 1;
+    }
+
+    const scenario = text(f.customfield_18605).trim();
+    if (scenario) scenarioSet.add(scenario);
+
+    (f.components || []).forEach(c => {
+      if (c?.name) componentSet.add(c.name);
+    });
+
+    (f.labels || []).forEach(l => {
+      if (l) labelSet.add(l);
+    });
+  });
+
+  return {
+    statusDistribution,
+    priorityDistribution,
+    testPhaseDistribution,
+    scenarios: [...scenarioSet].slice(0, 20),
+    components: [...componentSet].slice(0, 20),
+    labels: [...labelSet].slice(0, 20)
+  };
+}
+
+// Main HTTP Server.
+// Hosts the Knowledge Hub UI and acts as a proxy
+// between the front-end and Jira/Zephyr/Bitbucket APIs.
 const server = http.createServer(async (req, res) => {
   try {
     // Serves the main Knowledge Hub UI.
-    // Supports direct /index.html access and root URL.
+    // Returns the index.html page when users access the root URL.
     if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
       return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
     }
@@ -48,58 +333,87 @@ const server = http.createServer(async (req, res) => {
       req.method === 'GET' &&
       req.url === '/bitbucket-hub.html'
     ) {
-      const html =
-        await fs.promises.readFile(
-          path.join(
-            __dirname,
-            'bitbucket-hub.html'
-          ),
-          'utf8'
-        );
-
-      res.writeHead(
-        200,
-        {
-          'Content-Type':
-            'text/html; charset=utf-8'
-        }
+      const html = await fs.promises.readFile(
+        path.join(__dirname, 'bitbucket-hub.html'),
+        'utf8'
       );
+
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8'
+      });
 
       res.end(html);
       return;
     }
 
+    // Unified Dashboard Summary API.
+    // Returns live state across Jira, Program KB, Bitbucket, Document, and AI config.
+    if (
+      req.method === 'GET' &&
+      req.url === '/api/dashboard/summary'
+    ) {
+      return send(res, 200, {
+        connected: Boolean(session),
+        user: session
+          ? {
+              username: session.username,
+              displayName: session.displayName || session.username,
+              authType: session.authType
+            }
+          : null,
+        ai: {
+          enabled: process.env.INTERNAL_LLM_ENABLED === 'true',
+          model: process.env.INTERNAL_LLM_MODEL || 'Not configured'
+        },
+        jira: jiraContextState,
+        program: getProgramProjectStatus(),
+        bitbucket: getBitbucketStatus(session),
+        document: getDocumentStatus(),
+        serverTime: new Date().toISOString()
+      });
+    }
+
     // Jira Authentication API.
     // Validates Jira credentials and establishes an in-memory session.
     // Supports both Basic Auth and Bearer Token authentication.
-    // Attempts Jira API version fallback (latest -> v2) during validation.
+    // Attempts Jira API version fallback (latest -> v3) during validation.
     if (req.method === 'POST' && req.url === '/api/connect') {
       const b = await readJson(req);
-      if (!b.baseUrl || !b.username || !b.secret) return send(res, 400, { error: 'Jira URL, login ID, and password/token are required' });
-      const candidate = { baseUrl: cleanUrl(b.baseUrl), username: b.username, secret: b.secret, authType: b.authType || 'basic' };
+      if (!b.baseUrl || !b.username || !b.secret) {
+        return send(res, 400, { error: 'Jira URL, login ID, and password/token are required' });
+      }
+      const candidate = {
+        baseUrl: cleanBase(b.baseUrl),
+        username: b.username,
+        secret: b.secret,
+        authType: b.authType || 'basic'
+      };
       session = candidate;
 
       // Log connection details to simplify Jira connectivity
       // troubleshooting during local development.
-      console.log('Attempting Jira connection...');
+      console.log('==================================');
       console.log('Jira URL:', candidate.baseUrl);
       console.log('Username:', candidate.username);
       console.log('Auth Type:', candidate.authType);
-      console.log('----------------------------------');
+      console.log('==================================');
 
       // Jira installations differ in supported API versions.
-      // Attempt latest first, then fallback to v2.
+      // Attempt latest first, then fallback to v3.
       try {
         let me;
         try {
           me = await jiraFetch('/rest/api/latest/myself');
         } catch {
-          me = await jiraFetch('/rest/api/2/myself');
+          me = await jiraFetch('/rest/api/3/myself');
         }
+        session.username = me.name || me.emailAddress || candidate.username;
+        session.displayName = me.displayName || session.username;
+
         return send(res, 200, {
           connected: true,
-          username: me.name || me.emailAddress,
-          displayName: me.displayName
+          username: session.username,
+          displayName: session.displayName
         });
       } catch (e) {
         session = null;
@@ -446,30 +760,21 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
       req.method === 'POST' &&
       req.url === '/api/program-project/load'
     ) {
-      const b =
-        await readJson(req);
+      const b = await readJson(req);
 
-      const selectedProgramProject =
-        (b.programProject || '').trim();
+      const selectedProgramProject = (b.programProject || '').trim();
 
       if (!selectedProgramProject) {
-        return send(
-          res,
-          400,
-          {
-            error:
-              'Program/Project is required.'
-          }
-        );
+        return send(res, 400, {
+          error: 'Program/Project is required.'
+        });
       }
 
-      const projectClause =
-        `"Program/Project" = "${selectedProgramProject}"`;
+      const projectClause = `"Program/Project" = "${selectedProgramProject}"`;
 
-      const finalJql =
-        b.jql?.trim()
-          ? `(${projectClause}) AND (${b.jql.trim()})`
-          : projectClause;
+      const finalJql = b.jql?.trim()
+        ? `(${projectClause}) AND (${b.jql.trim()})`
+        : projectClause;
 
       const PAGE_SIZE = 500;
       let startAt = 0;
@@ -477,149 +782,98 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
       const issues = [];
 
       do {
-        const data =
-          await jiraFetch(
-            '/rest/api/latest/search?' +
-            new URLSearchParams({
-              jql: finalJql,
-              startAt: String(startAt),
-              maxResults: String(PAGE_SIZE),
-              fields: [
-                'summary',
-                'status',
-                'issuetype',
-                'priority',
-                'description',
-                'customfield_15309'
-              ].join(',')
-            })
-          );
+        const data = await jiraFetch(
+          '/rest/api/latest/search?' +
+          new URLSearchParams({
+            jql: finalJql,
+            startAt: String(startAt),
+            maxResults: String(PAGE_SIZE),
+            fields: [
+              'summary',
+              'status',
+              'issuetype',
+              'description',
+              'customfield_15309'
+            ].join(',')
+          })
+        );
 
         total = data.total || 0;
-        issues.push(
-          ...(data.issues || [])
-        );
+        issues.push(...(data.issues || []));
 
         startAt += PAGE_SIZE;
         console.log(`[Program KB] Loaded ${issues.length}/${total} issues`);
-      } while (
-        issues.length < total
-      );
+      } while (issues.length < total);
 
       setProgramProjectContext({
-        projectName:
-          selectedProgramProject,
+        projectName: selectedProgramProject,
         issues
       });
 
-      return send(
-        res,
-        200,
-        {
-          success: true,
-          projectName:
-            selectedProgramProject,
-          totalIssues:
-            issues.length,
-          jql: finalJql
-        }
-      );
+      return send(res, 200, {
+        success: true,
+        projectName: selectedProgramProject,
+        totalIssues: issues.length,
+        jql: finalJql
+      });
     }
 
     if (
       req.method === 'POST' &&
       req.url === '/api/program-project/search'
     ) {
-      const body =
-        await readJson(req);
-
-      const question =
-        (body.question || '').trim();
+      const body = await readJson(req);
+      const question = (body.question || '').trim();
 
       if (!question) {
-        return send(
-          res,
-          400,
-          {
-            error: 'Question is required.'
-          }
-        );
+        return send(res, 400, {
+          error: 'Question is required.'
+        });
       }
 
-      const matches =
-        searchProgramProjectChunks(
-          question,
-          10
-        );
+      const matches = searchProgramProjectChunks(question, 10);
 
-      return send(
-        res,
-        200,
-        {
-          question,
-          matchCount: matches.length,
-          matches
-        }
-      );
+      return send(res, 200, {
+        question,
+        matchCount: matches.length,
+        matches
+      });
     }
 
     if (
       req.method === 'POST' &&
       req.url === '/api/program-project/chat'
     ) {
-      const body =
-        await readJson(req);
-
-      const question =
-        (body.question || '').trim();
+      const body = await readJson(req);
+      const question = (body.question || '').trim();
 
       if (!question) {
-        return send(
-          res,
-          400,
-          {
-            error: 'Question is required.'
-          }
-        );
+        return send(res, 400, {
+          error: 'Question is required.'
+        });
       }
 
-      const status =
-        getProgramProjectStatus();
+      const status = getProgramProjectStatus();
 
       if (!status.loaded) {
-        return send(
-          res,
-          400,
-          {
-            error:
-              'Please load Program Knowledge first.'
-          }
-        );
+        return send(res, 400, {
+          error: 'Please load Program Knowledge first.'
+        });
       }
 
-      const matches =
-        searchProgramProjectChunks(
-          question,
-          8
-        );
+      const matches = searchProgramProjectChunks(question, 20);
 
-      if (matches.length === 0) {
-        return send(
-          res,
-          200,
-          {
-            answer:
-              'The answer was not found in the loaded Program/Project knowledge.'
-          }
-        );
+      if (!matches.length) {
+        return send(res, 200, {
+          answer: 'The answer was not found in the loaded Program/Project knowledge.'
+        });
       }
 
-      const aiResponse =
-        await callInternalLlm({
-          messages: [
-            {
-              role: 'system',
-              content: `
+      const aiResponse = await callInternalLlm({
+        messages: [
+          {
+            role: 'system',
+            content: `
 You are a Program Knowledge Assistant.
 
 RULES:
@@ -632,51 +886,37 @@ RULES:
 
 "The answer was not found in the loaded Program/Project knowledge."
 `
-            },
-            {
-              role: 'user',
-              content: `
-Question:
+          },
+          {
+            role: 'user',
+            content: `Question:
 ${question}
 
 Jira Issue Excerpts:
 
-${matches.join('\n\n---\n\n')}
-`
-            }
-          ],
-          temperature: 0
-        });
+${matches.join('\n\n---\n\n')}`
+          }
+        ],
+        temperature: 0
+      });
 
-      return send(
-        res,
-        200,
-        {
-          answer:
-            aiResponse.content,
-          sources:
-            matches.map(
-              (chunk, index) => ({
-                sourceId: index + 1,
-                preview:
-                  chunk.length > 200
-                    ? chunk.slice(0, 200) + '...'
-                    : chunk
-              })
-            )
-        }
-      );
+      return send(res, 200, {
+        answer: aiResponse.content,
+        sources: matches.map((chunk, index) => ({
+          sourceId: index + 1,
+          preview:
+            chunk.length > 200
+              ? chunk.slice(0, 200) + '...'
+              : chunk
+        }))
+      });
     }
 
     if (
       req.method === 'GET' &&
       req.url === '/api/document/status'
     ) {
-      return send(
-        res,
-        200,
-        getDocumentStatus()
-      );
+      return send(res, 200, getDocumentStatus());
     }
 
     if (
@@ -685,139 +925,88 @@ ${matches.join('\n\n---\n\n')}
     ) {
       resetDocumentContext();
 
-      return send(
-        res,
-        200,
-        {
-          success: true
-        }
-      );
+      return send(res, 200, {
+        success: true
+      });
     }
 
     if (
       req.method === 'POST' &&
       req.url === '/api/document/upload'
     ) {
-      const body =
-        await readJson(req);
+      const body = await readJson(req);
 
-      if (
-        !body?.fileName ||
-        !body?.content
-      ) {
-        return send(
-          res,
-          400,
-          {
-            error:
-              'fileName and content are required'
-          }
-        );
+      if (!body?.fileName || !body?.content) {
+        return send(res, 400, {
+          error: 'fileName and content are required'
+        });
       }
 
-      const buffer =
-        Buffer.from(
-          body.content,
-          'base64'
-        );
+      const buffer = Buffer.from(body.content, 'base64');
 
-      const extractedText =
-        await extractTextFromDocument({
-          fileName: body.fileName,
-          fileBuffer: buffer
-        });
+      const extractedText = await extractTextFromDocument({
+        fileName: body.fileName,
+        fileBuffer: buffer
+      });
 
       setDocumentContext({
         fileName: body.fileName,
         rawText: extractedText
       });
 
-      return send(
-        res,
-        200,
-        {
-          success: true,
-          fileName: body.fileName,
-          characters:
-            extractedText.length
-        }
-      );
+      return send(res, 200, {
+        success: true,
+        fileName: body.fileName,
+        characters: extractedText.length
+      });
     }
 
     if (
       req.method === 'POST' &&
       req.url === '/api/document/search'
     ) {
-      const body =
-        await readJson(req);
+      const body = await readJson(req);
 
       if (!body?.question) {
-        return send(
-          res,
-          400,
-          {
-            error:
-              'question is required'
-          }
-        );
+        return send(res, 400, {
+          error: 'question is required'
+        });
       }
 
-      const chunks =
-        searchRelevantChunks(
-          body.question
-        );
+      const chunks = searchRelevantChunks(body.question);
 
-      return send(
-        res,
-        200,
-        {
-          question: body.question,
-          matchedChunks: chunks
-        }
-      );
+      return send(res, 200, {
+        question: body.question,
+        matchedChunks: chunks
+      });
     }
 
     if (
       req.method === 'POST' &&
       req.url === '/api/document/chat'
     ) {
-      const body =
-        await readJson(req);
-
-      const question =
-        body?.question?.trim();
+      const body = await readJson(req);
+      const question = body?.question?.trim();
 
       if (!question) {
-        return send(
-          res,
-          400,
-          {
-            error:
-              'Question is required.'
-          }
-        );
+        return send(res, 400, {
+          error: 'Question is required.'
+        });
       }
 
-      const documentStatus =
-        getDocumentStatus();
+      const documentStatus = getDocumentStatus();
 
       if (!documentStatus.loaded) {
-        return send(
-          res,
-          400,
-          {
-            error:
-              'Please upload a document first.'
-          }
-        );
+        return send(res, 400, {
+          error: 'Please upload a document first.'
+        });
       }
 
-      const normalizedQuestion =
-        question
-          .toLowerCase()
-          .replace(/[^\w\s]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
+      const normalizedQuestion = question
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
 
       const summaryQuestionPatterns = [
         'summary',
@@ -826,9 +1015,10 @@ ${matches.join('\n\n---\n\n')}
         'overview',
         'document overview',
         'file overview',
-        'about this file',
-        'about the document',
         'about this document',
+        'about the document',
+        'about this file',
+        'about the file',
         'what is this document about',
         'what does this document contain',
         'what does this file contain',
@@ -838,47 +1028,30 @@ ${matches.join('\n\n---\n\n')}
         'describe this file'
       ];
 
-      const isSummaryQuestion =
-        summaryQuestionPatterns.some(
-          pattern =>
-            normalizedQuestion.includes(pattern)
-        );
+      const isSummaryQuestion = summaryQuestionPatterns.some(
+        pattern => normalizedQuestion.includes(pattern)
+      );
 
       let chunks;
 
       if (isSummaryQuestion) {
-        const context =
-          getDocumentContext();
-
-        chunks =
-          context.chunks.slice(0, 3);
+        const context = getDocumentContext();
+        chunks = context.chunks.slice(0, 3);
       } else {
-        chunks =
-          searchRelevantChunks(
-            question
-          );
+        chunks = searchRelevantChunks(question);
       }
 
-      if (
-        !chunks ||
-        chunks.length === 0
-      ) {
-        return send(
-          res,
-          200,
+      if (!chunks || chunks.length === 0) {
+        return send(res, 200, {
+          answer: 'The answer was not found in the uploaded document.'
+        });
+      }
+
+      const response = await callInternalLlm({
+        messages: [
           {
-            answer:
-              'The answer was not found in the uploaded document.'
-          }
-        );
-      }
-
-      const response =
-        await callInternalLlm({
-          messages: [
-            {
-              role: 'system',
-              content: `
+            role: 'system',
+            content: `
 You are a Document Knowledge Assistant.
 RULES:
 1. Use ONLY the supplied document excerpts.
@@ -895,70 +1068,51 @@ RULES:
    when the excerpts genuinely contain no information related to the question.
 7. Keep answers concise.
 `
-            },
-            {
-              role: 'user',
-              content: `
-Question:
+          },
+          {
+            role: 'user',
+            content: `Question:
 ${question}
 
 Document Excerpts:
-${chunks.join('\n\n---\n\n')}
-`
-            }
-          ],
-          temperature: 0
-        });
+${chunks.join('\n\n---\n\n')}`
+          }
+        ],
+        temperature: 0
+      });
 
-      return send(
-        res,
-        200,
-        {
-          answer:
-            response.content,
-          sources: chunks.map(
-            (chunk, index) => ({
-              chunkId: index + 1,
-              preview:
-                chunk.length > 200
-                  ? chunk.slice(0, 200) + '...'
-                  : chunk
-            })
-          )
-        }
-      );
+      return send(res, 200, {
+        answer: response.content,
+        sources: chunks.map((chunk, index) => ({
+          chunkId: index + 1,
+          preview:
+            chunk.length > 200
+              ? chunk.slice(0, 200) + '...'
+              : chunk
+        }))
+      });
     }
 
     if (
       req.method === 'POST' &&
       req.url === '/api/document/coverage-analysis'
     ) {
-      const documentStatus =
-        getDocumentStatus();
+      const documentStatus = getDocumentStatus();
 
       if (!documentStatus.loaded) {
-        return send(
-          res,
-          400,
-          {
-            error:
-              'Please upload a document first.'
-          }
-        );
+        return send(res, 400, {
+          error: 'Please upload a document first.'
+        });
       }
 
-      const context =
-        getDocumentContext();
+      const context = getDocumentContext();
+      const chunks = context.chunks.slice(0, 5);
 
-      const chunks =
-        context.chunks.slice(0, 5);
-
-      const response =
-        await callInternalLlm({
-          messages: [
-            {
-              role: 'system',
-              content: `
+      const response = await callInternalLlm({
+        messages: [
+          {
+            role: 'system',
+            content: `
 You are a QA Documentation Analyst.
 
 Analyze the supplied document excerpts.
@@ -976,43 +1130,32 @@ Return:
 Only use information present in the document.
 Do not invent facts.
 `
-            },
-            {
-              role: 'user',
-              content: chunks.join('\n\n---\n\n')
-            }
-          ],
-          temperature: 0
-        });
+          },
+          {
+            role: 'user',
+            content: chunks.join('\n\n---\n\n')
+          }
+        ],
+        temperature: 0
+      });
 
-      return send(
-        res,
-        200,
-        {
-          analysis:
-            response.content
-        }
-      );
+      return send(res, 200, {
+        analysis: response.content
+      });
     }
 
     if (
       req.method === 'GET' &&
       req.url === '/api/document/debug'
     ) {
-      const context =
-        getDocumentContext();
+      const context = getDocumentContext();
 
-      return send(
-        res,
-        200,
-        {
-          loaded: context.loaded,
-          fileName: context.fileName,
-          totalChunks:
-            context.chunks.length,
-          chunks: context.chunks
-        }
-      );
+      return send(res, 200, {
+        loaded: context.loaded,
+        fileName: context.fileName,
+        totalChunks: context.chunks.length,
+        chunks: context.chunks
+      });
     }
 
     // Domain/Application Metadata API.
@@ -1025,22 +1168,17 @@ Do not invent facts.
       req.url === '/api/metadata'
     ) {
       if (!session) {
-        return send(res, 401, {
+        return send(res, 400, {
           error: 'Connect to Jira first.'
         });
       }
 
-      const metadata =
-        await getDomainApplicationMetadata(
-          jiraFetch,
-          session
-        );
-
-      return send(
-        res,
-        200,
-        metadata
+      const metadata = await getDomainApplicationMetadata(
+        jiraFetch,
+        session
       );
+
+      return send(res, 200, metadata);
     }
 
     // AI Chat API
@@ -1051,41 +1189,24 @@ Do not invent facts.
       const body = await readJson(req);
       const prompt = body.prompt?.trim();
       if (!prompt) {
-        return send(
-          res,
-          400,
-          { error: 'Prompt is required' }
-        );
+        return send(res, 400, { error: 'Prompt is required' });
       }
 
-      const jiraContext = body.jiraContext || '';
+      const jiraContext = body.jiraContext || jiraContextState?.context || '';
       const MAX_CONTEXT_LENGTH = 25000;
       const safeJiraContext =
         jiraContext.length > MAX_CONTEXT_LENGTH
-          ? jiraContext.substring(
-            0,
-            MAX_CONTEXT_LENGTH
-          ) +
-          '\n\n[CONTEXT TRUNCATED]'
+          ? jiraContext.substring(0, MAX_CONTEXT_LENGTH) + '\n\n[CONTEXT TRUNCATED]'
           : jiraContext;
 
-      if (
-        !safeJiraContext ||
-        safeJiraContext.trim().length === 0
-      ) {
-        return send(
-          res,
-          200,
-          {
-            applied: true,
-            content:
-              'Please load Jira context first by selecting a Domain/Application and clicking "Get Context".'
-          }
-        );
+      if (!safeJiraContext || safeJiraContext.trim().length === 0) {
+        return send(res, 200, {
+          applied: true,
+          content: 'Please load Jira context first by selecting a Domain/Application and clicking "Get Context".'
+        });
       }
 
       const question = prompt.toLowerCase();
-
       const context = safeJiraContext.toLowerCase();
       const allowedBusinessKeywords = [
         'jira',
@@ -1099,13 +1220,12 @@ Do not invent facts.
         'project',
         'application',
         'domain',
-        'qa',
         'automation',
-        'api',
+        'qa',
         'quality',
         'playwright',
         'selenium',
-        'soap',
+        'api',
         'rest',
         'performance',
         'regression',
@@ -1123,18 +1243,18 @@ Do not invent facts.
       const obviouslyUnrelatedPatterns = [
         'elon musk',
         'tesla',
-        'amazon',
+        'spacex',
         'weather',
         'world cup',
         'cricket score',
         'football score',
-        'joke',
+        'recipe',
         'movie',
         'netflix',
         'celebrity',
         'actor',
         'singer',
-        'function',
+        'function*',
         'python',
         'java',
         'typescript',
@@ -1145,58 +1265,42 @@ Do not invent facts.
         'write code'
       ];
 
-      const matchesKnownBadPattern =
-        obviouslyUnrelatedPatterns.some(
-          x => question.includes(x)
-        );
+      const matchesKnownBadPattern = obviouslyUnrelatedPatterns.some(
+        x => question.includes(x)
+      );
 
-      const matchesAllowedKeyword =
-        allowedBusinessKeywords.some(
-          x => question.includes(x)
-        );
+      const matchesAllowedKeyword = allowedBusinessKeywords.some(
+        x => question.includes(x)
+      );
 
-      const matchesContext =
-        question
-          .split(/\s+/)
-          .filter(x => x.length > 3)
-          .some(x =>
-            context.includes(
-              x.toLowerCase()
-            )
-          );
+      const matchesContext = question
+        .split(/\s+/)
+        .filter(x => x.length > 3)
+        .some(x => context.includes(x.toLowerCase()));
 
       const isClearlyOutsideScope =
         matchesKnownBadPattern ||
-        (
-          !matchesAllowedKeyword &&
-          !matchesContext
-        );
+        (!matchesAllowedKeyword && !matchesContext);
 
       if (isClearlyOutsideScope) {
-        return send(
-          res,
-          200,
-          {
-            applied: true,
-            content: 'This question is outside the scope of the loaded Jira context and application knowledge. Please ask questions related to the loaded application, domain, program/project, scenarios or Jira test cases.'
-          }
-        );
+        return send(res, 200, {
+          applied: true,
+          content: 'This question is outside the scope of the loaded Jira context and application knowledge. Please ask questions related to the loaded application, domain, program/project, scenarios or Jira test cases.'
+        });
       }
 
-      const result =
-        await callInternalLlm({
-          messages: [
-            {
-              role: 'system',
-              content:
-                buildJiraAssistantPrompt({
-                  displayName: session?.displayName,
-                  username: session?.username
-                })
-            },
-            {
-              role: 'user',
-              content: `
+      const result = await callInternalLlm({
+        messages: [
+          {
+            role: 'system',
+            content: buildJiraAssistantPrompt({
+              displayName: session?.displayName,
+              username: session?.username
+            })
+          },
+          {
+            role: 'user',
+            content: `
 CURRENT USER NAME:
 ${session?.displayName || ''}
 
@@ -1209,23 +1313,22 @@ ${prompt}
 JIRA CONTEXT:
 ${safeJiraContext}
 `
-            }
-          ]
-        });
+          }
+        ]
+      });
 
-      return send(
-        res,
-        200,
-        {
-          applied: true,
-          content:
-            result.content,
-          model:
-            result.model,
-          processingTimeMs:
-            result.processingTimeMs
-        }
-      );
+      return send(res, 200, {
+        applied: true,
+        content: result.content,
+        model: result.model,
+        processingTimeMs: result.processingTimeMs
+      });
+    }
+
+    // Reset in-memory Jira context summary
+    if (req.method === 'POST' && req.url === '/api/context/reset') {
+      jiraContextState = null;
+      return send(res, 200, { success: true });
     }
 
     // Jira Knowledge Context API.
@@ -1238,24 +1341,19 @@ ${safeJiraContext}
       let jql = b.jql || 'issuetype = "Test Cases"';
 
       // Optional mapping convention: application/domain are added only when placeholders are used in JQL.
-      jql = jql.replaceAll('{{DOMAIN}}', b.domain || '')
+      jql = jql
+        .replaceAll('{{DOMAIN}}', b.domain || '')
         .replaceAll('{{APPLICATION}}', b.application || '');
 
-      const selectedProgramProject =
-        (b.programProject || '').trim();
+      const selectedProgramProject = (b.programProject || '').trim();
 
       if (selectedProgramProject) {
-        const projectClause =
-          `"Program/Project" = "${selectedProgramProject}"`;
-
-        jql =
-          jql.trim()
-            ? `(${projectClause}) AND (${jql})`
-            : projectClause;
+        const projectClause = `"Program/Project" = "${selectedProgramProject}"`;
+        jql = jql.trim()
+          ? `(${projectClause}) AND (${jql})`
+          : projectClause;
       }
 
-      // const fields = 'summary,description,status,labels,components,priority,issuetype';
-      // TODO: Please double-check customfield IDs below for Test Phase, Scenario, Scenario ID, Sub Scenario, Sub Scenario ID
       const fields = [
         'summary',
         'description',
@@ -1267,11 +1365,11 @@ ${safeJiraContext}
         'customfield_15309', // Program/Project
         'customfield_10130', // Domain
         'customfield_11002', // Application
-        'customfield_10345', // Test Phase (verify ID)
-        'customfield_10413', // Scenario (verify ID)
-        'customfield_15600', // Scenario ID (verify ID)
-        'customfield_10414', // Sub Scenario (verify ID)
-        'customfield_15601'  // Sub Scenario ID (verify ID)
+        'customfield_10949', // Test Phase
+        'customfield_18605', // Scenario
+        'customfield_18606', // Scenario ID
+        'customfield_18607', // Sub Scenario
+        'customfield_18608'  // Sub Scenario ID
       ].join(',');
 
       // Jira Search API.
@@ -1281,60 +1379,59 @@ ${safeJiraContext}
         `/rest/api/latest/search?jql=${encodeURIComponent(jql)}&startAt=0&maxResults=${max}&fields=${fields}`
       );
       const issues = data.issues || [];
-      return send(res, 200, {
+      const analytics = buildJiraAnalytics(issues);
+      const contextText = makeContext(b.domain, b.application, issues, jql);
+
+      const mappedIssues = issues.map(i => ({
+        key: i.key,
+        summary: i.fields?.summary || '',
+        status: i.fields?.status?.name || 'Unknown',
+        priority: i.fields?.priority?.name || '',
+        issuetype: i.fields?.issuetype?.name || '',
+        testPhase: text(i.fields?.customfield_10949),
+        scenario: text(i.fields?.customfield_18605),
+        components: (i.fields?.components || []).map(c => c.name).filter(Boolean),
+        labels: i.fields?.labels || []
+      }));
+
+      const payload = {
+        loaded: true,
+        loadedAt: new Date().toISOString(),
         domain: b.domain,
         application: b.application,
         programProject: b.programProject,
         jql,
         count: issues.length,
         total: data.total,
-        context: makeContext(
-          b.domain,
-          b.application,
-          issues,
-          jql
-        ),
-        issues: issues.map(i => ({
-          key: i.key,
-          summary: i.fields?.summary,
-          status: i.fields?.status?.name
-        }))
-      });
+        analytics,
+        context: contextText,
+        issues: mappedIssues
+      };
+
+      jiraContextState = payload;
+
+      return send(res, 200, payload);
     }
 
     if (
       req.method === 'GET' &&
       req.url === '/api/fields'
     ) {
-      const data =
-        await jiraFetch(
-          '/rest/api/latest/field'
-        );
-
-      return send(
-        res,
-        200,
-        data
-      );
+      const data = await jiraFetch('/rest/api/latest/field');
+      return send(res, 200, data);
     }
 
     if (
       req.method === 'GET' &&
       req.url === '/api/domain-options'
     ) {
-      const data =
-        await jiraFetch(
-          '/rest/api/latest/customFields/10130/options' +
-          '?maxResults=1000' +
-          '&useAllContexts=true' +
-          '&sortByOptionName=true'
-        );
-
-      return send(
-        res,
-        200,
-        data
+      const data = await jiraFetch(
+        '/rest/api/latest/customFields/10130/options' +
+        '?maxResults=1000' +
+        '&useAllContexts=true' +
+        '&sortByOptionName=true'
       );
+      return send(res, 200, data);
     }
 
     // Jira DNS Diagnostic API.
@@ -1363,18 +1460,17 @@ ${safeJiraContext}
     if (req.method === 'GET' && req.url.startsWith('/api/project')) {
       const url = new URL(req.url, 'http://localhost');
       const projectKey = url.searchParams.get('key');
-      const project =
-        await jiraFetch(
-          `/rest/api/latest/project/${projectKey}`
-        );
-
+      const project = await jiraFetch(`/rest/api/latest/project/${projectKey}`);
       return send(res, 200, project);
     }
 
     // Health Check API.
     // Used by the UI or monitoring tools to verify
     // server availability and Jira connection status.
-    if (req.method === 'GET' && req.url === '/api/health') return send(res, 200, { ok: true, connected: !!session });
+    if (req.method === 'GET' && req.url === '/api/health') {
+      return send(res, 200, { ok: true, connected: !!session });
+    }
+
     send(res, 404, { error: 'Not found' });
   } catch (e) {
     send(res, 500, { error: e.message || 'Unexpected error' });

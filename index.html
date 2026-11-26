@@ -5,46 +5,640 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Application Knowledge Hub POC</title>
 <style>
-:root{--indigo:#4f46e5;--indigo2:#4338ca;--slate900:#0f172a;--slate700:#334155;--slate600:#475569;--slate500:#64748b;--slate400:#94a3b8;--slate300:#cbd5e1;--slate200:#e2e8f0;--slate100:#f1f5f9;--slate50:#f8fafc;--white:#fff;--green:#059669;--green2:#047857;--blue:#2563eb;--violet:#7c3aed;--cyan:#0891b2;--amber:#d97706;--rose:#e11d48}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--slate50);color:var(--slate900)}button,input,select,textarea{font:inherit}button{cursor:pointer}
-.topbar{height:64px;position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--slate200);backdrop-filter:blur(12px)}
-.brand,.profile,.row{display:flex;align-items:center}.brand{gap:12px}.logo{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#4f46e5,#06b6d4);color:white;font-size:20px;box-shadow:0 8px 22px #c7d2fe}.brand h1{font-size:18px;margin:0}.brand p{font-size:12px;color:var(--slate500);margin:2px 0 0}.tag{font-size:11px;padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:700}.profile{gap:10px}.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e0e7ff;color:#4338ca;font-weight:800}.profile-name{font-size:13px;font-weight:700}.profile-role{font-size:11px;color:var(--slate500)}
-.layout{display:flex;min-height:calc(100vh - 64px)}.sidebar{width:260px;flex:none;padding:18px 16px;background:white;border-right:1px solid var(--slate200);position:relative}.selector{width:100%;padding:12px;border:1px solid var(--slate200);border-radius:16px;background:var(--slate50);text-align:left}.selector small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--slate500);font-weight:700}.selector strong{display:flex;justify-content:space-between;margin-top:5px}.nav{margin-top:20px}.nav button{width:100%;display:flex;gap:10px;align-items:center;border:0;background:transparent;border-radius:12px;padding:11px 12px;color:var(--slate600);font-size:13px;text-align:left}.nav button.active,.nav button:hover{background:#eef2ff;color:#4338ca}.ai-card{margin-top:30px;border-radius:18px;padding:16px;background:linear-gradient(135deg,#0f172a,#312e81);color:white}.ai-card p{font-size:13px;margin:8px 0 0}.ai-card small{display:block;color:#cbd5e1;line-height:1.6;margin-top:4px}.readiness{margin-top:16px;padding:15px;border:1px solid var(--slate200);border-radius:16px}.readiness-head{display:flex;justify-content:space-between;font-size:12px}.bar{height:7px;margin-top:10px;border-radius:99px;background:var(--slate100);overflow:hidden}.bar span{display:block;width:0%;height:100%;background:var(--indigo);transition:width .35s ease}
-main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:20px}.crumb{font-size:12px;color:var(--indigo);font-weight:700}.hero h2{font-size:30px;margin:4px 0}.muted{color:var(--slate500);font-size:13px}.actions{display:flex;gap:9px;flex-wrap:wrap}.control,.btn{height:40px;border:1px solid var(--slate200);border-radius:12px;background:white;padding:0 13px}.control{min-width:250px}.btn{font-weight:600;color:var(--slate700)}.btn:hover{border-color:#a5b4fc;background:#eef2ff}.btn.primary{background:var(--indigo);border-color:var(--indigo);color:white}.btn.primary:hover{background:var(--indigo2)}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.card{background:white;border:1px solid var(--slate200);border-radius:22px;box-shadow:0 2px 5px rgba(15,23,42,.04)}.metric{padding:17px}.metric-head{display:flex;justify-content:space-between}.metric label{font-size:12px;color:var(--slate500)}.metric b{display:block;font-size:25px;margin-top:5px}.metric small{color:var(--slate500);font-size:11px;display:block;margin-top:4px}.iconbox{width:34px;height:34px;border-radius:11px;display:grid;place-items:center}.blue{background:#eff6ff;color:var(--blue)}.violet{background:#f5f3ff;color:var(--violet)}.cyan{background:#ecfeff;color:var(--cyan)}.amber{background:#fffbeb;color:var(--amber)}
-.workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.74fr);gap:20px}.chat{min-height:650px;display:flex;flex-direction:column;overflow:hidden}.card-head{padding:16px 20px;border-bottom:1px solid var(--slate100);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.assistant-title{display:flex;gap:12px;align-items:center}.bot{width:40px;height:40px;border-radius:15px;display:grid;place-items:center;background:var(--indigo);color:white}.assistant-title h3,.side-card h3{font-size:15px;margin:0}.assistant-title p{font-size:11px;color:var(--slate500);margin:4px 0 0}.status{font-size:11px;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:5px 9px;border-radius:999px}.messages{flex:1;padding:20px;background:linear-gradient(#f8fafc,#fff);overflow:auto;max-height:480px}.message-row{display:flex;margin-bottom:16px}.message-row.user{justify-content:flex-end}
+:root{
+  --indigo:#4f46e5;
+  --indigo2:#4338ca;
+  --indigoSoft:#eef2ff;
+  --slate900:#0f172a;
+  --slate800:#1e293b;
+  --slate700:#334155;
+  --slate600:#475569;
+  --slate500:#64748b;
+  --slate400:#94a3b8;
+  --slate300:#cbd5e1;
+  --slate200:#e2e8f0;
+  --slate100:#f1f5f9;
+  --slate50:#f8fafc;
+  --white:#ffffff;
+  --green:#059669;
+  --green2:#047857;
+  --blue:#2563eb;
+  --violet:#7c3aed;
+  --cyan:#0891b2;
+  --amber:#d97706;
+  --rose:#e11d48;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Inter,'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
+  background:radial-gradient(circle at top right,#eef2ff 0%,#f8fafc 42%,#f8fafc 100%);
+  color:var(--slate900);
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;transition:all .16s ease}
+button:disabled{opacity:.6;cursor:not-allowed}
 
-.message{
-  max-width:86%;
-  padding:16px 18px;
-  border-radius:17px;
-  font-size:14px;
-  line-height:1.5;
-  word-break:break-word;
+.topbar{
+  height:68px;
+  position:sticky;
+  top:0;
+  z-index:40;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 28px;
+  background:rgba(255,255,255,.9);
+  border-bottom:1px solid var(--slate200);
+  backdrop-filter:blur(14px);
+}
+.brand,.profile,.row{display:flex;align-items:center}
+.brand{gap:12px}
+.logo{
+  width:42px;
+  height:42px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,#4f46e5,#06b6d4);
+  color:#fff;
+  font-size:20px;
+  box-shadow:0 8px 20px rgba(79,70,229,.25);
+}
+.brand h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.brand p{font-size:12px;color:var(--slate500);margin:2px 0 0}
+.tag{
+  font-size:10px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:linear-gradient(135deg,#fef3c7,#fde68a);
+  color:#92400e;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+.profile{gap:10px}
+.avatar{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,#e0e7ff,#cffafe);
+  color:#4338ca;
+  font-weight:800;
+  font-size:13px;
+  border:2px solid #fff;
+  box-shadow:0 2px 8px rgba(15,23,42,.08);
+}
+.profile-name{font-size:13px;font-weight:700;color:var(--slate900)}
+.profile-role{font-size:11px;color:var(--slate500)}
+
+.layout{display:flex;min-height:calc(100vh - 68px)}
+.sidebar{
+  width:268px;
+  flex:none;
+  padding:20px 16px;
+  background:rgba(255,255,255,.94);
+  border-right:1px solid var(--slate200);
+  position:relative;
+  display:flex;
+  flex-direction:column;
+}
+.selector{
+  width:100%;
+  padding:12px 14px;
+  border:1px solid var(--slate200);
+  border-radius:16px;
+  background:var(--slate50);
+  text-align:left;
+}
+.selector:hover{border-color:#a5b4fc;background:#f5f7ff}
+.selector small{
+  display:block;
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--slate500);
+  font-weight:700;
+}
+.selector strong{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:5px;
+  font-size:13px;
+  color:var(--slate900);
+}
+.nav{margin-top:18px;display:flex;flex-direction:column;gap:4px}
+.nav-group-label{
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--slate400);
+  margin:10px 8px 4px;
+}
+.nav button{
+  width:100%;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  border:1px solid transparent;
+  background:transparent;
+  border-radius:12px;
+  padding:10px 12px;
+  color:var(--slate600);
+  font-size:13px;
+  font-weight:500;
+  text-align:left;
+}
+.nav button.active,.nav button:hover{
+  background:var(--indigoSoft);
+  color:var(--indigo2);
+  font-weight:600;
+}
+.nav button.hub-link{
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+}
+.nav button.hub-link:hover{
+  border-color:#a5b4fc;
+  background:var(--indigoSoft);
 }
 
+.ai-card{
+  margin-top:22px;
+  border-radius:18px;
+  padding:16px;
+  background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%);
+  color:#fff;
+  box-shadow:0 10px 25px rgba(30,27,75,.2);
+}
+.ai-card p{font-size:13px;margin:8px 0 0}
+.ai-card small{display:block;color:#cbd5e1;line-height:1.55;margin-top:4px;font-size:11px}
+
+.readiness{
+  margin-top:14px;
+  padding:15px;
+  border:1px solid var(--slate200);
+  border-radius:16px;
+  background:var(--white);
+}
+.readiness-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600}
+.bar{height:8px;margin-top:10px;border-radius:99px;background:var(--slate100);overflow:hidden}
+.bar span{
+  display:block;
+  width:0%;
+  height:100%;
+  border-radius:99px;
+  background:linear-gradient(90deg,#4f46e5,#06b6d4,#10b981);
+  transition:width .45s cubic-bezier(.4,0,.2,1);
+}
+.readiness-dots{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:10px;
+}
+.r-chip{
+  font-size:10px;
+  padding:3px 7px;
+  border-radius:999px;
+  background:var(--slate100);
+  color:var(--slate500);
+  font-weight:600;
+}
+.r-chip.on{
+  background:#ecfdf5;
+  color:#047857;
+  border:1px solid #a7f3d0;
+}
+
+main{min-width:0;flex:1;padding:24px 28px;max-width:1520px;margin:0 auto;width:100%}
+
+.card{
+  background:var(--white);
+  border:1px solid var(--slate200);
+  border-radius:20px;
+  box-shadow:0 4px 14px rgba(15,23,42,.035);
+}
+
+.connect-panel{margin-bottom:18px;padding:18px 20px}
+.connect-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.connect-title{display:flex;gap:12px;align-items:center}
+.connect-dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;transition:all .25s ease}
+.connect-dot.ok{background:#10b981;box-shadow:0 0 0 4px #d1fae5}
+.config-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr auto;gap:10px;margin-top:14px}
+.field label{display:block;font-size:10px;font-weight:700;color:var(--slate500);margin:0 0 5px 2px;letter-spacing:.04em}
+.field input,.field select{
+  width:100%;
+  height:40px;
+  border:1px solid var(--slate200);
+  border-radius:12px;
+  background:var(--slate50);
+  padding:0 11px;
+  font-size:12px;
+  color:var(--slate900);
+  outline:none;
+}
+.field input:focus,.field select:focus{
+  border-color:#818cf8;
+  background:#fff;
+  box-shadow:0 0 0 3px #e0e7ff;
+}
+.mapping{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr 1.5fr .75fr auto auto;
+  gap:10px;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid var(--slate100);
+}
+.security-note{font-size:10px;color:var(--slate500);margin-top:10px}
+
+.context-box{margin-bottom:18px;padding:18px 20px}
+.context-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.context-output{
+  margin-top:12px;
+  min-height:84px;
+  padding:14px 16px;
+  border:1px dashed var(--slate300);
+  border-radius:14px;
+  background:var(--slate50);
+  font-size:12px;
+  line-height:1.65;
+  color:var(--slate600);
+  white-space:pre-wrap;
+}
+.count-badge{
+  padding:5px 10px;
+  border-radius:999px;
+  background:var(--indigoSoft);
+  color:var(--indigo2);
+  font-size:11px;
+  font-weight:700;
+}
+.error{color:#b91c1c;background:#fef2f2;border-color:#fecaca;border-style:solid}
+.success{color:#065f46;background:#ecfdf5;border-color:#a7f3d0;border-style:solid}
+
+.hero{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:20px;
+  margin-bottom:18px;
+  flex-wrap:wrap;
+}
+.crumb{font-size:12px;color:var(--indigo);font-weight:700;letter-spacing:.01em}
+.hero h2{font-size:28px;margin:4px 0;letter-spacing:-.02em}
+.muted{color:var(--slate500);font-size:13px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.control,.btn{
+  height:40px;
+  border:1px solid var(--slate200);
+  border-radius:12px;
+  background:var(--white);
+  padding:0 14px;
+  font-size:13px;
+}
+.control{min-width:240px;color:var(--slate900)}
+.btn{font-weight:600;color:var(--slate700);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover:not(:disabled){border-color:#a5b4fc;background:var(--indigoSoft);color:var(--indigo2)}
+.btn.primary{
+  background:linear-gradient(135deg,#4f46e5,#4338ca);
+  border-color:var(--indigo);
+  color:#fff;
+  box-shadow:0 4px 12px rgba(79,70,229,.22);
+}
+.btn.primary:hover:not(:disabled){
+  background:linear-gradient(135deg,#4338ca,#3730a3);
+  color:#fff;
+  transform:translateY(-1px);
+}
+
+.metrics{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+  margin-bottom:18px;
+}
+.metric{
+  padding:18px;
+  position:relative;
+  overflow:hidden;
+  cursor:pointer;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+.metric::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:3px;
+  background:var(--slate200);
+}
+.metric.m-violet::before{background:linear-gradient(90deg,#7c3aed,#4f46e5)}
+.metric.m-blue::before{background:linear-gradient(90deg,#2563eb,#06b6d4)}
+.metric.m-cyan::before{background:linear-gradient(90deg,#0891b2,#10b981)}
+.metric.m-amber::before{background:linear-gradient(90deg,#f59e0b,#ea580c)}
+.metric:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 22px rgba(15,23,42,.06);
+  border-color:#c7d2fe;
+}
+.metric-head{display:flex;justify-content:space-between;align-items:flex-start}
+.metric label{font-size:12px;color:var(--slate500);font-weight:600}
+.metric b{display:block;font-size:28px;margin-top:6px;letter-spacing:-.02em;color:var(--slate900)}
+.metric small{color:var(--slate500);font-size:11px;display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbox{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:16px}
+.blue{background:#eff6ff;color:var(--blue)}
+.violet{background:#f5f3ff;color:var(--violet)}
+.cyan{background:#ecfeff;color:var(--cyan)}
+.amber{background:#fffbeb;color:var(--amber)}
+
+.analytics-strip{
+  margin-bottom:18px;
+  padding:16px 20px;
+}
+.analytics-grid{
+  display:grid;
+  grid-template-columns:1.2fr 1fr 1fr;
+  gap:16px;
+  margin-top:12px;
+}
+.analytics-panel{
+  background:var(--slate50);
+  border:1px solid var(--slate200);
+  border-radius:14px;
+  padding:12px 14px;
+}
+.analytics-panel h4{
+  margin:0 0 10px;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--slate500);
+}
+.dist-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:7px;
+  font-size:12px;
+}
+.dist-row:last-child{margin-bottom:0}
+.dist-label{width:105px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--slate700);font-weight:600}
+.dist-bar-bg{flex:1;height:7px;background:var(--slate200);border-radius:99px;overflow:hidden}
+.dist-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#4f46e5,#06b6d4)}
+.dist-val{width:30px;text-align:right;font-weight:700;color:var(--slate800);font-size:11px}
+
+.workspace{
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(330px,.75fr);
+  gap:20px;
+  align-items:start;
+}
+.chat{min-height:660px;display:flex;flex-direction:column;overflow:hidden}
+.card-head{
+  padding:16px 20px;
+  border-bottom:1px solid var(--slate100);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  background:linear-gradient(180deg,#ffffff,#fafbff);
+}
+.assistant-title{display:flex;gap:12px;align-items:center}
+.bot{
+  width:40px;
+  height:40px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,#4f46e5,#06b6d4);
+  color:#fff;
+  font-size:18px;
+  box-shadow:0 6px 14px rgba(79,70,229,.22);
+}
+.assistant-title h3,.side-card h3{font-size:15px;margin:0}
+.assistant-title p{font-size:11px;color:var(--slate500);margin:3px 0 0}
+.status{
+  font-size:11px;
+  font-weight:600;
+  color:#047857;
+  background:#ecfdf5;
+  border:1px solid #a7f3d0;
+  padding:5px 10px;
+  border-radius:999px;
+}
+.messages{
+  flex:1;
+  padding:20px;
+  background:linear-gradient(180deg,#f8fafc 0%,#ffffff 100%);
+  overflow:auto;
+  max-height:500px;
+}
+.message-row{display:flex;margin-bottom:16px}
+.message-row.user{justify-content:flex-end}
+.message{
+  max-width:86%;
+  padding:15px 18px;
+  border-radius:18px;
+  font-size:14px;
+  line-height:1.58;
+  word-break:break-word;
+  position:relative;
+}
+.assistant .message{
+  background:#fff;
+  border:1px solid var(--slate200);
+  border-bottom-left-radius:5px;
+  box-shadow:0 2px 8px rgba(15,23,42,.04);
+}
+.user .message{
+  background:linear-gradient(135deg,#4f46e5,#4338ca);
+  color:#fff;
+  border-bottom-right-radius:5px;
+  box-shadow:0 4px 12px rgba(79,70,229,.2);
+}
+.msg-meta{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+  padding-top:6px;
+  border-top:1px solid var(--slate100);
+  font-size:10px;
+  color:var(--slate400);
+}
+.user .msg-meta{border-top-color:rgba(255,255,255,.18);color:rgba(255,255,255,.78)}
+.copy-btn{
+  border:0;
+  background:transparent;
+  color:var(--indigo);
+  font-size:10px;
+  font-weight:700;
+  padding:2px 6px;
+  border-radius:6px;
+}
+.copy-btn:hover{background:var(--indigoSoft)}
+
 .ai-section-title{
-  font-size:16px;
+  font-size:15px;
   font-weight:700;
   color:#4338ca;
   margin:12px 0 6px 0;
 }
-
-.ai-bullet{
-  margin:4px 0;
-  line-height:1.5;
-  padding-left:12px;
+.ai-bullet{margin:4px 0;line-height:1.55;padding-left:12px}
+.source-citation{
+  margin-top:6px;
+  padding:7px 10px;
+  border-radius:8px;
+  background:var(--slate50);
+  border:1px solid var(--slate200);
+  font-size:11px;
+  color:var(--slate600);
 }
 
-.assistant .message{background:white;border:1px solid var(--slate200);border-bottom-left-radius:5px}.user .message{background:var(--indigo);color:white;border-bottom-right-radius:5px}.citations{border-top:1px solid var(--slate100);margin-top:11px;padding-top:10px}.citations b{display:block;font-size:9px;color:var(--slate400);letter-spacing:.08em;margin-bottom:7px}.citation{display:inline-block;margin:3px;padding:5px 7px;border-radius:7px;background:var(--slate100);color:var(--slate600);font-size:10px}.composer{padding:14px;border-top:1px solid var(--slate100)}.starters{display:flex;gap:7px;overflow:auto;margin-bottom:13px}.starter{white-space:nowrap;border:1px solid var(--slate200);background:white;border-radius:10px;padding:7px 9px;font-size:11px;color:var(--slate600)}.input-wrap{display:flex;align-items:end;gap:8px;padding:8px;border:1px solid var(--slate200);border-radius:16px;background:var(--slate50)}textarea{flex:1;min-height:42px;max-height:100px;resize:vertical;border:0;background:transparent;outline:0;padding:9px;font-size:13px}.send{width:40px;height:40px;border:0;border-radius:11px;background:var(--indigo);color:white;font-size:17px}.disclaimer{text-align:center;color:var(--slate400);font-size:9px;margin:8px 0 0}
-.rightcol{display:flex;flex-direction:column;gap:18px}.side-card{padding:18px}.side-title{display:flex;align-items:center;justify-content:space-between}.ai-label{font-size:10px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;padding:4px 7px;border-radius:999px}.summary{font-size:13px;line-height:1.65;color:var(--slate600)}.facts{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fact{padding:11px;background:var(--slate50);border-radius:13px}.fact small{display:block;font-size:10px;color:var(--slate500)}.fact b{font-size:12px;display:block;margin-top:5px;word-break:break-word}.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{padding:5px 8px;border-radius:999px;background:var(--slate100);color:var(--slate600);font-size:10px}.search{width:100%;margin:12px 0 8px;height:36px;border-radius:10px;border:1px solid var(--slate200);padding:0 11px;background:var(--slate50)}.source{display:flex;gap:10px;padding:9px 5px;border-radius:13px;cursor:pointer}.source:hover{background:var(--slate50)}.source-icon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:12px}.source-title{font-size:11px;font-weight:700;line-height:1.45}.source-meta{font-size:9px;color:var(--slate400);margin-top:4px}.healthy{padding:15px;border:1px solid #a7f3d0;border-radius:17px;background:#ecfdf5;color:#065f46}.healthy.warn{border-color:#fde68a;background:#fffbeb;color:#92400e}.healthy b{font-size:13px}.healthy p{font-size:11px;line-height:1.5;margin:5px 0 0}.hidden{display:none !important}.spin{display:inline-block;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:1100px){.workspace{grid-template-columns:1fr}.rightcol{display:grid;grid-template-columns:1fr 1fr}.healthy{grid-column:1/-1}}@media(max-width:860px){.sidebar{display:none}main{padding:18px}.metrics{grid-template-columns:1fr 1fr}.hero{align-items:start;flex-direction:column}.topbar{padding:0 15px}.profile-name,.profile-role{display:none}.rightcol{display:flex}}@media(max-width:520px){.metrics{grid-template-columns:1fr}.brand p,.tag{display:none}.hero h2{font-size:24px}.control{width:100%}.actions{width:100%}.actions .btn{flex:1}}
+.composer{padding:14px 16px;border-top:1px solid var(--slate100);background:#fff}
+.starters{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.starter{
+  white-space:nowrap;
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+  border-radius:999px;
+  padding:7px 12px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--slate600);
+}
+.starter:hover{border-color:#a5b4fc;background:var(--indigoSoft);color:var(--indigo2)}
+.input-wrap{
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  padding:8px 10px;
+  border:1px solid var(--slate200);
+  border-radius:16px;
+  background:var(--slate50);
+}
+.input-wrap:focus-within{
+  border-color:#818cf8;
+  background:#fff;
+  box-shadow:0 0 0 3px #e0e7ff;
+}
+textarea{
+  flex:1;
+  min-height:42px;
+  max-height:110px;
+  resize:vertical;
+  border:0;
+  background:transparent;
+  outline:0;
+  padding:8px;
+  font-size:13px;
+}
+.send{
+  width:40px;
+  height:40px;
+  border:0;
+  border-radius:12px;
+  background:linear-gradient(135deg,#4f46e5,#4338ca);
+  color:#fff;
+  font-size:16px;
+  display:grid;
+  place-items:center;
+}
+.send:hover:not(:disabled){transform:translateY(-1px)}
+.disclaimer{text-align:center;color:var(--slate400);font-size:10px;margin:8px 0 0}
 
-.connect-panel{margin-bottom:18px;padding:16px 18px}.connect-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.connect-title{display:flex;gap:11px;align-items:center}.connect-dot{width:10px;height:10px;border-radius:50%;background:#94a3b8}.connect-dot.ok{background:#10b981;box-shadow:0 0 0 4px #d1fae5}.config-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr auto;gap:9px;margin-top:14px}.field label{display:block;font-size:10px;font-weight:700;color:#64748b;margin:0 0 5px 2px}.field input,.field select{width:100%;height:39px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc;padding:0 10px;font-size:12px;outline:none}.field input:focus,.field select:focus{border-color:#818cf8;box-shadow:0 0 0 3px #e0e7ff}.mapping{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr .8fr auto auto;gap:9px;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9}.context-box{margin-top:18px;padding:18px}.context-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}.context-output{margin-top:12px;min-height:110px;padding:15px;border:1px dashed #cbd5e1;border-radius:14px;background:#f8fafc;font-size:12px;line-height:1.65;color:#475569;white-space:pre-wrap}.count-badge{padding:5px 9px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:10px;font-weight:700}.security-note{font-size:10px;color:#64748b;margin-top:8px}.error{color:#b91c1c;background:#fef2f2;border-color:#fecaca}.success{color:#065f46;background:#ecfdf5;border-color:#a7f3d0}@media(max-width:1000px){.config-grid,.mapping{grid-template-columns:1fr 1fr}.config-grid .btn,.mapping .btn{width:100%}}@media(max-width:560px){.config-grid,.mapping{grid-template-columns:1fr}}
+.rightcol{display:flex;flex-direction:column;gap:18px}
+.side-card{padding:18px}
+.side-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ai-label{
+  font-size:10px;
+  font-weight:700;
+  border:1px solid #c7d2fe;
+  background:var(--indigoSoft);
+  color:var(--indigo2);
+  padding:4px 9px;
+  border-radius:999px;
+}
+.summary{font-size:12.5px;line-height:1.6;color:var(--slate600);margin:10px 0 12px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fact{padding:11px;background:var(--slate50);border:1px solid var(--slate100);border-radius:13px}
+.fact small{display:block;font-size:10px;color:var(--slate500);font-weight:600}
+.fact b{font-size:12px;display:block;margin-top:4px;word-break:break-word;color:var(--slate900)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{
+  padding:5px 9px;
+  border-radius:999px;
+  background:var(--slate100);
+  color:var(--slate700);
+  font-size:10.5px;
+  font-weight:600;
+}
+.pill.clickable{cursor:pointer;border:1px solid var(--slate200);background:#fff}
+.pill.clickable:hover{background:var(--indigoSoft);border-color:#a5b4fc;color:var(--indigo2)}
+
+.search{
+  width:100%;
+  margin:12px 0 8px;
+  height:36px;
+  border-radius:10px;
+  border:1px solid var(--slate200);
+  padding:0 11px;
+  background:var(--slate50);
+  font-size:12px;
+  outline:none;
+}
+.search:focus{border-color:#818cf8;background:#fff}
+.source{
+  display:flex;
+  gap:10px;
+  padding:9px 8px;
+  border-radius:12px;
+  cursor:pointer;
+  border:1px solid transparent;
+}
+.source:hover{background:var(--slate50);border-color:var(--slate200)}
+.source-icon{
+  flex:none;
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  font-weight:700;
+  font-size:12px;
+}
+.source-title{font-size:12px;font-weight:700;line-height:1.4;color:var(--slate800)}
+.source-meta{font-size:10px;color:var(--slate500);margin-top:3px}
+
+.healthy{
+  padding:15px 16px;
+  border:1px solid #a7f3d0;
+  border-radius:18px;
+  background:linear-gradient(135deg,#ecfdf5,#f0fdf4);
+  color:#065f46;
+}
+.healthy.warn{
+  border-color:#fde68a;
+  background:linear-gradient(135deg,#fffbeb,#fef3c7);
+  color:#92400e;
+}
+.healthy b{font-size:13px}
+.healthy p{font-size:11px;line-height:1.5;margin:5px 0 0}
+
+.hidden{display:none !important}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
 .footer{
-  margin-top:20px;
-  padding:16px 28px;
+  margin-top:24px;
+  padding:18px 28px;
   display:flex;
   justify-content:space-between;
   align-items:flex-start;
@@ -53,40 +647,39 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
   color:#64748b;
   font-size:12px;
 }
+.footer-brand{display:flex;flex-direction:column}
+.footer-title{font-weight:700;color:#0f172a;margin-bottom:4px}
+.footer-copy{color:#64748b}
+.footer-team{text-align:left;min-width:240px}
+.footer-team-title{font-weight:700;color:#334155;margin-bottom:6px}
+.team-member{margin-top:4px;color:#64748b}
+.team-member span:hover{color:#4338ca}
 
-.footer-brand{
-  display:flex;
-  flex-direction:column;
+@media(max-width:1180px){
+  .workspace{grid-template-columns:1fr}
+  .analytics-grid{grid-template-columns:1fr}
+  .rightcol{display:grid;grid-template-columns:1fr 1fr}
+  .healthy{grid-column:1/-1}
 }
-
-.footer-title{
-  font-weight:700;
-  color:#0f172a;
-  margin-bottom:4px;
+@media(max-width:1000px){
+  .config-grid,.mapping{grid-template-columns:1fr 1fr}
+  .config-grid .btn,.mapping .btn{width:100%}
 }
-
-.footer-copy{
-  color:#64748b;
+@media(max-width:860px){
+  .sidebar{display:none}
+  main{padding:18px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .hero{align-items:flex-start;flex-direction:column}
+  .topbar{padding:0 15px}
+  .profile-name,.profile-role{display:none}
+  .rightcol{display:flex}
 }
-
-.footer-team{
-  text-align:left;
-  min-width:240px;
-}
-
-.footer-team-title{
-  font-weight:700;
-  color:#334155;
-  margin-bottom:6px;
-}
-
-.team-member{
-  margin-top:4px;
-  color:#64748b;
-}
-
-.team-member span:hover{
-  color:#4338ca;
+@media(max-width:560px){
+  .metrics,.config-grid,.mapping{grid-template-columns:1fr}
+  .brand p,.tag{display:none}
+  .hero h2{font-size:23px}
+  .control,.actions{width:100%}
+  .actions .btn{flex:1}
 }
 </style>
 </head>
@@ -96,7 +689,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
     <div class="logo">✦</div>
     <div>
       <h1>Application Knowledge Hub</h1>
-      <p>AI-assisted project onboarding</p>
+      <p>AI-assisted project onboarding &amp; engineering intelligence</p>
     </div>
     <span class="tag">POC</span>
   </div>
@@ -120,21 +713,24 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
       </strong>
     </button>
 
-    <div id="domainMenu" class="card hidden" style="position:absolute;z-index:20;padding:8px;margin-top:5px;width:228px;max-height:260px;overflow:auto"></div>
+    <div id="domainMenu" class="card hidden" style="position:absolute;z-index:20;padding:8px;margin-top:6px;width:234px;max-height:260px;overflow:auto"></div>
 
     <nav class="nav">
-      <button class="active" data-section="chatCard">✦ Knowledge Assistant</button>
-      <button id="documentHubBtn" type="button" title="Open Document Knowledge Base">📄 Document Processing</button>
-      <button id="bitbucketHubBtn" type="button" title="Open Bitbucket Knowledge Base">📦 Bitbucket Knowledge Base</button>
+      <div class="nav-group-label">Workspace</div>
+      <button class="active" type="button" data-section="chatCard">✦ Knowledge Assistant</button>
+      <button type="button" data-section="metricsSection">📊 Live Metrics</button>
       <button type="button" data-section="snapshotCard">📋 Application Snapshot</button>
       <button type="button" data-section="sourcesCard">📚 Knowledge Sources</button>
-      <button type="button" data-section="metricsSection">📊 Live Metrics</button>
+
+      <div class="nav-group-label">Knowledge Hubs</div>
+      <button id="documentHubBtn" class="hub-link" type="button" title="Open Document Knowledge Base">📄 Document Processing</button>
+      <button id="bitbucketHubBtn" class="hub-link" type="button" title="Open Bitbucket Knowledge Base">📦 Bitbucket Knowledge Base</button>
     </nav>
 
     <div class="ai-card">
-      <div>✦ <span id="aiStatusBadge" style="float:right;color:#86efac;font-size:11px">● Ready</span></div>
-      <p><b>AI provider</b></p>
-      <small id="aiProviderText">Internal Enterprise LLM — Waiting for context.</small>
+      <div>✦ <span id="aiStatusBadge" style="float:right;color:#86efac;font-size:11px">● Checking...</span></div>
+      <p><b>AI Engine</b></p>
+      <small id="aiProviderText">Loading model configuration...</small>
     </div>
 
     <div class="readiness">
@@ -143,7 +739,13 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
         <b id="readinessPercent" style="color:#047857">0%</b>
       </div>
       <div class="bar"><span id="readinessBar"></span></div>
-      <p id="readinessDesc" class="muted" style="font-size:10px;line-height:1.5">Connect Jira and load context to build knowledge readiness.</p>
+      <div class="readiness-dots" id="readinessDots">
+        <span class="r-chip" id="chipJira">Jira</span>
+        <span class="r-chip" id="chipProgram">Program</span>
+        <span class="r-chip" id="chipBitbucket">Bitbucket</span>
+        <span class="r-chip" id="chipDoc">Document</span>
+      </div>
+      <p id="readinessDesc" class="muted" style="font-size:10px;line-height:1.5;margin:8px 0 0">Connect Jira and load context to build knowledge readiness.</p>
     </div>
   </aside>
 
@@ -199,7 +801,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
           </select>
         </div>
         <button id="loadContext" class="btn primary" style="align-self:end">Get context</button>
-        <button id="loadProgramKnowledge" class="btn" style="align-self:end">Load Program Knowledge</button>
+        <button id="loadProgramKnowledge" class="btn" style="align-self:end">Load Program KB</button>
       </div>
 
       <div class="security-note">Credentials remain in server memory only for the current local session. They are not written to this HTML file or configuration files.</div>
@@ -223,7 +825,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
           / Application workspace
         </div>
         <h2 id="appTitle">Connect to Jira to load workspace</h2>
-        <div id="heroSubtitle" class="muted">Connect Jira and load test cases, Program Knowledge, Bitbucket repositories, or documents to populate this workspace.</div>
+        <div id="heroSubtitle" class="muted">Connect Jira and load test cases, Program Knowledge, Bitbucket repositories, or documents to populate this workspace dynamically.</div>
       </div>
       <div class="actions">
         <select id="appSelect" class="control" disabled><option value="">No application loaded</option></select>
@@ -232,7 +834,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
     </section>
 
     <section class="metrics" id="metricsSection">
-      <div class="card metric">
+      <div class="card metric m-violet" id="metricCardJira" title="Click to focus Jira context">
         <div class="metric-head">
           <div>
             <label>Jira work items</label>
@@ -243,7 +845,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
         <small id="metricJiraSub">Load Jira context to populate</small>
       </div>
 
-      <div class="card metric">
+      <div class="card metric m-blue" id="metricCardProgram" title="Click to switch chat to Program Knowledge">
         <div class="metric-head">
           <div>
             <label>Program knowledge</label>
@@ -254,7 +856,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
         <small id="metricProgramSub">Not loaded yet</small>
       </div>
 
-      <div class="card metric">
+      <div class="card metric m-cyan" id="metricCardBitbucket" title="Click to open Bitbucket Hub">
         <div class="metric-head">
           <div>
             <label>Bitbucket files</label>
@@ -265,7 +867,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
         <small id="metricBitbucketSub">No repository indexed</small>
       </div>
 
-      <div class="card metric">
+      <div class="card metric m-amber" id="metricCardDoc" title="Click to open Document Hub">
         <div class="metric-head">
           <div>
             <label>Document chunks</label>
@@ -277,6 +879,27 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
       </div>
     </section>
 
+    <section id="jiraAnalyticsStrip" class="card analytics-strip hidden">
+      <div class="side-title">
+        <h3 style="margin:0;font-size:14px">Live Jira Context Breakdown</h3>
+        <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
+      </div>
+      <div class="analytics-grid">
+        <div class="analytics-panel">
+          <h4>Status distribution</h4>
+          <div id="statusDistList"></div>
+        </div>
+        <div class="analytics-panel">
+          <h4>Test phases</h4>
+          <div id="phaseDistList"></div>
+        </div>
+        <div class="analytics-panel">
+          <h4>Scenarios (click to ask AI)</h4>
+          <div id="scenarioChips" class="pills"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="workspace">
       <div class="card chat" id="chatCard">
         <div class="card-head">
@@ -284,7 +907,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
             <div class="bot">✦</div>
             <div>
               <h3>Knowledge Assistant</h3>
-              <p>✓ Answers grounded in approved sources</p>
+              <p id="chatGroundSubtitle">✓ Answers grounded in approved sources</p>
             </div>
           </div>
 
@@ -292,7 +915,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
             <button
               class="btn"
               type="button"
-              style="height:30px;font-size:11px"
+              style="height:32px;font-size:11px;padding:0 10px"
               title="Open Bitbucket Knowledge Base"
               onclick="window.location.href='/bitbucket-hub.html'"
             >
@@ -302,19 +925,19 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
             <button
               id="clearChatBtn"
               class="btn"
-              style="height:30px;font-size:11px"
+              style="height:32px;font-size:11px;padding:0 10px"
               title="Start a fresh conversation while keeping the currently loaded context."
             >
-              🧹 Clear the chat
+              🧹 Clear chat
             </button>
 
             <button
               id="newContextBtn"
               class="btn"
-              style="height:30px;font-size:11px"
-              title="Remove the current Jira context and chat history. Load a new context before asking questions."
+              style="height:32px;font-size:11px;padding:0 10px"
+              title="Remove the current Jira context and chat history."
             >
-              🔄 Reset the Context
+              🔄 Reset context
             </button>
 
             <select
@@ -344,7 +967,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
           <div class="starters" id="starters"></div>
           <div class="input-wrap">
             <textarea id="question" placeholder="Connect to Jira and load context to ask questions..."></textarea>
-            <button class="send" id="sendBtn">➤</button>
+            <button class="send" id="sendBtn" title="Send message">➤</button>
           </div>
           <p class="disclaimer">AI responses may require validation. Every factual answer should include source citations.</p>
         </div>
@@ -375,7 +998,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
               <b id="factJiraStatus">0 loaded</b>
             </div>
           </div>
-          <p style="font-size:11px;color:var(--slate500);font-weight:700;margin-top:12px">Active context signals</p>
+          <p style="font-size:11px;color:var(--slate500);font-weight:700;margin:12px 0 6px">Active signals &amp; components</p>
           <div id="snapshotPills" class="pills">
             <span class="pill">No context loaded</span>
           </div>
@@ -384,7 +1007,7 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
         <div class="card side-card" id="sourcesCard">
           <div class="side-title">
             <h3>Connected knowledge</h3>
-            <select id="sourceFilter" style="border:1px solid var(--slate200);border-radius:8px;padding:4px;font-size:10px">
+            <select id="sourceFilter" style="border:1px solid var(--slate200);border-radius:8px;padding:4px 6px;font-size:10px">
               <option value="All">All</option>
               <option value="Jira">Jira</option>
               <option value="Program">Program</option>
@@ -392,9 +1015,9 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
               <option value="Document">Document</option>
             </select>
           </div>
-          <input id="sourceSearch" class="search" placeholder="Search loaded sources &amp; issues..." />
+          <input id="sourceSearch" class="search" placeholder="Search loaded issues, repos &amp; docs..." />
           <div id="sourceList"></div>
-          <button id="toggleAllSourcesBtn" class="btn" style="width:100%;margin-top:8px;font-size:11px">Show all loaded sources</button>
+          <button id="toggleAllSourcesBtn" class="btn hidden" style="width:100%;margin-top:8px;height:34px;font-size:11px">Show all loaded sources</button>
         </div>
 
         <div id="healthBanner" class="healthy warn">
@@ -413,12 +1036,8 @@ main{min-width:0;flex:1;padding:28px}.hero{display:flex;align-items:end;justify-
   </div>
   <div class="footer-team">
     <div class="footer-team-title">Development Team</div>
-    <div class="team-member">
-      <span>Pranav Kumar</span>
-    </div>
-    <div class="team-member">
-      <span>Mohammad Shuja Rizvi</span>
-    </div>
+    <div class="team-member"><span>Pranav Kumar</span></div>
+    <div class="team-member"><span>Mohammad Shuja Rizvi</span></div>
   </div>
 </footer>
 
@@ -430,6 +1049,7 @@ let connectedUser = null;
 let domain = "";
 let application = "";
 let showAllSources = false;
+let metadataLoaded = false;
 
 let jiraMetadata = {
   domains: [],
@@ -438,6 +1058,7 @@ let jiraMetadata = {
 };
 
 let liveState = {
+  ai: { enabled: false, model: "" },
   jiraContext: null,
   programStatus: { loaded: false, totalIssues: 0, projectName: "" },
   bitbucketStatus: { loaded: false, totalFiles: 0, repository: null, branch: "", files: [] },
@@ -447,30 +1068,6 @@ let liveState = {
 let welcomeMessageText =
   "Hello. Connect to Jira and load context (or switch Knowledge Source to Program, Bitbucket, or Document) to start asking grounded questions.";
 
-const promptsBySource = {
-  jira: [
-    "Summarize the loaded Jira test cases for this application",
-    "Group the loaded Jira test cases by scenario and test phase",
-    "Identify similar or potentially duplicate Jira test cases",
-    "List the main validations and negative scenarios covered"
-  ],
-  program: [
-    "Summarize the loaded Program/Project issues",
-    "Group the Program/Project issues by issue type and status",
-    "Highlight high priority or open items in this Program/Project"
-  ],
-  bitbucket: [
-    "Summarize this Bitbucket repository and its architecture",
-    "List the key source files and entry points",
-    "What changed in the recent commits?"
-  ],
-  document: [
-    "Summarize the uploaded document",
-    "List key areas and requirements covered in this document",
-    "Identify any gaps or missing information"
-  ]
-};
-
 function escapeHtml(text) {
   return String(text || "")
     .replace(/&/g, "&amp;")
@@ -479,12 +1076,67 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
+function getStartersForSource(src) {
+  if (src === "program") {
+    const pName = liveState.programStatus?.projectName || "this Program/Project";
+    return [
+      `Summarize the loaded issues for ${pName}`,
+      `Group ${pName} issues by issue type and status`,
+      `Highlight open or critical items in ${pName}`
+    ];
+  }
+  if (src === "bitbucket") {
+    const repo = liveState.bitbucketStatus?.repository || "this repository";
+    return [
+      `Summarize ${repo} and its architecture`,
+      `List the main modules and entry points in ${repo}`,
+      `What changed in the recent commits?`,
+      `Summarize open and merged pull requests`
+    ];
+  }
+  if (src === "document") {
+    const doc = liveState.documentStatus?.fileName || "the uploaded document";
+    return [
+      `Summarize ${doc}`,
+      `List key requirements and areas covered in ${doc}`,
+      `Identify potential gaps or missing details`
+    ];
+  }
+  const appLabel = application || "this application";
+  return [
+    `Summarize the loaded Jira test cases for ${appLabel}`,
+    `Group the loaded Jira test cases by scenario and test phase`,
+    `Identify similar or potentially duplicate Jira test cases`,
+    `List the main validations and negative scenarios covered`
+  ];
+}
+
 function renderStarters() {
   const src = $("knowledgeSource").value || "jira";
-  const list = promptsBySource[src] || promptsBySource.jira;
+  const list = getStartersForSource(src);
   $("starters").innerHTML = list
     .map(p => `<button class="starter">${escapeHtml(p)}</button>`)
     .join("");
+}
+
+function applyUserProfile(user) {
+  if (!user) return;
+  connectedUser = user;
+  const display = user.displayName || user.username || "Jira User";
+  $("userProfileInfo").style.display = "block";
+  $("profileName").textContent = display;
+
+  const initials = display
+    .split(" ")
+    .filter(Boolean)
+    .map(x => x[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  $("userAvatar").textContent = initials || "U";
+
+  welcomeMessageText = `Hello ${display}. I can help you understand this application using approved Jira, Program, Bitbucket, and Document knowledge. Ask about architecture, flows, dependencies, test coverage, or scenarios.`;
+  if ($("welcome")) $("welcome").textContent = welcomeMessageText;
 }
 
 function updateSelectedWorkspaceLabels() {
@@ -496,12 +1148,12 @@ function updateSelectedWorkspaceLabels() {
   $("factDomain").textContent = domain || "—";
   $("factApplication").textContent = application || "—";
 
-  const prog = $("contextProgramProject")?.value || liveState.programStatus.projectName || "";
+  const prog = $("contextProgramProject")?.value || liveState.jiraContext?.programProject || liveState.programStatus?.projectName || "";
   $("factProgram").textContent = prog || "—";
 
   if (application) {
     $("question").placeholder = `Ask anything about ${application}...`;
-    $("heroSubtitle").textContent = `Active workspace for ${application}${domain ? ` (${domain})` : ""}. All metrics and sources below reflect live loaded data.`;
+    $("heroSubtitle").textContent = `Active workspace for ${application}${domain ? ` (${domain})` : ""}. All metrics, analytics, and sources below reflect live loaded data.`;
   }
 }
 
@@ -512,7 +1164,7 @@ function fillDomainMenu() {
     return;
   }
   $("domainMenu").innerHTML = domainsList
-    .map(d => `<button class="btn" style="width:100%;margin:2px 0;height:32px;font-size:11px;text-align:left" data-domain="${escapeHtml(d)}">${escapeHtml(d)}</button>`)
+    .map(d => `<button class="btn" style="width:100%;margin:2px 0;height:32px;font-size:11px;justify-content:flex-start" data-domain="${escapeHtml(d)}">${escapeHtml(d)}</button>`)
     .join("");
 }
 
@@ -533,6 +1185,63 @@ function fillAppSelectDropdown() {
     s.value = application;
   }
   updateSelectedWorkspaceLabels();
+  renderStarters();
+}
+
+function renderDistributionBars(containerId, distObj, totalCount) {
+  const el = $(containerId);
+  const entries = Object.entries(distObj || {}).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) {
+    el.innerHTML = `<div class="muted" style="font-size:11px">No data in loaded issues</div>`;
+    return;
+  }
+  const denom = Math.max(totalCount || entries.reduce((s, [, v]) => s + v, 0), 1);
+  el.innerHTML = entries
+    .slice(0, 6)
+    .map(([label, val]) => {
+      const pct = Math.max(Math.round((val / denom) * 100), 4);
+      return `
+        <div class="dist-row">
+          <span class="dist-label" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+          <div class="dist-bar-bg"><div class="dist-bar-fill" style="width:${pct}%"></div></div>
+          <span class="dist-val">${val}</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function renderJiraAnalytics(jiraData) {
+  const strip = $("jiraAnalyticsStrip");
+  if (!jiraData || !jiraData.count) {
+    strip.classList.add("hidden");
+    return;
+  }
+
+  strip.classList.remove("hidden");
+  const analytics = jiraData.analytics || {};
+  $("analyticsMeta").textContent = `${jiraData.count} loaded of ${jiraData.total ?? jiraData.count} matching`;
+
+  renderDistributionBars("statusDistList", analytics.statusDistribution, jiraData.count);
+  renderDistributionBars("phaseDistList", analytics.testPhaseDistribution, jiraData.count);
+
+  const scenarios = analytics.scenarios || [];
+  if (scenarios.length === 0) {
+    $("scenarioChips").innerHTML = `<span class="pill">No scenario field values</span>`;
+  } else {
+    $("scenarioChips").innerHTML = scenarios
+      .slice(0, 10)
+      .map(sc => `<span class="pill clickable" data-scenario="${escapeHtml(sc)}">${escapeHtml(sc)}</span>`)
+      .join("");
+    $("scenarioChips").querySelectorAll("[data-scenario]").forEach(chip => {
+      chip.onclick = () => {
+        $("knowledgeSource").value = "jira";
+        renderStarters();
+        ask(`Explain the test cases and coverage for scenario: ${chip.dataset.scenario}`);
+        $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    });
+  }
 }
 
 function buildDynamicSources() {
@@ -540,13 +1249,14 @@ function buildDynamicSources() {
 
   if (liveState.jiraContext && Array.isArray(liveState.jiraContext.issues)) {
     liveState.jiraContext.issues.forEach(issue => {
+      const extra = [issue.status, issue.testPhase, issue.priority].filter(Boolean).join(" • ");
       items.push({
         type: "Jira",
         icon: "J",
         iconClass: "violet",
         title: `${issue.key} - ${issue.summary || "(No summary)"}`,
-        meta: `Jira • ${issue.status || "Unknown status"}`,
-        askPrompt: `Tell me about Jira issue ${issue.key}`
+        meta: `Jira • ${extra || "Loaded"}`,
+        askPrompt: `Give details and coverage summary for Jira issue ${issue.key}`
       });
     });
   }
@@ -571,7 +1281,7 @@ function buildDynamicSources() {
       meta: `Bitbucket • ${liveState.bitbucketStatus.totalFiles || 0} files • ${liveState.bitbucketStatus.totalCommits || 0} commits`,
       href: "/bitbucket-hub.html"
     });
-    (liveState.bitbucketStatus.files || []).slice(0, 10).forEach(f => {
+    (liveState.bitbucketStatus.files || []).slice(0, 12).forEach(f => {
       items.push({
         type: "Bitbucket",
         icon: "F",
@@ -614,7 +1324,7 @@ function renderSources() {
   } else {
     toggleBtn.classList.remove("hidden");
     toggleBtn.textContent = showAllSources
-      ? `Show fewer sources`
+      ? "Show fewer sources"
       : `Show all ${filtered.length} loaded sources`;
   }
 
@@ -646,17 +1356,29 @@ function renderSources() {
         if (item.type === "Jira") $("knowledgeSource").value = "jira";
         renderStarters();
         ask(item.askPrompt);
+        $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
       }
     };
   });
 }
 
 function updateDynamicDashboard() {
-  // 1. Metric cards
+  // 1. AI provider card
+  if (liveState.ai) {
+    $("aiStatusBadge").textContent = liveState.ai.enabled ? "● Active" : "● Disabled";
+    $("aiStatusBadge").style.color = liveState.ai.enabled ? "#86efac" : "#fca5a5";
+    if (!$("aiProviderText").dataset.custom) {
+      $("aiProviderText").textContent = liveState.ai.enabled
+        ? `Model: ${liveState.ai.model} — Ready for grounded Q&A.`
+        : `Internal LLM disabled in .env.`;
+    }
+  }
+
+  // 2. Metric cards
   const jiraData = liveState.jiraContext;
-  if (jiraData) {
-    $("metricJiraCount").textContent = jiraData.count ?? 0;
-    const totalMatch = jiraData.total ?? jiraData.count ?? 0;
+  if (jiraData && jiraData.count > 0) {
+    $("metricJiraCount").textContent = jiraData.count;
+    const totalMatch = jiraData.total ?? jiraData.count;
     $("metricJiraSub").textContent = `${jiraData.count} loaded of ${totalMatch} matching`;
   } else {
     $("metricJiraCount").textContent = "0";
@@ -687,40 +1409,50 @@ function updateDynamicDashboard() {
     $("metricDocSub").textContent = "No document uploaded";
   }
 
-  // 2. Knowledge readiness (real calculation)
+  // 3. Knowledge readiness (real calculation + chips)
   let readiness = 0;
   const activeLabels = [];
-  if (jiraConnected) { readiness += 20; activeLabels.push("Jira connected"); }
-  if (jiraData && (jiraData.count || 0) > 0) { readiness += 30; activeLabels.push(`${jiraData.count} Jira test cases`); }
-  if (liveState.programStatus?.loaded) { readiness += 20; activeLabels.push("Program KB"); }
-  if (liveState.bitbucketStatus?.loaded) { readiness += 15; activeLabels.push("Bitbucket"); }
-  if (liveState.documentStatus?.loaded) { readiness += 15; activeLabels.push("Document"); }
+  const hasJira = Boolean(jiraData && jiraData.count > 0);
+  const hasProgram = Boolean(liveState.programStatus?.loaded);
+  const hasBB = Boolean(liveState.bitbucketStatus?.loaded);
+  const hasDoc = Boolean(liveState.documentStatus?.loaded);
+
+  if (jiraConnected) readiness += 20;
+  if (hasJira) { readiness += 30; activeLabels.push(`${jiraData.count} Jira items`); }
+  if (hasProgram) { readiness += 20; activeLabels.push("Program KB"); }
+  if (hasBB) { readiness += 15; activeLabels.push("Bitbucket"); }
+  if (hasDoc) { readiness += 15; activeLabels.push("Document"); }
+
+  $("chipJira").classList.toggle("on", hasJira);
+  $("chipProgram").classList.toggle("on", hasProgram);
+  $("chipBitbucket").classList.toggle("on", hasBB);
+  $("chipDoc").classList.toggle("on", hasDoc);
 
   $("readinessPercent").textContent = `${readiness}%`;
   $("readinessBar").style.width = `${readiness}%`;
   $("readinessDesc").textContent = activeLabels.length
     ? `Active: ${activeLabels.join(", ")}.`
-    : "Connect Jira and load context to build knowledge readiness.";
+    : (jiraConnected ? "Jira connected — load a knowledge source to raise readiness." : "Connect Jira and load context to build knowledge readiness.");
 
-  // 3. Application snapshot card
+  // 4. Analytics strip & Application snapshot card
+  renderJiraAnalytics(jiraData);
   updateSelectedWorkspaceLabels();
 
-  if (jiraData) {
-    const statusCounts = {};
-    (jiraData.issues || []).forEach(i => {
-      const st = i.status || "Unknown";
-      statusCounts[st] = (statusCounts[st] || 0) + 1;
-    });
-
+  if (jiraData && jiraData.count > 0) {
+    const analytics = jiraData.analytics || {};
     $("factJiraStatus").textContent = `${jiraData.count} / ${jiraData.total ?? jiraData.count} total`;
     $("snapshotBadge").textContent = "Live Jira data";
     $("snapshotSummary").textContent =
-      `Loaded ${jiraData.count} Jira test cases (out of ${jiraData.total ?? jiraData.count} matching) for ${jiraData.application || application || "selected application"} in ${jiraData.domain || domain || "selected domain"} using JQL: ${jiraData.jql || "—"}.`;
+      `Loaded ${jiraData.count} Jira work items (out of ${jiraData.total ?? jiraData.count} matching) for ${jiraData.application || application || "selected application"} in ${jiraData.domain || domain || "selected domain"}.`;
 
-    const pills = Object.entries(statusCounts).map(([st, cnt]) => `${st}: ${cnt}`);
-    if (liveState.programStatus?.loaded) pills.push(`Program: ${liveState.programStatus.totalIssues} issues`);
-    if (liveState.bitbucketStatus?.loaded) pills.push(`Bitbucket: ${liveState.bitbucketStatus.totalFiles} files`);
-    if (liveState.documentStatus?.loaded) pills.push(`Doc: ${liveState.documentStatus.totalChunks} chunks`);
+    const pills = [
+      ...Object.entries(analytics.statusDistribution || {}).map(([st, cnt]) => `${st}: ${cnt}`),
+      ...(analytics.components || []).slice(0, 5).map(c => `Component: ${c}`),
+      ...(analytics.labels || []).slice(0, 4).map(l => `#${l}`)
+    ];
+    if (hasProgram) pills.push(`Program: ${liveState.programStatus.totalIssues} issues`);
+    if (hasBB) pills.push(`Bitbucket: ${liveState.bitbucketStatus.totalFiles} files`);
+    if (hasDoc) pills.push(`Doc: ${liveState.documentStatus.totalChunks} chunks`);
 
     $("snapshotPills").innerHTML = pills.length
       ? pills.map(p => `<span class="pill">${escapeHtml(p)}</span>`).join("")
@@ -737,13 +1469,9 @@ function updateDynamicDashboard() {
       : `<span class="pill">No context loaded</span>`;
   }
 
-  // 4. Health banner
+  // 5. Health banner
   const banner = $("healthBanner");
-  const loadedCount =
-    (jiraData ? 1 : 0) +
-    (liveState.programStatus?.loaded ? 1 : 0) +
-    (liveState.bitbucketStatus?.loaded ? 1 : 0) +
-    (liveState.documentStatus?.loaded ? 1 : 0);
+  const loadedCount = (hasJira ? 1 : 0) + (hasProgram ? 1 : 0) + (hasBB ? 1 : 0) + (hasDoc ? 1 : 0);
 
   if (jiraConnected || loadedCount > 0) {
     banner.classList.remove("warn");
@@ -755,53 +1483,112 @@ function updateDynamicDashboard() {
     $("healthDesc").innerHTML = `Connect to Jira or load a Bitbucket/Document source. Last synced: <span id="lastSync">${escapeHtml($("lastSync")?.textContent || "Not synced yet")}</span>.`;
   }
 
-  // 5. Connected knowledge list
+  // 6. Connected knowledge list
   renderSources();
 }
 
-async function refreshHubStatuses() {
+async function refreshDashboardSummary() {
   try {
-    const [health, program, bitbucket, doc] = await Promise.all([
-      api("/api/health").catch(() => null),
-      api("/api/program-project/status").catch(() => null),
-      api("/api/bitbucket/status").catch(() => null),
-      api("/api/document/status").catch(() => null)
-    ]);
+    const summary = await api("/api/dashboard/summary");
+    liveState.ai = summary.ai || liveState.ai;
+    liveState.programStatus = summary.program || liveState.programStatus;
+    liveState.bitbucketStatus = summary.bitbucket || liveState.bitbucketStatus;
+    liveState.documentStatus = summary.document || liveState.documentStatus;
 
-    if (health) {
-      jiraConnected = Boolean(health.connected);
-      if (jiraConnected && !connectedUser) {
+    if (summary.jira && summary.jira.loaded) {
+      liveState.jiraContext = summary.jira;
+      window.JiraContext = summary.jira;
+      if (summary.jira.domain) domain = summary.jira.domain;
+      if (summary.jira.application) application = summary.jira.application;
+
+      $("contextCard").classList.remove("hidden");
+      $("issueCount").textContent = `${summary.jira.count} test cases`;
+      $("contextSubtitle").textContent = `${summary.jira.domain || ""} / ${summary.jira.application || ""} • ${summary.jira.jql || ""}`;
+      $("contextOutput").className = "context-output success";
+      $("contextOutput").textContent =
+        `Context loaded successfully.\n` +
+        `Domain: ${summary.jira.domain || "—"}\n` +
+        `Application: ${summary.jira.application || "—"}\n` +
+        `Test Cases Loaded: ${summary.jira.count}\n` +
+        `Total Matching Test Cases: ${summary.jira.total}\n` +
+        `Knowledge Assistant is ready.`;
+    }
+
+    if (summary.connected) {
+      jiraConnected = true;
+      if (summary.user) {
+        applyUserProfile(summary.user);
+        setConnection(true, `Connected as ${summary.user.displayName || summary.user.username}`);
+      } else {
         setConnection(true, "Connected to Jira session");
       }
+      if (!metadataLoaded) {
+        loadMetadata().catch(() => {});
+      }
     }
-    if (program) liveState.programStatus = program;
-    if (bitbucket) liveState.bitbucketStatus = bitbucket;
-    if (doc) liveState.documentStatus = doc;
 
     const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     updateDynamicDashboard();
     if ($("lastSync")) $("lastSync").textContent = nowStr;
+    renderStarters();
   } catch {
-    // Ignore transient errors during background refresh
+    // Ignore transient errors on initial load
   }
 }
 
 function formatMessage(text) {
   if (!text) return "";
-
-  let html = String(text);
+  let html = escapeHtml(text);
   html = html.replace(/\n{3,}/g, "\n\n");
   html = html.replace(/^###\s+(.*)$/gm, '<div class="ai-section-title">$1</div>');
+  html = html.replace(/^##\s+(.*)$/gm, '<div class="ai-section-title">$1</div>');
   html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/`([^`]+)`/g, '<code style="background:#f1f5f9;padding:1px 5px;border-radius:5px;font-size:12px;color:#0f172a">$1</code>');
   html = html.replace(/^[-*]\s+(.*)$/gm, '<div class="ai-bullet">• $1</div>');
   html = html.replace(/\n/g, "<br>");
   return html;
 }
 
-function addMessage(role, text) {
+function addMessage(role, text, sources = []) {
   const row = document.createElement("div");
   row.className = `message-row ${role}`;
-  row.innerHTML = `<div class="message">${formatMessage(text)}</div>`;
+  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  const sourcesHtml = Array.isArray(sources) && sources.length > 0
+    ? `<div style="margin-top:10px">${sources.slice(0, 4).map((s, i) => `
+        <div class="source-citation">
+          <strong>Source ${s.sourceId || s.chunkId || i + 1}${s.title ? `: ${escapeHtml(s.title)}` : ""}</strong><br>
+          ${escapeHtml(s.preview || "")}
+        </div>
+      `).join("")}</div>`
+    : "";
+
+  const copyBtnHtml = role === "assistant"
+    ? `<button class="copy-btn" type="button">Copy</button>`
+    : "";
+
+  row.innerHTML = `
+    <div class="message">
+      <div>${formatMessage(text)}</div>
+      ${sourcesHtml}
+      <div class="msg-meta">
+        <span>${timeStr}</span>
+        ${copyBtnHtml}
+      </div>
+    </div>
+  `;
+
+  if (role === "assistant") {
+    const copyBtn = row.querySelector(".copy-btn");
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(String(text || ""));
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+      };
+    }
+  }
+
   $("messages").appendChild(row);
   $("messages").scrollTop = $("messages").scrollHeight;
 }
@@ -826,8 +1613,8 @@ async function ask(text) {
     if (selectedSource === "program") {
       const programStatus = await api("/api/program-project/status");
       if (!programStatus.loaded) {
-        addMessage("assistant", "Please load Program Knowledge first by selecting a Program/Project and clicking 'Load Program Knowledge'.");
         loading.remove();
+        addMessage("assistant", "Please load Program Knowledge first by selecting a Program/Project and clicking 'Load Program KB'.");
         return;
       }
       result = await api("/api/program-project/chat", {
@@ -837,8 +1624,8 @@ async function ask(text) {
     } else if (selectedSource === "bitbucket") {
       const bbStatus = await api("/api/bitbucket/status");
       if (!bbStatus.loaded) {
-        addMessage("assistant", "Please load a Bitbucket repository first in Bitbucket Hub.");
         loading.remove();
+        addMessage("assistant", "Please load a Bitbucket repository first in Bitbucket Hub.");
         return;
       }
       result = await api("/api/bitbucket/chat", {
@@ -848,8 +1635,8 @@ async function ask(text) {
     } else if (selectedSource === "document") {
       const docStatus = await api("/api/document/status");
       if (!docStatus.loaded) {
-        addMessage("assistant", "Please upload a document first in Document Processing.");
         loading.remove();
+        addMessage("assistant", "Please upload a document first in Document Processing.");
         return;
       }
       result = await api("/api/document/chat", {
@@ -865,12 +1652,13 @@ async function ask(text) {
         })
       });
       if (result.model) {
-        $("aiProviderText").textContent = `Model: ${result.model}${result.processingTimeMs ? ` (${result.processingTimeMs} ms)` : ""}`;
+        $("aiProviderText").dataset.custom = "1";
+        $("aiProviderText").textContent = `Model: ${result.model}${result.processingTimeMs ? ` • Last reply ${result.processingTimeMs} ms` : ""}`;
       }
     }
 
     loading.remove();
-    addMessage("assistant", result.content || result.answer);
+    addMessage("assistant", result.content || result.answer, result.sources || []);
   } catch (err) {
     loading.remove();
     addMessage("assistant", "Unable to contact AI service: " + err.message);
@@ -878,6 +1666,13 @@ async function ask(text) {
 }
 
 $("knowledgeSource").onchange = () => {
+  const labels = {
+    jira: "✓ Grounded in loaded Jira test cases",
+    program: "✓ Grounded in loaded Program/Project issues",
+    bitbucket: "✓ Grounded in indexed Bitbucket repository",
+    document: "✓ Grounded in uploaded document chunks"
+  };
+  $("chatGroundSubtitle").textContent = labels[$("knowledgeSource").value] || "✓ Answers grounded in approved sources";
   renderStarters();
 };
 
@@ -890,23 +1685,20 @@ $("domainMenu").onclick = e => {
   if ($("contextDomain")) $("contextDomain").value = d;
   $("domainMenu").classList.add("hidden");
   updateSelectedWorkspaceLabels();
-  $("messages").innerHTML = "";
-  addMessage(
-    "assistant",
-    `Switched active domain to ${domain}${application ? ` (${application})` : ""}. Click "Get context" to load Jira test cases for this selection.`
-  );
 };
 
 $("appSelect").onchange = e => {
   application = e.target.value;
   if ($("contextApp")) $("contextApp").value = application;
   updateSelectedWorkspaceLabels();
+  renderStarters();
 };
 
 $("contextApp").onchange = e => {
   application = e.target.value;
   if ($("appSelect")) $("appSelect").value = application;
   updateSelectedWorkspaceLabels();
+  renderStarters();
 };
 
 $("contextProgramProject").onchange = () => {
@@ -918,12 +1710,25 @@ $("syncBtn").onclick = async () => {
   b.innerHTML = `<span class="spin">⟳</span> Syncing`;
   b.disabled = true;
   try {
-    await refreshHubStatuses();
+    await refreshDashboardSummary();
   } finally {
     b.innerHTML = `↻ Sync sources`;
     b.disabled = false;
   }
 };
+
+$("metricCardJira").onclick = () => {
+  $("knowledgeSource").value = "jira";
+  $("knowledgeSource").onchange();
+  ($("jiraAnalyticsStrip").classList.contains("hidden") ? $("chatCard") : $("jiraAnalyticsStrip")).scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("metricCardProgram").onclick = () => {
+  $("knowledgeSource").value = "program";
+  $("knowledgeSource").onchange();
+  $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("metricCardBitbucket").onclick = () => { window.location.href = "/bitbucket-hub.html"; };
+$("metricCardDoc").onclick = () => { window.location.href = "/document-hub.html"; };
 
 $("sendBtn").onclick = () => ask();
 $("question").onkeydown = e => {
@@ -976,6 +1781,7 @@ async function api(path, options = {}) {
 async function loadMetadata() {
   const data = await api("/api/metadata");
   jiraMetadata = data;
+  metadataLoaded = true;
 
   const domainSelect = $("contextDomain");
   const applicationSelect = $("contextApp");
@@ -999,8 +1805,10 @@ async function loadMetadata() {
   applicationSelect.disabled = !(data.applications || []).length;
   programProjectSelect.disabled = !(data.programProjects || []).length;
 
-  if ((data.domains || []).length > 0) domain = data.domains[0];
-  if ((data.applications || []).length > 0) application = data.applications[0];
+  if (!domain && (data.domains || []).length > 0) domain = data.domains[0];
+  if (!application && (data.applications || []).length > 0) application = data.applications[0];
+  if (domain && (data.domains || []).includes(domain)) domainSelect.value = domain;
+  if (application && (data.applications || []).includes(application)) applicationSelect.value = application;
 
   fillDomainMenu();
   fillAppSelectDropdown();
@@ -1030,30 +1838,12 @@ $("connectJira").onclick = async () => {
       })
     });
 
-    connectedUser = result;
     setConnection(true, `Connected as ${result.displayName || result.username || "Jira user"}`);
-
-    // Auto-populate JQL with connected Jira user
     $("contextJql").value = `issuetype = "Test Cases" AND assignee = "${result.username}"`;
-
-    // Update top-right profile using Jira user details
-    $("userProfileInfo").style.display = "block";
-    $("profileName").textContent = result.displayName || result.username;
-
-    welcomeMessageText = `Hello ${result.displayName || result.username}. I can help you understand this application using approved Jira knowledge. Ask about architecture, flows, dependencies, incidents, releases, ownership, onboarding, test coverage, or scenarios.`;
-    if ($("welcome")) $("welcome").textContent = welcomeMessageText;
-
-    const initials = (result.displayName || result.username)
-      .split(" ")
-      .filter(Boolean)
-      .map(x => x[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
-    $("userAvatar").textContent = initials || "U";
+    applyUserProfile(result);
 
     await loadMetadata();
-    await refreshHubStatuses();
+    await refreshDashboardSummary();
 
     $("jiraSecret").value = "";
     $("jiraConfig").classList.add("hidden");
@@ -1102,8 +1892,8 @@ $("loadContext").onclick = async () => {
       `Total Matching Test Cases: ${data.total}\n` +
       `Knowledge Assistant is ready.`;
 
-    $("aiProviderText").textContent = `Internal Enterprise LLM — ${data.count} Jira test cases loaded.`;
     updateDynamicDashboard();
+    renderStarters();
 
     addMessage(
       "assistant",
@@ -1155,7 +1945,7 @@ $("loadProgramKnowledge").onclick = async () => {
       `Knowledge Assistant is ready.`;
     output.classList.add("success");
 
-    await refreshHubStatuses();
+    await refreshDashboardSummary();
   } catch (err) {
     output.textContent = err.message || "Failed to load Program Knowledge.";
     output.classList.add("error");
@@ -1167,7 +1957,8 @@ $("clearChatBtn").onclick = () => {
   addMessage("assistant", welcomeMessageText);
 };
 
-$("newContextBtn").onclick = () => {
+$("newContextBtn").onclick = async () => {
+  await api("/api/context/reset", { method: "POST" }).catch(() => {});
   window.JiraContext = null;
   liveState.jiraContext = null;
   $("messages").innerHTML = "";
@@ -1187,11 +1978,11 @@ $("bitbucketHubBtn").onclick = () => {
   window.location.href = "/bitbucket-hub.html";
 };
 
-// Initial dynamic setup
+// Initialize dynamic UI on page load
 renderStarters();
 fillDomainMenu();
 updateDynamicDashboard();
-refreshHubStatuses();
+refreshDashboardSummary();
 </script>
 </body>
 </html>
