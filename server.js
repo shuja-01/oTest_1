@@ -12,8 +12,6 @@ const {
 } = require('./lib/bitbucket-client');
 
 const {
-  getBitbucketConfig,
-  setBitbucketConfig,
   getBitbucketStatus,
   setBitbucketContext,
   resetBitbucketContext,
@@ -127,77 +125,32 @@ const server = http.createServer(async (req, res) => {
       return send(
         res,
         200,
-        getBitbucketStatus()
+        getBitbucketStatus(session)
       );
-    }
-
-    if (
-      req.method === 'POST' &&
-      req.url === '/api/bitbucket/connect'
-    ) {
-      const body = await readJson(req);
-      const existing = getBitbucketConfig();
-      const baseUrl = (body?.baseUrl || existing.baseUrl || '').trim();
-      const token = (body?.token || existing.token || '').trim();
-      const projectKey = (body?.projectKey || '').trim();
-      const repoSlug = (body?.repoSlug || '').trim();
-
-      if (!baseUrl || !token) {
-        return send(res, 400, {
-          error: 'Bitbucket Base URL and HTTP access token are required.'
-        });
-      }
-
-      if (projectKey && repoSlug) {
-        const repoDetails = await getRepositoryDetails({
-          baseUrl,
-          token,
-          projectKey,
-          repoSlug
-        });
-        setBitbucketConfig({ baseUrl, token });
-        return send(res, 200, {
-          connected: true,
-          baseUrl,
-          scope: 'repository',
-          repository: {
-            projectKey: repoDetails.project?.key || projectKey,
-            slug: repoDetails.slug || repoSlug,
-            name: repoDetails.name || repoSlug
-          }
-        });
-      }
-
-      const repos = await listRepositories({
-        baseUrl,
-        token,
-        limit: 5
-      });
-
-      setBitbucketConfig({ baseUrl, token });
-
-      return send(res, 200, {
-        connected: true,
-        baseUrl,
-        scope: 'token',
-        visibleRepositoriesSample: repos.length
-      });
     }
 
     if (
       req.method === 'GET' &&
       req.url === '/api/bitbucket/repos'
     ) {
-      const cfg = getBitbucketConfig();
-      if (!cfg.connected) {
+      if (!session) {
         return send(res, 401, {
-          error: 'Connect to Bitbucket first (provide Bitbucket Base URL and Bearer token).'
+          error: 'Connect to Jira first.'
+        });
+      }
+
+      const bitbucketBaseUrl = (process.env.BITBUCKET_BASE_URL || '').trim();
+      if (!bitbucketBaseUrl) {
+        return send(res, 500, {
+          error: 'BITBUCKET_BASE_URL is not configured in .env.'
         });
       }
 
       const repositories = await listRepositories({
-        baseUrl: cfg.baseUrl,
-        token: cfg.token,
+        baseUrl: bitbucketBaseUrl,
+        session,
+        token: process.env.BITBUCKET_TOKEN,
+        buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined,
         limit: 100
       });
 
@@ -218,10 +171,16 @@ const server = http.createServer(async (req, res) => {
       req.method === 'GET' &&
       req.url.startsWith('/api/bitbucket/branches')
     ) {
-      const cfg = getBitbucketConfig();
-      if (!cfg.connected) {
+      if (!session) {
         return send(res, 401, {
-          error: 'Connect to Bitbucket first.'
+          error: 'Connect to Jira first.'
+        });
+      }
+
+      const bitbucketBaseUrl = (process.env.BITBUCKET_BASE_URL || '').trim();
+      if (!bitbucketBaseUrl) {
+        return send(res, 500, {
+          error: 'BITBUCKET_BASE_URL is not configured in .env.'
         });
       }
 
@@ -235,17 +194,22 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      const bbAuth = {
+        baseUrl: bitbucketBaseUrl,
+        session,
+        token: process.env.BITBUCKET_TOKEN,
+        buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined
+      };
+
       const [branches, defaultBranch] = await Promise.all([
         listBranches({
-          baseUrl: cfg.baseUrl,
-          token: cfg.token,
+          ...bbAuth,
           projectKey,
           repoSlug,
           limit: 50
         }),
         getDefaultBranch({
-          baseUrl: cfg.baseUrl,
-          token: cfg.token,
+          ...bbAuth,
           projectKey,
           repoSlug
         })
@@ -265,10 +229,16 @@ const server = http.createServer(async (req, res) => {
       req.method === 'POST' &&
       req.url === '/api/bitbucket/load'
     ) {
-      const cfg = getBitbucketConfig();
-      if (!cfg.connected) {
+      if (!session) {
         return send(res, 401, {
-          error: 'Connect to Bitbucket first.'
+          error: 'Connect to Jira first.'
+        });
+      }
+
+      const bitbucketBaseUrl = (process.env.BITBUCKET_BASE_URL || '').trim();
+      if (!bitbucketBaseUrl) {
+        return send(res, 500, {
+          error: 'BITBUCKET_BASE_URL is not configured in .env.'
         });
       }
 
@@ -284,16 +254,21 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      const bbAuth = {
+        baseUrl: bitbucketBaseUrl,
+        session,
+        token: process.env.BITBUCKET_TOKEN,
+        buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined
+      };
+
       const [details, branches, detectedDefaultBranch] = await Promise.all([
         getRepositoryDetails({
-          baseUrl: cfg.baseUrl,
-          token: cfg.token,
+          ...bbAuth,
           projectKey,
           repoSlug
         }),
         listBranches({
-          baseUrl: cfg.baseUrl,
-          token: cfg.token,
+          ...bbAuth,
           projectKey,
           repoSlug,
           limit: 25
@@ -301,8 +276,7 @@ const server = http.createServer(async (req, res) => {
         requestedBranch
           ? Promise.resolve(requestedBranch)
           : getDefaultBranch({
-              baseUrl: cfg.baseUrl,
-              token: cfg.token,
+              ...bbAuth,
               projectKey,
               repoSlug
             })
@@ -317,24 +291,21 @@ const server = http.createServer(async (req, res) => {
 
       const [commits, pullRequests, allFilePaths] = await Promise.all([
         listCommits({
-          baseUrl: cfg.baseUrl,
-          token: cfg.token,
+          ...bbAuth,
           projectKey,
           repoSlug,
           branchName: activeBranch,
           limit: 25
         }).catch(() => []),
         listPullRequests({
-          baseUrl: cfg.baseUrl,
-          token: cfg.token,
+          ...bbAuth,
           projectKey,
           repoSlug,
           state: 'ALL',
           limit: 25
         }).catch(() => []),
         listFiles({
-          baseUrl: cfg.baseUrl,
-          token: cfg.token,
+          ...bbAuth,
           projectKey,
           repoSlug,
           branchName: activeBranch,
@@ -349,8 +320,7 @@ const server = http.createServer(async (req, res) => {
       for (const filePath of selectedPaths) {
         try {
           const raw = await getRawFile({
-            baseUrl: cfg.baseUrl,
-            token: cfg.token,
+            ...bbAuth,
             projectKey,
             repoSlug,
             filePath,
@@ -383,7 +353,7 @@ const server = http.createServer(async (req, res) => {
 
       return send(res, 200, {
         success: true,
-        ...getBitbucketStatus()
+        ...getBitbucketStatus(session)
       });
     }
 
@@ -400,7 +370,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const status = getBitbucketStatus();
+      const status = getBitbucketStatus(session);
       if (!status.loaded) {
         return send(res, 400, {
           error: 'Please load repository knowledge first.'

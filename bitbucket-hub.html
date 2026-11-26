@@ -170,14 +170,6 @@ main{
   font-size:16px
 }
 
-.card-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap
-}
-
 .conn-pill{
   display:inline-flex;
   align-items:center;
@@ -201,18 +193,18 @@ main{
   background:var(--emerald)
 }
 
-.grid-4{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:12px;
-  margin-top:14px
-}
-
 .grid-3{
   display:grid;
   grid-template-columns:2fr 1fr 140px;
   gap:12px;
   margin-top:14px
+}
+
+.grid-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:12px
 }
 
 .field{
@@ -236,12 +228,6 @@ main{
   background:white;
   color:var(--slate900);
   font-size:13px
-}
-
-.security-note{
-  margin-top:12px;
-  font-size:11px;
-  color:var(--slate500)
 }
 
 .status{
@@ -492,7 +478,7 @@ main{
 }
 
 @media(max-width:960px){
-  .grid-4,.grid-3,.metrics-grid{
+  .grid-3,.grid-2,.metrics-grid{
     grid-template-columns:1fr
   }
 }
@@ -511,7 +497,11 @@ main{
     <span class="tag">POC</span>
   </div>
 
-  <div style="display:flex;gap:10px">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="conn-pill">
+      <span class="dot" id="sessionDot"></span>
+      <span id="sessionText">Checking session...</span>
+    </div>
     <button class="btn" onclick="window.location.href='/document-hub.html'">
       📄 Document Hub
     </button>
@@ -527,66 +517,20 @@ main{
     <div>
       <h2>Bitbucket Repository Assistant</h2>
       <div class="muted">
-        Connect to Bitbucket Data Center, index repository source files, commits, and pull requests, and ask grounded questions.
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head">
-      <div>
-        <h3>Bitbucket Connection</h3>
-        <div class="muted">Connect using a Bitbucket Data Center HTTP access token (Bearer authentication).</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <div class="conn-pill">
-          <span class="dot" id="bbConnDot"></span>
-          <span id="bbConnText">Not connected</span>
-        </div>
-        <button id="toggleBitbucketConfigBtn" class="btn">Configure Bitbucket</button>
-      </div>
-    </div>
-
-    <div id="bitbucketConfigPanel">
-      <div class="grid-4">
-        <div class="field">
-          <label>BITBUCKET BASE URL</label>
-          <input id="bbBaseUrl" class="control" placeholder="https://bitbucket.your-company.com">
-        </div>
-        <div class="field">
-          <label>HTTP ACCESS TOKEN (BEARER)</label>
-          <input id="bbToken" type="password" class="control" autocomplete="off" placeholder="Repository or project HTTP access token">
-        </div>
-        <div class="field">
-          <label>PROJECT KEY (OPTIONAL)</label>
-          <input id="manualProjectKey" class="control" placeholder="e.g. PROJ or ~USERNAME">
-        </div>
-        <div class="field">
-          <label>REPOSITORY SLUG (OPTIONAL)</label>
-          <input id="manualRepoSlug" class="control" placeholder="e.g. my-service-repo">
-        </div>
-      </div>
-
-      <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">
-        <button id="connectBitbucketBtn" class="btn primary">Connect to Bitbucket</button>
-        <span class="muted">Tip: If using a repository-scoped token, enter Project Key and Repository Slug above.</span>
-      </div>
-
-      <div class="security-note">
-        Tokens stay in server process memory only for the active local session and are never saved to disk or HTML files.
+        Uses your active Jira login session to browse Bitbucket repositories, index source files, commits, and pull requests, and answer questions.
       </div>
     </div>
   </div>
 
   <div class="card">
     <h3>Repository Selection</h3>
-    <div class="muted">Load accessible repositories or use the Project Key / Repository Slug entered above, then load repository knowledge.</div>
+    <div class="muted">Load repositories using your active session, or specify a Project Key &amp; Repository Slug directly.</div>
 
     <div class="grid-3">
       <div class="field">
         <label>REPOSITORY</label>
         <select id="repositorySelect" class="control" disabled>
-          <option value="">Load repositories first (or enter Project Key &amp; Slug above)</option>
+          <option value="">Load repositories first</option>
         </select>
       </div>
 
@@ -605,6 +549,17 @@ main{
           <option value="50">50 files</option>
           <option value="80">80 files</option>
         </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>DIRECT PROJECT KEY (OPTIONAL OVERRIDE)</label>
+        <input id="manualProjectKey" class="control" placeholder="e.g. PROJ or ~USERNAME">
+      </div>
+      <div class="field">
+        <label>DIRECT REPOSITORY SLUG (OPTIONAL OVERRIDE)</label>
+        <input id="manualRepoSlug" class="control" placeholder="e.g. my-service-repo">
       </div>
     </div>
 
@@ -669,7 +624,7 @@ main{
 
     <div id="chatMessages" class="chat-area">
       <div style="color:#64748b">
-        Connect to Bitbucket, select a repository, and load repository knowledge to start asking questions.
+        Select a repository and load repository knowledge to start asking questions.
       </div>
     </div>
 
@@ -738,20 +693,23 @@ function formatMarkdown(text) {
   return html;
 }
 
-function setConnectionIndicator(ok, text) {
-  document.getElementById('bbConnDot').classList.toggle('ok', Boolean(ok));
-  document.getElementById('bbConnText').textContent = text;
+function setSessionIndicator(ok, text) {
+  document.getElementById('sessionDot').classList.toggle('ok', Boolean(ok));
+  document.getElementById('sessionText').textContent = text;
 }
 
 function getSelectedRepoCoords() {
+  const manualProject = document.getElementById('manualProjectKey').value.trim();
+  const manualSlug = document.getElementById('manualRepoSlug').value.trim();
+  if (manualProject && manualSlug) {
+    return { projectKey: manualProject, repoSlug: manualSlug };
+  }
   const selectVal = document.getElementById('repositorySelect').value;
   if (selectVal && selectVal.includes('::')) {
     const [projectKey, repoSlug] = selectVal.split('::');
     return { projectKey, repoSlug };
   }
-  const projectKey = document.getElementById('manualProjectKey').value.trim();
-  const repoSlug = document.getElementById('manualRepoSlug').value.trim();
-  return { projectKey, repoSlug };
+  return { projectKey: '', repoSlug: '' };
 }
 
 function renderInsightTab() {
@@ -800,12 +758,9 @@ function renderStatus(data) {
   currentRepoStatus = data;
 
   if (data.connected) {
-    setConnectionIndicator(true, `Connected (${data.baseUrl})`);
-    if (data.baseUrl && !document.getElementById('bbBaseUrl').value) {
-      document.getElementById('bbBaseUrl').value = data.baseUrl;
-    }
+    setSessionIndicator(true, `Session active (${data.username || 'Jira user'})`);
   } else {
-    setConnectionIndicator(false, 'Not connected');
+    setSessionIndicator(false, 'Not connected — Login on Jira Hub first');
   }
 
   const status = document.getElementById('repositoryStatus');
@@ -815,8 +770,8 @@ function renderStatus(data) {
   if (!data.loaded) {
     status.className = 'status';
     status.textContent = data.connected
-      ? 'Connected to Bitbucket. Select a repository and click "Load Repository Knowledge".'
-      : 'No repository loaded. Connect to Bitbucket above to begin.';
+      ? 'Session active. Click "Load Repositories" or enter Project Key & Slug, then click "Load Repository Knowledge".'
+      : 'Not connected. Please go to Jira Hub and connect first, then return here.';
     metrics.classList.add('hidden');
     insights.classList.add('hidden');
     return;
@@ -890,58 +845,6 @@ async function loadBranchesForSelection() {
   }
 }
 
-document.getElementById('toggleBitbucketConfigBtn').addEventListener('click', () => {
-  document.getElementById('bitbucketConfigPanel').classList.toggle('hidden');
-});
-
-document.getElementById('connectBitbucketBtn').addEventListener('click', async () => {
-  const btn = document.getElementById('connectBitbucketBtn');
-  const status = document.getElementById('repositoryStatus');
-  const baseUrl = document.getElementById('bbBaseUrl').value.trim();
-  const token = document.getElementById('bbToken').value.trim();
-  const projectKey = document.getElementById('manualProjectKey').value.trim();
-  const repoSlug = document.getElementById('manualRepoSlug').value.trim();
-
-  if (!baseUrl || !token) {
-    status.className = 'status error';
-    status.textContent = 'Please enter both Bitbucket Base URL and HTTP Access Token.';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span> Connecting...';
-
-  try {
-    const response = await fetch('/api/bitbucket/connect', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseUrl, token, projectKey, repoSlug })
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || 'Bitbucket connection failed.');
-    }
-
-    setConnectionIndicator(true, `Connected (${data.baseUrl})`);
-    document.getElementById('bbToken').value = '';
-    status.className = 'status success';
-    status.textContent = projectKey && repoSlug
-      ? `Connected to Bitbucket repository ${projectKey}/${repoSlug}. Click "Load Repository Knowledge" to index it.`
-      : 'Connected to Bitbucket. Click "Load Repositories" to browse accessible repositories.';
-
-    if (projectKey && repoSlug) {
-      await loadBranchesForSelection();
-    }
-  } catch (err) {
-    setConnectionIndicator(false, 'Connection failed');
-    status.className = 'status error';
-    status.textContent = err.message || 'Unable to connect to Bitbucket.';
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Connect to Bitbucket';
-  }
-});
-
 document.getElementById('loadRepositoriesBtn').addEventListener('click', async () => {
   const btn = document.getElementById('loadRepositoriesBtn');
   const status = document.getElementById('repositoryStatus');
@@ -957,15 +860,15 @@ document.getElementById('loadRepositoriesBtn').addEventListener('click', async (
 
     const select = document.getElementById('repositorySelect');
     if (!data.repositories || data.repositories.length === 0) {
-      select.innerHTML = '<option value="">No repositories visible to token</option>';
+      select.innerHTML = '<option value="">No repositories visible</option>';
       select.disabled = true;
       status.className = 'status';
-      status.textContent = 'No repositories returned. If using a repo-scoped token, enter Project Key & Repository Slug above.';
+      status.textContent = 'No repositories returned. You can enter Project Key and Repository Slug directly above.';
       return;
     }
 
     select.innerHTML = data.repositories
-      .map(repo => `<option value="${escapeHtml(repo.project)}::${escapeHtml(repo.slug)}">${escapeHtml(repo.project)} / ${escapeHtml(repo.name)}</option>`)
+      .map(repo => `<option value="${escapeHtml(repo.project)}::${escapeHtml(repo.slug)}">${escapeHtml(repo.project)} - ${escapeHtml(repo.name)}</option>`)
       .join('');
 
     select.disabled = false;
