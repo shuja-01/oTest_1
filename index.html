@@ -362,7 +362,7 @@ main{min-width:0;flex:1;padding:24px 28px;max-width:1520px;margin:0 auto;width:1
 }
 .analytics-grid{
   display:grid;
-  grid-template-columns:1.2fr 1fr 1fr;
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:16px;
   margin-top:12px;
 }
@@ -791,13 +791,16 @@ textarea{
             <option value="">Connect to Jira first</option>
           </select>
         </div>
-        <div class="field"><label>TEST CASE JQL</label><input id="contextJql" value='issuetype = "Test Cases"' /></div>
-        <div class="field"><label>MAX TEST CASES</label>
+        <div class="field"><label>JQL FILTER (LEAVE EMPTY FOR ALL TYPES IN PROGRAM)</label><input id="contextJql" value='issuetype = "Test Cases"' placeholder="Leave empty for all Jira ticket types" /></div>
+        <div class="field"><label>MAX ISSUES</label>
           <select id="maxIssues">
-            <option>25</option>
-            <option selected>50</option>
-            <option>100</option>
-            <option>200</option>
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+            <option value="1000">1000</option>
+            <option value="all">All issues</option>
           </select>
         </div>
         <button id="loadContext" class="btn primary" style="align-self:end">Get context</button>
@@ -885,6 +888,10 @@ textarea{
         <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
       </div>
       <div class="analytics-grid">
+        <div class="analytics-panel">
+          <h4>Issue types</h4>
+          <div id="issueTypeDistList"></div>
+        </div>
         <div class="analytics-panel">
           <h4>Status distribution</h4>
           <div id="statusDistList"></div>
@@ -1222,6 +1229,7 @@ function renderJiraAnalytics(jiraData) {
   const analytics = jiraData.analytics || {};
   $("analyticsMeta").textContent = `${jiraData.count} loaded of ${jiraData.total ?? jiraData.count} matching`;
 
+  renderDistributionBars("issueTypeDistList", analytics.issueTypeDistribution, jiraData.count);
   renderDistributionBars("statusDistList", analytics.statusDistribution, jiraData.count);
   renderDistributionBars("phaseDistList", analytics.testPhaseDistribution, jiraData.count);
 
@@ -1249,7 +1257,7 @@ function buildDynamicSources() {
 
   if (liveState.jiraContext && Array.isArray(liveState.jiraContext.issues)) {
     liveState.jiraContext.issues.forEach(issue => {
-      const extra = [issue.status, issue.testPhase, issue.priority].filter(Boolean).join(" • ");
+      const extra = [issue.issuetype, issue.status, issue.testPhase, issue.priority].filter(Boolean).join(" • ");
       items.push({
         type: "Jira",
         icon: "J",
@@ -1702,6 +1710,18 @@ $("contextApp").onchange = e => {
 };
 
 $("contextProgramProject").onchange = () => {
+  const selectedProg = $("contextProgramProject").value.trim();
+  const currentJql = $("contextJql").value.trim();
+  if (selectedProg) {
+    // Clear default Test Cases filter so Program/Project loads ALL Jira ticket types (Test Cases, Defects, UST, Stories, etc.)
+    if (/^issuetype\s*=\s*"Test Cases"/i.test(currentJql)) {
+      $("contextJql").value = "";
+    }
+  } else if (!currentJql) {
+    $("contextJql").value = connectedUser?.username
+      ? `issuetype = "Test Cases" AND assignee = "${connectedUser.username}"`
+      : 'issuetype = "Test Cases"';
+  }
   updateSelectedWorkspaceLabels();
 };
 
@@ -1865,6 +1885,7 @@ $("loadContext").onclick = async () => {
   box.textContent = "Loading Jira test cases and building AI knowledge context...";
   b.disabled = true;
   try {
+    const rawMax = $("maxIssues").value;
     const data = await api("/api/context", {
       method: "POST",
       body: JSON.stringify({
@@ -1872,7 +1893,7 @@ $("loadContext").onclick = async () => {
         application: $("contextApp").value,
         programProject: $("contextProgramProject").value,
         jql: $("contextJql").value.trim(),
-        maxResults: Number($("maxIssues").value)
+        maxResults: rawMax === "all" ? "all" : Number(rawMax)
       })
     });
 
@@ -1881,15 +1902,19 @@ $("loadContext").onclick = async () => {
     window.JiraContext = data;
     liveState.jiraContext = data;
 
-    $("issueCount").textContent = `${data.count} test cases`;
-    $("contextSubtitle").textContent = `${data.domain} / ${data.application} • ${data.jql}`;
+    $("issueCount").textContent = `${data.count} issues`;
+    $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${data.domain} / ${data.application} • ${data.jql}`;
     box.classList.add("success");
+    const typeSummary = Object.entries(data.analytics?.issueTypeDistribution || {})
+      .map(([t, c]) => `${t}: ${c}`)
+      .join(", ");
     box.textContent =
       `Context loaded successfully.\n` +
+      (data.programProject ? `Program/Project: ${data.programProject}\n` : "") +
       `Domain: ${data.domain}\n` +
       `Application: ${data.application}\n` +
-      `Test Cases Loaded: ${data.count}\n` +
-      `Total Matching Test Cases: ${data.total}\n` +
+      `Issues Loaded: ${data.count} of ${data.total} matching\n` +
+      (typeSummary ? `Issue Types: ${typeSummary}\n` : "") +
       `Knowledge Assistant is ready.`;
 
     updateDynamicDashboard();
@@ -1897,7 +1922,7 @@ $("loadContext").onclick = async () => {
 
     addMessage(
       "assistant",
-      `I have loaded ${data.count} Jira test cases for ${data.application}. You can now ask questions about covered business flows, validations, negative scenarios, dependencies, and apparent coverage gaps.`
+      `I have loaded ${data.count} Jira issues${data.programProject ? ` for Program/Project ${data.programProject}` : ` for ${data.application}`}${typeSummary ? ` (${typeSummary})` : ""}. You can now ask questions about test cases, defects, user stories, business flows, validations, and coverage gaps.`
     );
   } catch (e) {
     box.classList.add("error");

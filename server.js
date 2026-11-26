@@ -209,13 +209,16 @@ function text(v) {
 // Context Builder.
 // Converts Jira issue data into structured text
 // that can be consumed by the Knowledge Hub AI assistant.
-// Produces summaries, status distribution, components,
-// and testcase references.
+// Produces summaries, issue type & status distribution, components,
+// and issue references.
 function makeContext(domain, application, issues, jql) {
   const detailedIssues = issues.map(issue => {
     const f = issue.fields || {};
     return {
       key: issue.key,
+      issueType: f.issuetype?.name || 'Unknown',
+      status: f.status?.name || 'Unknown',
+      priority: f.priority?.name || '',
       summary: f.summary,
       programProject: text(f.customfield_15309),
       domain: text(f.customfield_10130),
@@ -229,25 +232,32 @@ function makeContext(domain, application, issues, jql) {
   });
 
   const statuses = {};
+  const issueTypes = {};
   issues.forEach(i => {
     const s = i.fields?.status?.name || 'Unknown';
     statuses[s] = (statuses[s] || 0) + 1;
+    const t = i.fields?.issuetype?.name || 'Unknown';
+    issueTypes[t] = (issueTypes[t] || 0) + 1;
   });
 
   const components = [...new Set(issues.flatMap(i => (i.fields?.components || []).map(c => c.name)).filter(Boolean))];
 
   return `APPLICATION KNOWLEDGE CONTEXT
-APPLICATION: ${application}
-DOMAIN: ${domain}
-Test cases retrieved: ${issues.length}
+APPLICATION: ${application || 'All'}
+DOMAIN: ${domain || 'All'}
+JQL: ${jql}
+Issues retrieved: ${issues.length}
+Issue type distribution: ${Object.entries(issueTypes).map(([k, v]) => `${k}: ${v}`).join(', ')}
 Status distribution: ${Object.entries(statuses).map(([k, v]) => `${k}: ${v}`).join(', ')}
 Components: ${components.join(', ') || 'Not available'}
 
-TESTCASE KNOWLEDGE:
+JIRA ISSUES KNOWLEDGE:
 ${detailedIssues
-    .slice(0, 50)
+    .slice(0, 120)
     .map(x => `
 Issue Key: ${x.key}
+Issue Type: ${x.issueType}
+Status: ${x.status}${x.priority ? ` | Priority: ${x.priority}` : ''}
 Summary: ${x.summary}
 Program/Project: ${x.programProject}
 Domain: ${x.domain}
@@ -259,6 +269,7 @@ Test Phase: ${x.testPhase}
 }
 
 function buildJiraAnalytics(issues) {
+  const issueTypeDistribution = {};
   const statusDistribution = {};
   const priorityDistribution = {};
   const testPhaseDistribution = {};
@@ -268,6 +279,9 @@ function buildJiraAnalytics(issues) {
 
   (issues || []).forEach(issue => {
     const f = issue.fields || {};
+    const issueType = f.issuetype?.name || 'Unknown';
+    issueTypeDistribution[issueType] = (issueTypeDistribution[issueType] || 0) + 1;
+
     const status = f.status?.name || 'Unknown';
     statusDistribution[status] = (statusDistribution[status] || 0) + 1;
 
@@ -292,6 +306,7 @@ function buildJiraAnalytics(issues) {
   });
 
   return {
+    issueTypeDistribution,
     statusDistribution,
     priorityDistribution,
     testPhaseDistribution,
@@ -1332,20 +1347,25 @@ ${safeJiraContext}
     }
 
     // Jira Knowledge Context API.
-    // Executes the supplied JQL query against Jira.
-    // Extracts issue metadata and generates an AI-ready onboarding context.
+    // Executes the supplied JQL query against Jira (with pagination support, including "all").
+    // When a Program/Project is selected without an explicit JQL filter, loads ALL Jira issue types.
     // Used by the "Get Context" button in the UI.
     if (req.method === 'POST' && req.url === '/api/context') {
       const b = await readJson(req);
-      const max = Math.min(Math.max(Number(b.maxResults) || 50, 1), 200);
-      let jql = b.jql || 'issuetype = "Test Cases"';
+      const loadAll = String(b.maxResults || '').trim().toLowerCase() === 'all';
+      const targetMax = loadAll ? Infinity : Math.max(Number(b.maxResults) || 50, 1);
+      const selectedProgramProject = (b.programProject || '').trim();
+
+      let jql = (b.jql || '').trim();
+      // Only default to "Test Cases" when no Program/Project is selected
+      if (!jql && !selectedProgramProject) {
+        jql = 'issuetype = "Test Cases"';
+      }
 
       // Optional mapping convention: application/domain are added only when placeholders are used in JQL.
       jql = jql
         .replaceAll('{{DOMAIN}}', b.domain || '')
         .replaceAll('{{APPLICATION}}', b.application || '');
-
-      const selectedProgramProject = (b.programProject || '').trim();
 
       if (selectedProgramProject) {
         const projectClause = `"Program/Project" = "${selectedProgramProject}"`;
@@ -1372,13 +1392,26 @@ ${safeJiraContext}
         'customfield_18608'  // Sub Scenario ID
       ].join(',');
 
-      // Jira Search API.
-      // Retrieves matching issues using JQL and selected fields.
-      // Results are transformed into onboarding knowledge context.
-      const data = await jiraFetch(
-        `/rest/api/latest/search?jql=${encodeURIComponent(jql)}&startAt=0&maxResults=${max}&fields=${fields}`
-      );
-      const issues = data.issues || [];
+      // Paginated Jira Search API — supports loading 25, 50, 100, 200, 500, 1000, or ALL matching issues.
+      const PAGE_SIZE = 200;
+      let startAt = 0;
+      let total = 0;
+      const issues = [];
+
+      do {
+        const remaining = loadAll ? PAGE_SIZE : Math.min(PAGE_SIZE, targetMax - issues.length);
+        const data = await jiraFetch(
+          `/rest/api/latest/search?jql=${encodeURIComponent(jql)}&startAt=${startAt}&maxResults=${remaining}&fields=${fields}`
+        );
+        total = data.total || 0;
+        const pageIssues = data.issues || [];
+        if (pageIssues.length === 0) break;
+
+        issues.push(...pageIssues);
+        startAt += pageIssues.length;
+        console.log(`[Jira Context] Loaded ${issues.length}/${total} issues`);
+      } while (issues.length < total && issues.length < targetMax);
+
       const analytics = buildJiraAnalytics(issues);
       const contextText = makeContext(b.domain, b.application, issues, jql);
 
@@ -1387,7 +1420,7 @@ ${safeJiraContext}
         summary: i.fields?.summary || '',
         status: i.fields?.status?.name || 'Unknown',
         priority: i.fields?.priority?.name || '',
-        issuetype: i.fields?.issuetype?.name || '',
+        issuetype: i.fields?.issuetype?.name || 'Unknown',
         testPhase: text(i.fields?.customfield_10949),
         scenario: text(i.fields?.customfield_18605),
         components: (i.fields?.components || []).map(c => c.name).filter(Boolean),
@@ -1399,10 +1432,10 @@ ${safeJiraContext}
         loadedAt: new Date().toISOString(),
         domain: b.domain,
         application: b.application,
-        programProject: b.programProject,
+        programProject: selectedProgramProject,
         jql,
         count: issues.length,
-        total: data.total,
+        total,
         analytics,
         context: contextText,
         issues: mappedIssues
