@@ -19,6 +19,25 @@ const {
   searchBitbucketChunks
 } = require('./lib/bitbucket-service');
 
+const {
+  extractPageIdFromInput,
+  listSpaces,
+  listSpacePages,
+  getPageById,
+  getChildPages,
+  getPageAttachments,
+  getPageComments,
+  getPageLabels,
+  searchPages
+} = require('./lib/confluence-client');
+
+const {
+  setConfluenceContext,
+  getConfluenceStatus,
+  resetConfluenceContext,
+  searchConfluenceChunks
+} = require('./lib/confluence-service');
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -362,6 +381,23 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (
+      req.method === 'GET' &&
+      req.url === '/confluence-hub.html'
+    ) {
+      const html = await fs.promises.readFile(
+        path.join(__dirname, 'confluence-hub.html'),
+        'utf8'
+      );
+
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8'
+      });
+
+      res.end(html);
+      return;
+    }
+
     // Unified Dashboard Summary API.
     // Returns live state across Jira, Program KB, Bitbucket, Document, and AI config.
     if (
@@ -388,6 +424,7 @@ const server = http.createServer(async (req, res) => {
           jql: programAnalyticsState?.jql || ''
         },
         bitbucket: getBitbucketStatus(session),
+        confluence: getConfluenceStatus(session),
         document: getDocumentStatus(),
         serverTime: new Date().toISOString()
       });
@@ -774,6 +811,306 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
       return send(res, 200, {
         success: true
       });
+    }
+
+    // ======================================================
+    // Confluence Data Center APIs (reuses active Jira session)
+    // ======================================================
+    if (
+      req.method === 'GET' &&
+      req.url === '/api/confluence/status'
+    ) {
+      return send(res, 200, getConfluenceStatus(session));
+    }
+
+    if (
+      req.method === 'GET' &&
+      req.url === '/api/confluence/spaces'
+    ) {
+      if (!session) {
+        return send(res, 401, { error: 'Connect to Jira first.' });
+      }
+      const confluenceBaseUrl = (process.env.CONFLUENCE_BASE_URL || '').trim();
+      if (!confluenceBaseUrl) {
+        return send(res, 500, { error: 'CONFLUENCE_BASE_URL is not configured in .env.' });
+      }
+
+      const spaces = await listSpaces({
+        baseUrl: confluenceBaseUrl,
+        session,
+        token: process.env.CONFLUENCE_TOKEN,
+        buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined,
+        limit: 100
+      });
+
+      return send(res, 200, { count: spaces.length, spaces });
+    }
+
+    if (
+      req.method === 'GET' &&
+      req.url.startsWith('/api/confluence/pages')
+    ) {
+      if (!session) {
+        return send(res, 401, { error: 'Connect to Jira first.' });
+      }
+      const confluenceBaseUrl = (process.env.CONFLUENCE_BASE_URL || '').trim();
+      if (!confluenceBaseUrl) {
+        return send(res, 500, { error: 'CONFLUENCE_BASE_URL is not configured in .env.' });
+      }
+
+      const parsedUrl = new URL(req.url, 'http://localhost');
+      const spaceKey = (parsedUrl.searchParams.get('spaceKey') || '').trim();
+      const limit = Math.min(Math.max(Number(parsedUrl.searchParams.get('limit')) || 25, 1), 100);
+      if (!spaceKey) {
+        return send(res, 400, { error: 'spaceKey is required.' });
+      }
+
+      const pages = await listSpacePages({
+        baseUrl: confluenceBaseUrl,
+        session,
+        token: process.env.CONFLUENCE_TOKEN,
+        buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined,
+        spaceKey,
+        limit
+      });
+
+      return send(res, 200, { count: pages.length, pages });
+    }
+
+    if (
+      req.method === 'GET' &&
+      req.url.startsWith('/api/confluence/search')
+    ) {
+      if (!session) {
+        return send(res, 401, { error: 'Connect to Jira first.' });
+      }
+      const confluenceBaseUrl = (process.env.CONFLUENCE_BASE_URL || '').trim();
+      if (!confluenceBaseUrl) {
+        return send(res, 500, { error: 'CONFLUENCE_BASE_URL is not configured in .env.' });
+      }
+
+      const parsedUrl = new URL(req.url, 'http://localhost');
+      const query = (parsedUrl.searchParams.get('q') || '').trim();
+      const spaceKey = (parsedUrl.searchParams.get('spaceKey') || '').trim();
+      const mode = (parsedUrl.searchParams.get('mode') || 'text').trim();
+      const limit = Math.min(Math.max(Number(parsedUrl.searchParams.get('limit')) || 25, 1), 50);
+
+      const searchResult = await searchPages({
+        baseUrl: confluenceBaseUrl,
+        session,
+        token: process.env.CONFLUENCE_TOKEN,
+        buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined,
+        query,
+        spaceKey,
+        mode,
+        limit
+      });
+
+      return send(res, 200, {
+        cql: searchResult.cql,
+        count: searchResult.pages.length,
+        pages: searchResult.pages
+      });
+    }
+
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/confluence/load'
+    ) {
+      if (!session) {
+        return send(res, 401, { error: 'Connect to Jira first.' });
+      }
+      const confluenceBaseUrl = (process.env.CONFLUENCE_BASE_URL || '').trim();
+      if (!confluenceBaseUrl) {
+        return send(res, 500, { error: 'CONFLUENCE_BASE_URL is not configured in .env.' });
+      }
+
+      const body = await readJson(req);
+      const rawPageInput = (body?.pageId || body?.pageInput || '').trim();
+      const resolvedPageId = extractPageIdFromInput(rawPageInput);
+      const spaceKey = (body?.spaceKey || '').trim();
+      const includeChildren = body?.includeChildren !== false;
+      const includeComments = body?.includeComments !== false;
+      const includeAttachments = body?.includeAttachments !== false;
+      const maxPages = Math.min(Math.max(Number(body?.maxPages) || 10, 1), 30);
+
+      if (!resolvedPageId && !spaceKey) {
+        return send(res, 400, {
+          error: 'Provide a valid Confluence Page URL/ID or a Space Key.'
+        });
+      }
+
+      const confAuth = {
+        baseUrl: confluenceBaseUrl,
+        session,
+        token: process.env.CONFLUENCE_TOKEN,
+        buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined
+      };
+
+      const loadedPages = [];
+      const loadedAttachments = [];
+      const loadedComments = [];
+      let rootPageId = '';
+      let rootPageTitle = '';
+      let activeSpaceKey = spaceKey;
+      let activeSpaceName = spaceKey;
+      let loadMode = 'space';
+
+      if (resolvedPageId) {
+        loadMode = 'page';
+        const rootPage = await getPageById({ ...confAuth, pageId: resolvedPageId, includeBody: true });
+        const rootLabels = await getPageLabels({ ...confAuth, pageId: resolvedPageId }).catch(() => []);
+        rootPage.labels = rootLabels;
+        loadedPages.push(rootPage);
+
+        rootPageId = rootPage.id;
+        rootPageTitle = rootPage.title;
+        activeSpaceKey = rootPage.spaceKey || spaceKey;
+        activeSpaceName = rootPage.spaceName || activeSpaceKey;
+
+        const extraFetches = [];
+        if (includeAttachments) {
+          extraFetches.push(
+            getPageAttachments({ ...confAuth, pageId: resolvedPageId, limit: 50 })
+              .then(list => list.forEach(a => loadedAttachments.push({ ...a, pageTitle: rootPage.title })))
+              .catch(() => {})
+          );
+        }
+        if (includeComments) {
+          extraFetches.push(
+            getPageComments({ ...confAuth, pageId: resolvedPageId, limit: 50 })
+              .then(list => list.forEach(c => loadedComments.push({ ...c, pageTitle: rootPage.title })))
+              .catch(() => {})
+          );
+        }
+        await Promise.all(extraFetches);
+
+        if (includeChildren) {
+          const children = await getChildPages({ ...confAuth, pageId: resolvedPageId, limit: 15 }).catch(() => []);
+          for (const child of children) {
+            try {
+              const childPage = await getPageById({ ...confAuth, pageId: child.id, includeBody: true });
+              childPage.labels = await getPageLabels({ ...confAuth, pageId: child.id }).catch(() => []);
+              loadedPages.push(childPage);
+            } catch {
+              // Skip unreadable child pages cleanly
+            }
+          }
+        }
+      } else {
+        const spacePages = await listSpacePages({ ...confAuth, spaceKey, limit: maxPages });
+        for (const p of spacePages) {
+          try {
+            const fullPage = await getPageById({ ...confAuth, pageId: p.id, includeBody: true });
+            fullPage.labels = await getPageLabels({ ...confAuth, pageId: p.id }).catch(() => []);
+            loadedPages.push(fullPage);
+            activeSpaceKey = fullPage.spaceKey || spaceKey;
+            activeSpaceName = fullPage.spaceName || activeSpaceKey;
+
+            if (includeAttachments) {
+              const atts = await getPageAttachments({ ...confAuth, pageId: p.id, limit: 20 }).catch(() => []);
+              atts.forEach(a => loadedAttachments.push({ ...a, pageTitle: fullPage.title }));
+            }
+          } catch {
+            // Skip unreadable pages cleanly
+          }
+        }
+      }
+
+      setConfluenceContext({
+        mode: loadMode,
+        spaceKey: activeSpaceKey,
+        spaceName: activeSpaceName,
+        rootPageId,
+        rootPageTitle,
+        pages: loadedPages,
+        attachments: loadedAttachments,
+        comments: loadedComments
+      });
+
+      return send(res, 200, {
+        success: true,
+        ...getConfluenceStatus(session)
+      });
+    }
+
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/confluence/chat'
+    ) {
+      const body = await readJson(req);
+      const question = (body?.question || '').trim();
+      if (!question) {
+        return send(res, 400, { error: 'Question is required.' });
+      }
+
+      const status = getConfluenceStatus(session);
+      if (!status.loaded) {
+        return send(res, 400, { error: 'Please load Confluence pages first.' });
+      }
+
+      const matches = searchConfluenceChunks(question, 8);
+      if (matches.length === 0) {
+        return send(res, 200, {
+          answer: 'The answer was not found in the loaded Confluence pages.',
+          sources: []
+        });
+      }
+
+      const aiResponse = await callInternalLlm({
+        messages: [
+          {
+            role: 'system',
+            content: `
+You are a Confluence Documentation Knowledge Assistant.
+
+RULES:
+1. Use ONLY the supplied Confluence page excerpts, comments, and attachment metadata.
+2. Do NOT use outside knowledge or invent facts, decisions, dates, or owners.
+3. Cite exact Confluence page titles and versions from the supplied excerpts whenever relevant.
+4. You may summarize, organize, extract action items, and explain information present in the supplied excerpts.
+5. If the answer is genuinely absent from the supplied excerpts, respond:
+   "The answer was not found in the loaded Confluence pages."
+6. Keep responses structured and concise using markdown headings and bullet points.
+`
+          },
+          {
+            role: 'user',
+            content: `
+Space: ${status.spaceName || status.spaceKey} (${status.spaceKey})
+Loaded Pages: ${status.totalPages}
+
+Question:
+${question}
+
+Confluence Excerpts:
+${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
+`
+          }
+        ],
+        temperature: 0
+      });
+
+      return send(res, 200, {
+        answer: aiResponse.content,
+        sources: matches.map((chunk, index) => ({
+          sourceId: index + 1,
+          title: chunk.title,
+          sourceType: chunk.sourceType,
+          preview:
+            chunk.content.length > 220
+              ? chunk.content.slice(0, 220) + '...'
+              : chunk.content
+        }))
+      });
+    }
+
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/confluence/reset'
+    ) {
+      resetConfluenceContext();
+      return send(res, 200, { success: true });
     }
 
     if (

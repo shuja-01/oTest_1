@@ -768,6 +768,7 @@ textarea{
       <div class="nav-group-label">Knowledge Hubs</div>
       <button id="documentHubBtn" class="hub-link" type="button" title="Open Document Knowledge Base">📄 Document Processing</button>
       <button id="bitbucketHubBtn" class="hub-link" type="button" title="Open Bitbucket Knowledge Base">📦 Bitbucket Knowledge Base</button>
+      <button id="confluenceHubBtn" class="hub-link" type="button" title="Open Confluence Knowledge Base">📘 Confluence Knowledge Base</button>
     </nav>
 
     <div class="ai-card">
@@ -786,6 +787,7 @@ textarea{
         <span class="r-chip" id="chipJira">Jira</span>
         <span class="r-chip" id="chipProgram">Program</span>
         <span class="r-chip" id="chipBitbucket">Bitbucket</span>
+        <span class="r-chip" id="chipConfluence">Confluence</span>
         <span class="r-chip" id="chipDoc">Document</span>
       </div>
       <p id="readinessDesc" class="muted" style="font-size:10px;line-height:1.5;margin:8px 0 0">Connect Jira and load context to build knowledge readiness.</p>
@@ -974,6 +976,16 @@ textarea{
             </button>
 
             <button
+              class="btn"
+              type="button"
+              style="height:32px;font-size:11px;padding:0 10px"
+              title="Open Confluence Knowledge Base"
+              onclick="window.location.href='/confluence-hub.html'"
+            >
+              📘 Confluence Hub
+            </button>
+
+            <button
               id="clearChatBtn"
               class="btn"
               style="height:32px;font-size:11px;padding:0 10px"
@@ -999,6 +1011,7 @@ textarea{
               <option value="jira">Jira Context</option>
               <option value="program">Program Knowledge</option>
               <option value="bitbucket">Bitbucket Repository</option>
+              <option value="confluence">Confluence Pages</option>
               <option value="document">Uploaded Document</option>
             </select>
 
@@ -1063,6 +1076,7 @@ textarea{
               <option value="Jira">Jira</option>
               <option value="Program">Program</option>
               <option value="Bitbucket">Bitbucket</option>
+              <option value="Confluence">Confluence</option>
               <option value="Document">Document</option>
             </select>
           </div>
@@ -1114,11 +1128,12 @@ let liveState = {
   jiraContext: null,
   programStatus: { loaded: false, totalIssues: 0, projectName: "" },
   bitbucketStatus: { loaded: false, totalFiles: 0, repository: null, branch: "", files: [] },
+  confluenceStatus: { loaded: false, totalPages: 0, spaceKey: "", spaceName: "", rootPageTitle: "", pages: [] },
   documentStatus: { loaded: false, totalChunks: 0, fileName: "" }
 };
 
 let welcomeMessageText =
-  "Hello. Connect to Jira and load context (or switch Knowledge Source to Program, Bitbucket, or Document) to start asking grounded questions.";
+  "Hello. Connect to Jira and load context (or switch Knowledge Source to Program, Bitbucket, Confluence, or Document) to start asking grounded questions.";
 
 function escapeHtml(text) {
   return String(text || "")
@@ -1144,6 +1159,15 @@ function getStartersForSource(src) {
       `List the main modules and entry points in ${repo}`,
       `What changed in the recent commits?`,
       `Summarize open and merged pull requests`
+    ];
+  }
+  if (src === "confluence") {
+    const pageTitle = liveState.confluenceStatus?.rootPageTitle || liveState.confluenceStatus?.spaceKey || "the loaded Confluence pages";
+    return [
+      `Summarize ${pageTitle} and its key takeaways`,
+      `List action items, owners, and decisions in the loaded Confluence pages`,
+      `Which Jira tickets or requirements are referenced in Confluence?`,
+      `Summarize comments and attachments on the loaded pages`
     ];
   }
   if (src === "document") {
@@ -1187,7 +1211,7 @@ function applyUserProfile(user) {
     .toUpperCase();
   $("userAvatar").textContent = initials || "U";
 
-  welcomeMessageText = `Hello ${display}. I can help you understand this application using approved Jira, Program, Bitbucket, and Document knowledge. Ask about architecture, flows, dependencies, test coverage, or scenarios.`;
+  welcomeMessageText = `Hello ${display}. I can help you understand this application using approved Jira, Program, Bitbucket, Confluence, and Document knowledge. Ask about architecture, flows, dependencies, test coverage, or scenarios.`;
   if ($("welcome")) $("welcome").textContent = welcomeMessageText;
 }
 
@@ -1414,6 +1438,27 @@ function buildDynamicSources() {
     });
   }
 
+  if (liveState.confluenceStatus?.loaded) {
+    items.push({
+      type: "Confluence",
+      icon: "C",
+      iconClass: "blue",
+      title: `Confluence: ${liveState.confluenceStatus.rootPageTitle || liveState.confluenceStatus.spaceName || liveState.confluenceStatus.spaceKey || "Loaded Pages"}`,
+      meta: `Confluence • ${liveState.confluenceStatus.totalPages || 0} pages • ${liveState.confluenceStatus.totalChunks || 0} chunks`,
+      href: "/confluence-hub.html"
+    });
+    (liveState.confluenceStatus.pages || []).slice(0, 12).forEach(p => {
+      items.push({
+        type: "Confluence",
+        icon: "P",
+        iconClass: "blue",
+        title: p.title || `Page ${p.id}`,
+        meta: `Confluence Page • ${p.spaceKey || ""} • v${p.version || 1}`,
+        href: "/confluence-hub.html"
+      });
+    });
+  }
+
   if (liveState.documentStatus?.loaded) {
     items.push({
       type: "Document",
@@ -1450,7 +1495,7 @@ function renderSources() {
   }
 
   if (visible.length === 0) {
-    $("sourceList").innerHTML = `<p class="muted" style="text-align:center;padding:18px;font-size:12px">${allItems.length === 0 ? "No sources loaded yet. Load Jira context, Program KB, Bitbucket repo, or a document." : "No matching sources"}</p>`;
+    $("sourceList").innerHTML = `<p class="muted" style="text-align:center;padding:18px;font-size:12px">${allItems.length === 0 ? "No sources loaded yet. Load Jira context, Program KB, Bitbucket repo, Confluence pages, or a document." : "No matching sources"}</p>`;
     return;
   }
 
@@ -1540,17 +1585,21 @@ function updateDynamicDashboard() {
   const hasJira = Boolean(jiraData && jiraData.count > 0);
   const hasProgram = Boolean(liveState.programStatus?.loaded);
   const hasBB = Boolean(liveState.bitbucketStatus?.loaded);
+  const hasConfluence = Boolean(liveState.confluenceStatus?.loaded);
   const hasDoc = Boolean(liveState.documentStatus?.loaded);
 
-  if (jiraConnected) readiness += 20;
-  if (hasJira) { readiness += 30; activeLabels.push(`${jiraData.count} Jira items`); }
+  if (jiraConnected) readiness += 15;
+  if (hasJira) { readiness += 25; activeLabels.push(`${jiraData.count} Jira items`); }
   if (hasProgram) { readiness += 20; activeLabels.push("Program KB"); }
   if (hasBB) { readiness += 15; activeLabels.push("Bitbucket"); }
-  if (hasDoc) { readiness += 15; activeLabels.push("Document"); }
+  if (hasConfluence) { readiness += 15; activeLabels.push(`Confluence (${liveState.confluenceStatus.totalPages || 0} pages)`); }
+  if (hasDoc) { readiness += 10; activeLabels.push("Document"); }
+  readiness = Math.min(readiness, 100);
 
   $("chipJira").classList.toggle("on", hasJira);
   $("chipProgram").classList.toggle("on", hasProgram);
   $("chipBitbucket").classList.toggle("on", hasBB);
+  if ($("chipConfluence")) $("chipConfluence").classList.toggle("on", hasConfluence);
   $("chipDoc").classList.toggle("on", hasDoc);
 
   $("readinessPercent").textContent = `${readiness}%`;
@@ -1578,6 +1627,7 @@ function updateDynamicDashboard() {
     ];
     if (hasProgram) pills.push(`Program: ${liveState.programStatus.totalIssues} issues`);
     if (hasBB) pills.push(`Bitbucket: ${liveState.bitbucketStatus.totalFiles} files`);
+    if (hasConfluence) pills.push(`Confluence: ${liveState.confluenceStatus.totalPages} pages`);
     if (hasDoc) pills.push(`Doc: ${liveState.documentStatus.totalChunks} chunks`);
 
     $("snapshotPills").innerHTML = pills.length
@@ -1597,7 +1647,7 @@ function updateDynamicDashboard() {
 
   // 5. Health banner
   const banner = $("healthBanner");
-  const loadedCount = (hasJira ? 1 : 0) + (hasProgram ? 1 : 0) + (hasBB ? 1 : 0) + (hasDoc ? 1 : 0);
+  const loadedCount = (hasJira ? 1 : 0) + (hasProgram ? 1 : 0) + (hasBB ? 1 : 0) + (hasConfluence ? 1 : 0) + (hasDoc ? 1 : 0);
 
   if (jiraConnected || loadedCount > 0) {
     banner.classList.remove("warn");
@@ -1606,7 +1656,7 @@ function updateDynamicDashboard() {
   } else {
     banner.classList.add("warn");
     $("healthTitle").textContent = "Waiting for connection";
-    $("healthDesc").innerHTML = `Connect to Jira or load a Bitbucket/Document source. Last synced: <span id="lastSync">${escapeHtml($("lastSync")?.textContent || "Not synced yet")}</span>.`;
+    $("healthDesc").innerHTML = `Connect to Jira or load a Bitbucket/Confluence/Document source. Last synced: <span id="lastSync">${escapeHtml($("lastSync")?.textContent || "Not synced yet")}</span>.`;
   }
 
   // 6. Connected knowledge list
@@ -1619,6 +1669,7 @@ async function refreshDashboardSummary() {
     liveState.ai = summary.ai || liveState.ai;
     liveState.programStatus = summary.program || liveState.programStatus;
     liveState.bitbucketStatus = summary.bitbucket || liveState.bitbucketStatus;
+    liveState.confluenceStatus = summary.confluence || liveState.confluenceStatus;
     liveState.documentStatus = summary.document || liveState.documentStatus;
 
     if (summary.jira && summary.jira.loaded) {
@@ -1758,6 +1809,17 @@ async function ask(text) {
         method: "POST",
         body: JSON.stringify({ question: q })
       });
+    } else if (selectedSource === "confluence") {
+      const confStatus = await api("/api/confluence/status");
+      if (!confStatus.loaded) {
+        loading.remove();
+        addMessage("assistant", "Please load Confluence pages first in Confluence Hub.");
+        return;
+      }
+      result = await api("/api/confluence/chat", {
+        method: "POST",
+        body: JSON.stringify({ question: q })
+      });
     } else if (selectedSource === "document") {
       const docStatus = await api("/api/document/status");
       if (!docStatus.loaded) {
@@ -1796,6 +1858,7 @@ $("knowledgeSource").onchange = () => {
     jira: "✓ Grounded in loaded Jira test cases",
     program: "✓ Grounded in loaded Program/Project issues",
     bitbucket: "✓ Grounded in indexed Bitbucket repository",
+    confluence: "✓ Grounded in loaded Confluence pages",
     document: "✓ Grounded in uploaded document chunks"
   };
   $("chatGroundSubtitle").textContent = labels[$("knowledgeSource").value] || "✓ Answers grounded in approved sources";
@@ -1890,7 +1953,7 @@ $("toggleAllSourcesBtn").onclick = () => {
 };
 
 document.querySelectorAll(".nav button").forEach(b => {
-  if (b.id === "documentHubBtn" || b.id === "bitbucketHubBtn") return;
+  if (b.id === "documentHubBtn" || b.id === "bitbucketHubBtn" || b.id === "confluenceHubBtn") return;
   b.onclick = () => {
     document.querySelectorAll(".nav button").forEach(x => x.classList.remove("active"));
     b.classList.add("active");
@@ -2131,6 +2194,10 @@ $("documentHubBtn").onclick = () => {
 
 $("bitbucketHubBtn").onclick = () => {
   window.location.href = "/bitbucket-hub.html";
+};
+
+$("confluenceHubBtn").onclick = () => {
+  window.location.href = "/confluence-hub.html";
 };
 
 // Initialize dynamic UI on page load
