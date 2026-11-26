@@ -3,45 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>Document Knowledge Base</title>
-
 <style>
 :root{
-  --slate50:#f8fafc;
-  --slate100:#f1f5f9;
-  --slate200:#e2e8f0;
-  --slate300:#cbd5e1;
-  --slate400:#94a3b8;
-  --slate500:#64748b;
-  --slate600:#475569;
-  --slate700:#334155;
-  --slate800:#1e293b;
-  --slate900:#0f172a;
   --indigo:#4f46e5;
-  --indigoDark:#4338ca;
+  --indigo2:#4338ca;
+  --indigoSoft:#eef2ff;
+  --slate900:#0f172a;
+  --slate800:#1e293b;
+  --slate700:#334155;
+  --slate600:#475569;
+  --slate500:#64748b;
+  --slate400:#94a3b8;
+  --slate300:#cbd5e1;
+  --slate200:#e2e8f0;
+  --slate100:#f1f5f9;
+  --slate50:#f8fafc;
+  --white:#ffffff;
   --emerald:#059669;
   --amber:#d97706;
   --rose:#e11d48;
+  --cyan:#0891b2;
 }
-*{
-  box-sizing:border-box
-}
-
+*{box-sizing:border-box}
 body{
   margin:0;
-  font-family:Inter,Segoe UI,Arial,sans-serif;
-  background:var(--slate50);
-  color:var(--slate900)
+  font-family:Inter,'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
+  background:radial-gradient(circle at top right,#eef2ff 0%,#f8fafc 42%,#f8fafc 100%);
+  color:var(--slate900);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
 }
-
-button,input{
-  font:inherit
-}
-
-button{
-  cursor:pointer
-}
+button,input,textarea{font:inherit}
+button{cursor:pointer;transition:all .16s ease}
+button:disabled{opacity:.6;cursor:not-allowed}
+.hidden{display:none !important}
 
 .topbar{
   height:68px;
@@ -52,149 +50,582 @@ button{
   align-items:center;
   justify-content:space-between;
   padding:0 28px;
-  background:rgba(255,255,255,.95);
+  background:rgba(255,255,255,.92);
   border-bottom:1px solid var(--slate200);
-  backdrop-filter:blur(12px)
+  backdrop-filter:blur(14px);
 }
-
-.brand{
-  display:flex;
-  align-items:center;
-  gap:12px
-}
-
+.brand{display:flex;align-items:center;gap:12px}
 .logo{
-  width:40px;
-  height:40px;
+  width:42px;
+  height:42px;
   border-radius:14px;
   display:grid;
   place-items:center;
   background:linear-gradient(135deg,#4f46e5,#06b6d4);
-  color:white;
-  font-size:18px
+  color:#fff;
+  font-size:20px;
+  box-shadow:0 8px 20px rgba(79,70,229,.24);
 }
-
-.brand h1{
-  font-size:18px;
-  margin:0
-}
-
-.brand p{
-  font-size:12px;
-  color:var(--slate500);
-  margin:2px 0 0
-}
-
+.brand h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.brand p{font-size:12px;color:var(--slate500);margin:2px 0 0}
 .tag{
-  font-size:11px;
+  font-size:10px;
   padding:4px 10px;
   border-radius:999px;
-  background:#fef3c7;
+  background:linear-gradient(135deg,#fef3c7,#fde68a);
   color:#92400e;
-  font-weight:700
+  font-weight:700;
+  letter-spacing:.04em;
 }
-
-main{
-  padding:28px;
-  max-width:1400px;
-  margin:auto
-}
-
-.hero{
-  display:flex;
-  justify-content:space-between;
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.doc-pill{
+  display:inline-flex;
   align-items:center;
-  margin-bottom:20px
+  gap:8px;
+  padding:6px 12px;
+  border-radius:999px;
+  background:var(--slate100);
+  font-size:12px;
+  font-weight:600;
+  color:var(--slate700);
 }
-
-.hero h2{
-  margin:0;
-  font-size:28px
-}
-
-.muted{
-  color:var(--slate500);
-  font-size:13px
-}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--slate400)}
+.dot.ok{background:var(--emerald);box-shadow:0 0 0 3px #d1fae5}
 
 .btn{
   height:40px;
   padding:0 14px;
   border-radius:12px;
   border:1px solid var(--slate200);
-  background:white;
-  font-weight:600
+  background:#fff;
+  color:var(--slate700);
+  font-size:13px;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.btn:hover:not(:disabled){
+  border-color:#a5b4fc;
+  background:var(--indigoSoft);
+  color:var(--indigo2);
+}
+.btn.primary{
+  background:linear-gradient(135deg,#4f46e5,#4338ca);
+  border-color:var(--indigo);
+  color:#fff;
+  box-shadow:0 4px 12px rgba(79,70,229,.22);
+}
+.btn.primary:hover:not(:disabled){
+  background:linear-gradient(135deg,#4338ca,#3730a3);
+  color:#fff;
+  transform:translateY(-1px);
+}
+.btn.amber{
+  background:linear-gradient(135deg,#fffbeb,#fef3c7);
+  border-color:#fcd34d;
+  color:#92400e;
+}
+.btn.amber:hover:not(:disabled){
+  background:#fde68a;
+  color:#78350f;
+}
+.btn.sm{height:32px;padding:0 11px;font-size:11.5px;border-radius:10px}
+
+main{
+  flex:1;
+  padding:24px 28px;
+  max-width:1460px;
+  width:100%;
+  margin:0 auto;
 }
 
-.btn.primary{
-  background:var(--indigo);
-  border-color:var(--indigo);
-  color:white
+.hero{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:16px;
+  margin-bottom:20px;
+  flex-wrap:wrap;
 }
+.crumb{font-size:12px;color:var(--indigo);font-weight:700;margin-bottom:4px}
+.hero h2{margin:0;font-size:28px;letter-spacing:-.02em}
+.muted{color:var(--slate500);font-size:13px;margin-top:4px}
+
+.workspace{
+  display:grid;
+  grid-template-columns:390px minmax(0,1fr);
+  gap:20px;
+  align-items:start;
+}
+.left-col{display:flex;flex-direction:column;gap:18px}
 
 .card{
-  background:white;
+  background:#fff;
   border:1px solid var(--slate200);
-  border-radius:22px;
+  border-radius:20px;
   padding:20px;
-  margin-bottom:20px
+  box-shadow:0 4px 14px rgba(15,23,42,.035);
+}
+.card-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+}
+.card-title h3{margin:0;font-size:15px}
+.badge-soft{
+  font-size:10.5px;
+  font-weight:700;
+  padding:4px 9px;
+  border-radius:999px;
+  background:var(--indigoSoft);
+  color:var(--indigo2);
+}
+
+.dropzone{
+  position:relative;
+  border:2px dashed var(--slate300);
+  border-radius:16px;
+  background:var(--slate50);
+  padding:24px 16px;
+  text-align:center;
+  cursor:pointer;
+  transition:all .18s ease;
+}
+.dropzone:hover,.dropzone.dragover{
+  border-color:var(--indigo);
+  background:#f5f7ff;
+}
+.dropzone input[type="file"]{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  cursor:pointer;
+  width:100%;
+  height:100%;
+}
+.dz-icon{
+  width:46px;
+  height:46px;
+  margin:0 auto 10px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  background:var(--indigoSoft);
+  color:var(--indigo);
+  font-size:22px;
+}
+.dz-title{font-size:13.5px;font-weight:700;color:var(--slate800)}
+.dz-sub{font-size:11.5px;color:var(--slate500);margin-top:4px}
+.format-pills{
+  display:flex;
+  justify-content:center;
+  gap:6px;
+  margin-top:12px;
+  flex-wrap:wrap;
+}
+.format-pill{
+  font-size:10px;
+  font-weight:700;
+  padding:3px 8px;
+  border-radius:999px;
+  background:#fff;
+  border:1px solid var(--slate200);
+  color:var(--slate600);
+}
+
+.selected-file{
+  margin-top:12px;
+  padding:10px 12px;
+  border-radius:12px;
+  background:var(--indigoSoft);
+  border:1px solid #c7d2fe;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+}
+.selected-file-name{
+  font-weight:700;
+  color:var(--indigo2);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.selected-file-size{
+  font-size:11px;
+  color:var(--slate600);
+  white-space:nowrap;
+}
+
+.action-stack{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  margin-top:14px;
+}
+.action-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
 }
 
 .status{
-  padding:12px;
-  border-radius:12px;
-  background:#f8fafc;
+  padding:13px 14px;
+  border-radius:14px;
+  background:var(--slate50);
   border:1px solid var(--slate200);
-  font-size:13px;
-  color:var(--slate600)
+  font-size:12.5px;
+  color:var(--slate600);
+  line-height:1.55;
+}
+.status.loaded{
+  background:linear-gradient(135deg,#ecfdf5,#f0fdf4);
+  border-color:#a7f3d0;
+  color:#065f46;
+}
+.status.error{
+  background:#fef2f2;
+  border-color:#fecaca;
+  color:#991b1b;
+}
+
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-top:12px;
+}
+.stat-box{
+  padding:11px 12px;
+  border-radius:13px;
+  background:var(--slate50);
+  border:1px solid var(--slate200);
+}
+.stat-box small{
+  display:block;
+  font-size:10px;
+  color:var(--slate500);
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.stat-box b{
+  display:block;
+  font-size:18px;
+  color:var(--slate900);
+  margin-top:4px;
+}
+
+.chunk-search{
+  width:100%;
+  height:35px;
+  padding:0 11px;
+  border-radius:10px;
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+  font-size:12px;
+  outline:none;
+  margin-bottom:10px;
+}
+.chunk-search:focus{border-color:#818cf8;background:#fff}
+.chunk-list{
+  max-height:230px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.chunk-item{
+  padding:10px 12px;
+  border-radius:12px;
+  background:var(--slate50);
+  border:1px solid var(--slate200);
+  font-size:11.5px;
+  line-height:1.5;
+  color:var(--slate700);
+}
+.chunk-item-head{
+  display:flex;
+  justify-content:space-between;
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--indigo2);
+  margin-bottom:4px;
+}
+
+.chat-card{
+  padding:0;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  min-height:670px;
+}
+.chat-head{
+  padding:16px 20px;
+  border-bottom:1px solid var(--slate100);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  background:linear-gradient(180deg,#ffffff,#fafbff);
+}
+.assistant-title{display:flex;align-items:center;gap:12px}
+.bot{
+  width:40px;
+  height:40px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,#4f46e5,#06b6d4);
+  color:#fff;
+  font-size:18px;
+  box-shadow:0 6px 14px rgba(79,70,229,.22);
+}
+.assistant-title h3{margin:0;font-size:15px}
+.assistant-title p{margin:3px 0 0;font-size:11.5px;color:var(--slate500)}
+.online-badge{
+  font-size:11px;
+  font-weight:600;
+  color:#047857;
+  background:#ecfdf5;
+  border:1px solid #a7f3d0;
+  padding:5px 10px;
+  border-radius:999px;
 }
 
 .chat-area{
-  height:400px;
+  flex:1;
+  height:470px;
+  max-height:530px;
   overflow-y:auto;
-  border:1px solid var(--slate200);
-  border-radius:16px;
-  background:#f8fafc;
-  padding:16px;
-  color:var(--slate500);
+  background:linear-gradient(180deg,#f8fafc 0%,#ffffff 100%);
+  padding:20px;
   display:flex;
   flex-direction:column;
-  gap:10px
+  gap:14px;
+}
+.empty-state{
+  margin:auto;
+  text-align:center;
+  max-width:420px;
+  padding:24px;
+  color:var(--slate500);
+}
+.empty-state-icon{
+  width:56px;
+  height:56px;
+  border-radius:18px;
+  margin:0 auto 12px;
+  display:grid;
+  place-items:center;
+  background:var(--indigoSoft);
+  color:var(--indigo);
+  font-size:26px;
+}
+.empty-state h4{margin:0 0 6px;font-size:15px;color:var(--slate800)}
+.empty-state p{margin:0;font-size:12.5px;line-height:1.55}
+
+.msg-row{display:flex}
+.msg-row.user{justify-content:flex-end}
+.msg-row.assistant{justify-content:flex-start}
+.msg-bubble{
+  max-width:86%;
+  padding:14px 17px;
+  border-radius:18px;
+  font-size:13.5px;
+  line-height:1.6;
+  word-break:break-word;
+}
+.msg-row.user .msg-bubble{
+  background:linear-gradient(135deg,#4f46e5,#4338ca);
+  color:#fff;
+  border-bottom-right-radius:5px;
+  box-shadow:0 4px 12px rgba(79,70,229,.2);
+}
+.msg-row.assistant .msg-bubble{
+  background:#fff;
+  border:1px solid var(--slate200);
+  color:var(--slate800);
+  border-bottom-left-radius:5px;
+  box-shadow:0 2px 8px rgba(15,23,42,.04);
+}
+.msg-bubble.analysis{
+  max-width:94%;
+  background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);
+  border:1px solid #fde68a;
+}
+.msg-bubble.error-bubble{
+  background:#fef2f2;
+  border:1px solid #fecaca;
+  color:#991b1b;
 }
 
+.msg-meta{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-top:9px;
+  padding-top:6px;
+  border-top:1px solid var(--slate100);
+  font-size:10px;
+  color:var(--slate400);
+}
+.msg-row.user .msg-meta{border-top-color:rgba(255,255,255,.18);color:rgba(255,255,255,.8)}
+.copy-btn{
+  border:0;
+  background:transparent;
+  color:var(--indigo);
+  font-size:10.5px;
+  font-weight:700;
+  padding:2px 7px;
+  border-radius:6px;
+}
+.copy-btn:hover{background:var(--indigoSoft)}
+
+.ai-section-title{
+  font-size:15px;
+  font-weight:700;
+  color:var(--indigo2);
+  margin:14px 0 6px;
+}
+.ai-bullet{margin:4px 0;padding-left:12px}
+.source-card{
+  margin-top:8px;
+  padding:8px 10px;
+  background:var(--slate50);
+  border:1px solid var(--slate200);
+  border-radius:10px;
+  font-size:11.5px;
+  color:var(--slate600);
+  line-height:1.45;
+}
+
+.composer{
+  padding:14px 16px;
+  border-top:1px solid var(--slate100);
+  background:#fff;
+}
+.starters{
+  display:flex;
+  gap:7px;
+  overflow-x:auto;
+  padding-bottom:6px;
+  margin-bottom:10px;
+}
+.starter{
+  white-space:nowrap;
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+  border-radius:999px;
+  padding:7px 12px;
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--slate600);
+}
+.starter:hover{
+  border-color:#a5b4fc;
+  background:var(--indigoSoft);
+  color:var(--indigo2);
+}
+.input-wrap{
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  padding:8px 10px;
+  border:1px solid var(--slate200);
+  border-radius:16px;
+  background:var(--slate50);
+}
+.input-wrap:focus-within{
+  border-color:#818cf8;
+  background:#fff;
+  box-shadow:0 0 0 3px #e0e7ff;
+}
+.input-wrap input{
+  flex:1;
+  height:38px;
+  border:0;
+  background:transparent;
+  outline:0;
+  padding:0 8px;
+  font-size:13.5px;
+  color:var(--slate900);
+}
+.send-btn{
+  height:38px;
+  padding:0 16px;
+  border:0;
+  border-radius:11px;
+  background:linear-gradient(135deg,#4f46e5,#4338ca);
+  color:#fff;
+  font-weight:600;
+  font-size:13px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.send-btn:hover:not(:disabled){transform:translateY(-1px)}
+.disclaimer{text-align:center;color:var(--slate400);font-size:10px;margin:8px 0 0}
+
+.toast{
+  position:fixed;
+  bottom:24px;
+  right:24px;
+  z-index:100;
+  padding:12px 16px;
+  border-radius:14px;
+  background:var(--slate900);
+  color:#fff;
+  font-size:13px;
+  font-weight:600;
+  box-shadow:0 12px 30px rgba(15,23,42,.24);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  opacity:0;
+  transform:translateY(12px);
+  pointer-events:none;
+  transition:all .22s ease;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:#065f46}
+.toast.error{background:#991b1b}
+
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 .footer{
-  margin-top:28px;
-  padding:16px 28px;
+  margin-top:24px;
+  padding:18px 28px;
   display:flex;
   justify-content:space-between;
   align-items:flex-start;
   background:#ffffff;
   border-top:1px solid #e2e8f0;
   color:#64748b;
-  font-size:12px
+  font-size:12px;
 }
+.footer-brand{display:flex;flex-direction:column}
+.footer-title{font-weight:700;color:#0f172a;margin-bottom:4px}
+.footer-team-title{font-weight:700;color:#334155;margin-bottom:6px}
+.team-member{margin-top:4px}
 
-.footer-brand{
-  display:flex;
-  flex-direction:column
+@media(max-width:1024px){
+  .workspace{grid-template-columns:1fr}
 }
-
-.footer-title{
-  font-weight:700;
-  color:#0f172a;
-  margin-bottom:4px
+@media(max-width:600px){
+  .topbar{padding:0 16px}
+  .brand p,.tag,.doc-pill{display:none}
+  main{padding:16px}
+  .stats-grid{grid-template-columns:1fr 1fr}
 }
-
-.footer-team-title{
-  font-weight:700;
-  color:#0f172a;
-  margin-bottom:4px
-}
-
-.team-member{
-  margin-top:4px
-}
-
 </style>
 </head>
 
@@ -205,499 +636,585 @@ main{
     <div class="logo">📄</div>
     <div>
       <h1>Document Knowledge Base</h1>
-      <p>AI-assisted document analysis</p>
+      <p>AI-assisted document analysis &amp; coverage review</p>
     </div>
     <span class="tag">POC</span>
   </div>
 
-  <button
-    class="btn"
-    onclick="window.location.href='/'"
-  >
-    ← Jira Hub
-  </button>
+  <div class="top-actions">
+    <div class="doc-pill">
+      <span class="dot" id="topStatusDot"></span>
+      <span id="topStatusText">No document loaded</span>
+    </div>
+    <button class="btn" onclick="window.location.href='/bitbucket-hub.html'">
+      📦 Bitbucket Hub
+    </button>
+    <button class="btn" onclick="window.location.href='/'">
+      ← Jira Hub
+    </button>
+  </div>
 </header>
 
 <main>
-
   <div class="hero">
     <div>
+      <div class="crumb">Knowledge Hub / Document Intelligence</div>
       <h2>Document Knowledge Assistant</h2>
-      <div class="muted">
-        Upload a document and ask questions from its content.
-      </div>
+      <div class="muted">Upload specifications, requirements, runbooks, or test plans and ask grounded questions with source citations.</div>
     </div>
   </div>
 
-  <div class="card">
-    <h3>Upload Document</h3>
+  <div class="workspace">
+    <div class="left-col">
+      <div class="card">
+        <div class="card-title">
+          <h3>Upload Document</h3>
+          <span class="badge-soft">Local session</span>
+        </div>
 
-    <div style="margin-top:15px">
-      <input
-        type="file"
-        id="documentFile"
-      >
-    </div>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="documentFile" accept=".pdf,.docx,.txt,.md" />
+          <div class="dz-icon">☁️</div>
+          <div class="dz-title">Drag &amp; drop a file here, or click to browse</div>
+          <div class="dz-sub">Extracted and chunked in memory for AI Q&amp;A</div>
+          <div class="format-pills">
+            <span class="format-pill">.PDF</span>
+            <span class="format-pill">.DOCX</span>
+            <span class="format-pill">.TXT</span>
+            <span class="format-pill">.MD</span>
+          </div>
+        </div>
 
-    <div style="margin-top:15px">
-      <div style="display:flex;gap:10px">
+        <div id="selectedFileBox" class="selected-file hidden">
+          <span class="selected-file-name" id="selectedFileName"></span>
+          <span class="selected-file-size" id="selectedFileSize"></span>
+        </div>
 
-        <button
-          class="btn primary"
-          id="uploadDocumentBtn"
-        >
-          Upload Document
-        </button>
+        <div class="action-stack">
+          <button class="btn primary" id="uploadDocumentBtn" style="width:100%">
+            ⬆️ Upload &amp; Index Document
+          </button>
+          <div class="action-row">
+            <button class="btn amber" id="coverageAnalysisBtn" title="Generate document coverage analysis">
+              📊 Coverage Analysis
+            </button>
+            <button class="btn" id="resetDocumentBtn" title="Clear loaded document and start a new document session">
+              🔄 New Context
+            </button>
+          </div>
+        </div>
+      </div>
 
-        <button
-          class="btn"
-          id="resetDocumentBtn"
-          title="Clear loaded document and start a new document session"
-        >
-          🔄 New Context
-        </button>
+      <div class="card">
+        <div class="card-title">
+          <h3>Document Status</h3>
+          <span id="statusTypeBadge" class="badge-soft hidden"></span>
+        </div>
 
-        <button
-          class="btn"
-          id="coverageAnalysisBtn"
-          title="Generate document coverage analysis"
-        >
-          📊 Coverage Analysis
-        </button>
+        <div class="status" id="documentStatus">No document loaded.</div>
 
+        <div id="docStatsGrid" class="stats-grid hidden">
+          <div class="stat-box">
+            <small>Format</small>
+            <b id="statFormat">—</b>
+          </div>
+          <div class="stat-box">
+            <small>Chunks</small>
+            <b id="statChunks">0</b>
+          </div>
+          <div class="stat-box">
+            <small>Characters</small>
+            <b id="statChars">0</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="chunksCard">
+        <div class="card-title">
+          <h3>Extracted Chunks Preview</h3>
+          <span class="badge-soft" id="chunkCountBadge">0 chunks</span>
+        </div>
+        <input id="chunkSearch" class="chunk-search" placeholder="Filter extracted document chunks..." />
+        <div id="chunkList" class="chunk-list"></div>
       </div>
     </div>
 
-  </div>
+    <div class="card chat-card">
+      <div class="chat-head">
+        <div class="assistant-title">
+          <div class="bot">✦</div>
+          <div>
+            <h3>Knowledge Assistant</h3>
+            <p id="chatDocSubtitle">✓ Answers strictly grounded in your uploaded document</p>
+          </div>
+        </div>
 
-  <div class="card">
-    <h3>Document Status</h3>
-    <div class="status" id="documentStatus">No document loaded.</div>
-  </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button id="clearChatBtn" class="btn sm" type="button" title="Clear conversation messages while keeping the document loaded">
+            🧹 Clear chat
+          </button>
+          <span class="online-badge">● Online</span>
+        </div>
+      </div>
 
-  <div class="card">
-    <h3>Knowledge Assistant</h3>
+      <div id="chatMessages" class="chat-area">
+        <div class="empty-state" id="emptyChatState">
+          <div class="empty-state-icon">📄</div>
+          <h4>Ready to analyze your document</h4>
+          <p>Upload a PDF, Word document, Markdown, or text file on the left, then ask questions or run a one-click Coverage Analysis.</p>
+        </div>
+      </div>
 
-    <div
-      id="chatMessages"
-      class="chat-area"
-    >
-      <div style="color:#64748b">
-        Ask questions about the uploaded document.
+      <div class="composer">
+        <div class="starters" id="starterPrompts">
+          <button class="starter">What is this document about?</button>
+          <button class="starter">Summarize the key requirements and sections</button>
+          <button class="starter">List main validations, rules, or constraints</button>
+          <button class="starter">What gaps or open questions exist in this document?</button>
+        </div>
+
+        <div class="input-wrap">
+          <input
+            id="documentQuestion"
+            type="text"
+            placeholder="Ask a question about the uploaded document..."
+          />
+          <button id="askDocumentBtn" class="send-btn">
+            Ask ➤
+          </button>
+        </div>
+        <p class="disclaimer">AI responses are grounded strictly in the uploaded document excerpts and may require validation.</p>
       </div>
     </div>
-
-    <div style="margin-top:15px">
-      <div style="display:flex;gap:10px">
-        <input
-          id="documentQuestion"
-          type="text"
-          placeholder="Ask a question about the uploaded document..."
-          style="
-            flex:1;
-            padding:12px;
-            border:1px solid #e2e8f0;
-            border-radius:12px;
-          "
-        >
-
-        <button
-          id="askDocumentBtn"
-          class="btn primary"
-        >
-          Ask
-        </button>
-      </div>
-    </div>
-
   </div>
-
 </main>
 
+<div id="toast" class="toast"></div>
+
 <footer class="footer">
-
   <div class="footer-brand">
-    <div class="footer-title">
-      Document Knowledge Base
-    </div>
-    <div>
-      © 2026 Capgemini. All rights reserved.
-    </div>
+    <div class="footer-title">Document Knowledge Base</div>
+    <div>© 2026 Capgemini. All rights reserved.</div>
   </div>
-
   <div>
-    <div class="footer-team-title">
-      Development Team
-    </div>
-    <div class="team-member">
-      Pranav Kumar
-    </div>
-    <div class="team-member">
-      Mohammad Shuja Rizvi
-    </div>
+    <div class="footer-team-title">Development Team</div>
+    <div class="team-member">Pranav Kumar</div>
+    <div class="team-member">Mohammad Shuja Rizvi</div>
   </div>
-
 </footer>
 
 <script>
+let currentChunks = [];
+let toastTimer = null;
+
+function showToast(message, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.className = 'toast';
+  }, 3200);
+}
+
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatFileSize(bytes) {
+  if (!bytes) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getFileExt(name) {
+  const parts = String(name || '').split('.');
+  return parts.length > 1 ? parts.pop().toUpperCase() : 'FILE';
+}
 
 function formatAnalysis(text) {
-  return String(text || '')
-    .replace(
-      /^### (.*)$/gm,
-      '<div style="font-size:15px;font-weight:700;color:#0f172a;margin-top:16px;margin-bottom:6px">$1</div>'
-    )
-    .replace(
-      /\n/g,
-      '<br>'
-    );
+  let html = escapeHtml(text);
+  html = html.replace(/\n{3,}/g, '\n\n');
+  html = html.replace(/^###\s+(.*)$/gm, '<div class="ai-section-title">$1</div>');
+  html = html.replace(/^##\s+(.*)$/gm, '<div class="ai-section-title">$1</div>');
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/`([^`]+)`/g, '<code style="background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px">$1</code>');
+  html = html.replace(/^[-*]\s+(.*)$/gm, '<div class="ai-bullet">• $1</div>');
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+function removeEmptyState() {
+  const empty = document.getElementById('emptyChatState');
+  if (empty) empty.remove();
+}
+
+function appendChatMessage({ role, text, sources = [], isAnalysis = false, isError = false }) {
+  removeEmptyState();
+  const messages = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  const sourcesHtml = Array.isArray(sources) && sources.length > 0
+    ? sources.map((source, idx) => `
+        <div class="source-card">
+          <strong>Source ${source.chunkId || idx + 1}:</strong><br>
+          ${escapeHtml(source.preview)}
+        </div>
+      `).join('')
+    : '';
+
+  const bubbleClasses = [
+    'msg-bubble',
+    isAnalysis ? 'analysis' : '',
+    isError ? 'error-bubble' : ''
+  ].filter(Boolean).join(' ');
+
+  const headerHtml = isAnalysis
+    ? '<div style="font-weight:700;color:#92400e;margin-bottom:6px">📊 Document Coverage Analysis</div>'
+    : '';
+
+  const copyBtnHtml = role === 'assistant' && !isError
+    ? `<button class="copy-btn" type="button">${isAnalysis ? 'Copy report' : 'Copy'}</button>`
+    : '';
+
+  row.innerHTML = `
+    <div class="${bubbleClasses}">
+      ${headerHtml}
+      <div>${role === 'user' ? escapeHtml(text) : formatAnalysis(text)}</div>
+      ${sourcesHtml}
+      <div class="msg-meta">
+        <span>${timeStr}</span>
+        ${copyBtnHtml}
+      </div>
+    </div>
+  `;
+
+  const copyBtn = row.querySelector('.copy-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(String(text || ''));
+      const original = copyBtn.textContent;
+      copyBtn.textContent = 'Copied ✓';
+      setTimeout(() => { copyBtn.textContent = original; }, 1500);
+    });
+  }
+
+  messages.appendChild(row);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function renderChunkPreview() {
+  const query = document.getElementById('chunkSearch').value.trim().toLowerCase();
+  const listEl = document.getElementById('chunkList');
+  const filtered = currentChunks
+    .map((chunk, idx) => ({ idx: idx + 1, text: String(chunk || '') }))
+    .filter(c => !query || c.text.toLowerCase().includes(query));
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div class="muted" style="text-align:center;padding:12px;font-size:12px">No matching chunks.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .slice(0, 20)
+    .map(c => `
+      <div class="chunk-item">
+        <div class="chunk-item-head">
+          <span>Chunk #${c.idx}</span>
+          <span>${c.text.length} chars</span>
+        </div>
+        <div>${escapeHtml(c.text.length > 240 ? c.text.slice(0, 240) + '...' : c.text)}</div>
+      </div>
+    `)
+    .join('');
+}
+
+async function loadChunksPreview() {
+  const chunksCard = document.getElementById('chunksCard');
+  try {
+    const response = await fetch('/api/document/debug');
+    const data = await response.json();
+    if (!data.loaded || !Array.isArray(data.chunks) || data.chunks.length === 0) {
+      currentChunks = [];
+      chunksCard.classList.add('hidden');
+      return;
+    }
+    currentChunks = data.chunks;
+    document.getElementById('chunkCountBadge').textContent = `${data.totalChunks} chunks`;
+    chunksCard.classList.remove('hidden');
+    renderChunkPreview();
+  } catch {
+    chunksCard.classList.add('hidden');
+  }
 }
 
 async function loadDocumentStatus() {
   try {
     const response = await fetch('/api/document/status');
-
     const data = await response.json();
 
-    const statusElement =
-      document.getElementById('documentStatus');
+    const statusElement = document.getElementById('documentStatus');
+    const statsGrid = document.getElementById('docStatsGrid');
+    const topDot = document.getElementById('topStatusDot');
+    const topText = document.getElementById('topStatusText');
+    const typeBadge = document.getElementById('statusTypeBadge');
+    const chatSubtitle = document.getElementById('chatDocSubtitle');
 
     if (!data.loaded) {
-      statusElement.textContent =
-        'No document loaded.';
+      statusElement.className = 'status';
+      statusElement.textContent = 'No document loaded. Upload a file above to begin.';
+      statsGrid.classList.add('hidden');
+      typeBadge.classList.add('hidden');
+      topDot.classList.remove('ok');
+      topText.textContent = 'No document loaded';
+      chatSubtitle.textContent = '✓ Answers strictly grounded in your uploaded document';
+      document.getElementById('chunksCard').classList.add('hidden');
       return;
     }
 
+    const ext = getFileExt(data.fileName);
+    statusElement.className = 'status loaded';
     statusElement.innerHTML = `
-      <strong>Document Loaded</strong><br>
-      File: ${data.fileName}<br>
-      Chunks: ${data.totalChunks}<br>
-      Characters: ${data.totalCharacters}
+      <strong>✓ Document Indexed &amp; Ready</strong><br>
+      File: <strong>${escapeHtml(data.fileName)}</strong>
+      ${data.uploadedAt ? `<br>Uploaded: ${escapeHtml(new Date(data.uploadedAt).toLocaleString())}` : ''}
     `;
-  } catch (err) {
-    document.getElementById('documentStatus')
-      .textContent =
-      'Unable to load document status.';
+
+    document.getElementById('statFormat').textContent = ext;
+    document.getElementById('statChunks').textContent = (data.totalChunks || 0).toLocaleString();
+    document.getElementById('statChars').textContent = (data.totalCharacters || 0).toLocaleString();
+    statsGrid.classList.remove('hidden');
+
+    typeBadge.textContent = ext;
+    typeBadge.classList.remove('hidden');
+    topDot.classList.add('ok');
+    topText.textContent = data.fileName;
+    chatSubtitle.textContent = `✓ Grounded in ${data.fileName} (${data.totalChunks} chunks)`;
+
+    await loadChunksPreview();
+  } catch {
+    const statusElement = document.getElementById('documentStatus');
+    statusElement.className = 'status error';
+    statusElement.textContent = 'Unable to load document status.';
   }
 }
 
+function updateSelectedFilePreview(file) {
+  const box = document.getElementById('selectedFileBox');
+  if (!file) {
+    box.classList.add('hidden');
+    return;
+  }
+  document.getElementById('selectedFileName').textContent = `📎 ${file.name}`;
+  document.getElementById('selectedFileSize').textContent = formatFileSize(file.size);
+  box.classList.remove('hidden');
+}
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('documentFile');
+
+fileInput.addEventListener('change', () => {
+  updateSelectedFilePreview(fileInput.files[0]);
+});
+
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('dragover');
+});
+dropzone.addEventListener('dragleave', () => {
+  dropzone.classList.remove('dragover');
+});
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer?.files?.length) {
+    fileInput.files = e.dataTransfer.files;
+    updateSelectedFilePreview(e.dataTransfer.files[0]);
+  }
+});
+
+async function askDocumentQuestion(prefill) {
+  const input = document.getElementById('documentQuestion');
+  const askBtn = document.getElementById('askDocumentBtn');
+  const question = (prefill || input.value).trim();
+  if (!question) return;
+
+  appendChatMessage({ role: 'user', text: question });
+  input.value = '';
+
+  const messages = document.getElementById('chatMessages');
+  const loadingRow = document.createElement('div');
+  loadingRow.className = 'msg-row assistant';
+  loadingRow.innerHTML = `<div class="msg-bubble"><span class="spin">⟳</span> Searching document excerpts &amp; generating answer...</div>`;
+  messages.appendChild(loadingRow);
+  messages.scrollTop = messages.scrollHeight;
+  askBtn.disabled = true;
+
+  try {
+    const response = await fetch('/api/document/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question })
+    });
+    const data = await response.json();
+    loadingRow.remove();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to answer question.');
+    }
+
+    appendChatMessage({
+      role: 'assistant',
+      text: data.answer,
+      sources: data.sources || []
+    });
+  } catch (err) {
+    loadingRow.remove();
+    appendChatMessage({
+      role: 'assistant',
+      text: err.message || 'Unable to process question.',
+      isError: true
+    });
+  } finally {
+    askBtn.disabled = false;
+  }
+}
+
+document.getElementById('askDocumentBtn').addEventListener('click', () => askDocumentQuestion());
+
+document.getElementById('documentQuestion').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    askDocumentQuestion();
+  }
+});
+
+document.getElementById('starterPrompts').addEventListener('click', (e) => {
+  if (e.target.classList.contains('starter')) {
+    askDocumentQuestion(e.target.textContent);
+  }
+});
+
+document.getElementById('chunkSearch').addEventListener('input', renderChunkPreview);
+
+document.getElementById('clearChatBtn').addEventListener('click', () => {
+  document.getElementById('chatMessages').innerHTML = `
+    <div class="empty-state" id="emptyChatState">
+      <div class="empty-state-icon">📄</div>
+      <h4>Chat cleared</h4>
+      <p>Your document context is still active. Ask a new question or click a starter prompt below.</p>
+    </div>
+  `;
+});
+
+document.getElementById('coverageAnalysisBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('coverageAnalysisBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin">⟳</span> Analyzing...';
+
+  try {
+    const response = await fetch('/api/document/coverage-analysis', { method: 'POST' });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Analysis failed.');
+    }
+
+    appendChatMessage({
+      role: 'assistant',
+      text: data.analysis,
+      isAnalysis: true
+    });
+    showToast('Coverage analysis generated.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Coverage analysis failed.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📊 Coverage Analysis';
+  }
+});
+
+document.getElementById('resetDocumentBtn').addEventListener('click', async () => {
+  if (!confirm('Start a new document context?')) return;
+
+  try {
+    const response = await fetch('/api/document/reset', { method: 'POST' });
+    const result = await response.json();
+    if (!result.success) throw new Error('Reset failed');
+
+    document.getElementById('chatMessages').innerHTML = `
+      <div class="empty-state" id="emptyChatState">
+        <div class="empty-state-icon">📄</div>
+        <h4>Ready to analyze your document</h4>
+        <p>Upload a PDF, Word document, Markdown, or text file on the left, then ask questions or run Coverage Analysis.</p>
+      </div>
+    `;
+    fileInput.value = '';
+    updateSelectedFilePreview(null);
+    document.getElementById('documentQuestion').value = '';
+    await loadDocumentStatus();
+    showToast('Document context cleared.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Failed to reset context.', 'error');
+  }
+});
+
+document.getElementById('uploadDocumentBtn').addEventListener('click', async () => {
+  const file = fileInput.files[0];
+  if (!file) {
+    showToast('Please select a document first.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('uploadDocumentBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin">⟳</span> Uploading &amp; Indexing...';
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    const base64 = btoa(binary);
+
+    const response = await fetch('/api/document/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fileName: file.name,
+        content: base64
+      })
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || 'Upload failed.');
+    }
+
+    await loadDocumentStatus();
+    showToast(`Uploaded "${file.name}" (${(result.characters || 0).toLocaleString()} chars).`, 'success');
+
+    appendChatMessage({
+      role: 'assistant',
+      text: `Document **${file.name}** has been uploaded and indexed (${(result.characters || 0).toLocaleString()} characters extracted). Ask any question below or click **Coverage Analysis**.`
+    });
+  } catch (err) {
+    showToast(err.message || 'Upload failed.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬆️ Upload & Index Document';
+  }
+});
+
 loadDocumentStatus();
-
-document
-  .getElementById('askDocumentBtn')
-  .addEventListener(
-    'click',
-    async () => {
-      const input =
-        document.getElementById(
-          'documentQuestion'
-        );
-
-      const question =
-        input.value.trim();
-
-      if (!question) {
-        return;
-      }
-
-      const messages =
-        document.getElementById(
-          'chatMessages'
-        );
-
-      messages.innerHTML += `
-        <div style="
-          padding:10px;
-          margin-bottom:10px;
-          background:#eef2ff;
-          border-radius:10px;
-        ">
-          <strong>You:</strong><br>
-          ${question}
-        </div>
-      `;
-
-      try {
-        const response =
-          await fetch(
-            '/api/document/chat',
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type':
-                  'application/json'
-              },
-              body: JSON.stringify({
-                question
-              })
-            }
-          );
-
-        const data =
-          await response.json();
-
-        const sourceHtml =
-          (data.sources || [])
-            .map(
-              source => `
-                <div style="
-                  margin-top:6px;
-                  padding:8px;
-                  background:#f8fafc;
-                  border:1px solid #e2e8f0;
-                  border-radius:8px;
-                  font-size:12px;
-                ">
-                  <strong>Source ${source.chunkId}:</strong><br>
-                  ${source.preview}
-                </div>
-              `
-            )
-            .join('');
-
-        messages.innerHTML += `
-          <div style="
-            padding:10px;
-            margin-bottom:10px;
-            background:white;
-            border:1px solid #e2e8f0;
-            border-radius:10px;
-          ">
-            <strong>Assistant:</strong><br>
-            ${data.answer}
-            ${sourceHtml}
-          </div>
-        `;
-
-        messages.scrollTop =
-          messages.scrollHeight;
-
-        input.value = '';
-      } catch (err) {
-        messages.innerHTML += `
-          <div style="
-            padding:10px;
-            margin-bottom:10px;
-            background:#fef2f2;
-            color:#991b1b;
-            border-radius:10px;
-          ">
-            ${err.message}
-          </div>
-        `;
-      }
-    }
-  );
-
-document
-  .getElementById('coverageAnalysisBtn')
-  .addEventListener(
-    'click',
-    async () => {
-      try {
-        const response =
-          await fetch(
-            '/api/document/coverage-analysis',
-            {
-              method: 'POST'
-            }
-          );
-
-        const data =
-          await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.error ||
-            'Analysis failed'
-          );
-        }
-
-        const messages =
-          document.getElementById(
-            'chatMessages'
-          );
-
-        messages.innerHTML += `
-          <div style="
-            padding:16px;
-            margin-bottom:12px;
-            background:#f8fafc;
-            border:1px solid #e2e8f0;
-            border-radius:12px;
-          ">
-            <strong>Coverage Analysis</strong><br><br>
-            ${formatAnalysis(data.analysis)}
-          </div>
-        `;
-
-        messages.scrollTop =
-          messages.scrollHeight;
-      } catch (err) {
-        alert(
-          err.message ||
-          'Coverage analysis failed.'
-        );
-      }
-    }
-  );
-
-document
-  .getElementById('resetDocumentBtn')
-  .addEventListener(
-    'click',
-    async () => {
-      const confirmed =
-        confirm(
-          'Start a new document context?'
-        );
-
-      if (!confirmed) {
-        return;
-      }
-
-      try {
-        const response =
-          await fetch(
-            '/api/document/reset',
-            {
-              method: 'POST'
-            }
-          );
-
-        const result =
-          await response.json();
-
-        if (!result.success) {
-          throw new Error(
-            'Reset failed'
-          );
-        }
-
-        document.getElementById(
-          'chatMessages'
-        ).innerHTML =
-          '<div style="color:#64748b">Ask questions about the uploaded document.</div>';
-
-        document.getElementById(
-          'documentFile'
-        ).value = '';
-
-        document.getElementById(
-          'documentQuestion'
-        ).value = '';
-
-        await loadDocumentStatus();
-      } catch (err) {
-        alert(
-          err.message ||
-          'Failed to reset context.'
-        );
-      }
-    }
-  );
-
-document
-  .getElementById('documentQuestion')
-  .addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        document
-          .getElementById(
-            'askDocumentBtn'
-          )
-          .click();
-      }
-    }
-  );
-
-document
-  .getElementById('uploadDocumentBtn')
-  .addEventListener(
-    'click',
-    async () => {
-      const fileInput =
-        document.getElementById(
-          'documentFile'
-        );
-
-      const file =
-        fileInput.files[0];
-
-      if (!file) {
-        alert(
-          'Please select a document.'
-        );
-        return;
-      }
-
-      try {
-        const arrayBuffer =
-          await file.arrayBuffer();
-
-        const bytes =
-          new Uint8Array(
-            arrayBuffer
-          );
-
-        let binary = '';
-
-        for (
-          let i = 0;
-          i < bytes.length;
-          i++
-        ) {
-          binary +=
-            String.fromCharCode(
-              bytes[i]
-            );
-        }
-
-        const base64 =
-          btoa(binary);
-
-        const response =
-          await fetch(
-            '/api/document/upload',
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type':
-                  'application/json'
-              },
-              body: JSON.stringify({
-                fileName: file.name,
-                content: base64
-              })
-            }
-          );
-
-        const result =
-          await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            result.error ||
-            'Upload failed'
-          );
-        }
-
-        await loadDocumentStatus();
-
-        alert(
-          'Document uploaded successfully.'
-        );
-      } catch (err) {
-        alert(
-          err.message ||
-          'Upload failed.'
-        );
-      }
-    }
-  );
-
 </script>
 
 </body>
