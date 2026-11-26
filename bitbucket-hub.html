@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Bitbucket Knowledge Base</title>
+
+<style>
+:root{
+  --slate50:#f8fafc;
+  --slate100:#f1f5f9;
+  --slate200:#e2e8f0;
+  --slate300:#cbd5e1;
+  --slate400:#94a3b8;
+  --slate500:#64748b;
+  --slate600:#475569;
+  --slate700:#334155;
+  --slate800:#1e293b;
+  --slate900:#0f172a;
+  --indigo:#4f46e5;
+  --indigoDark:#4338ca;
+  --emerald:#059669;
+  --amber:#d97706;
+  --rose:#e11d48;
+}
+*{
+  box-sizing:border-box
+}
+
+body{
+  margin:0;
+  font-family:Inter,Segoe UI,Arial,sans-serif;
+  background:var(--slate50);
+  color:var(--slate900)
+}
+
+button,input,select{
+  font:inherit
+}
+
+button{
+  cursor:pointer
+}
+
+button:disabled{
+  opacity:.6;
+  cursor:not-allowed
+}
+
+.hidden{
+  display:none !important
+}
+
+.topbar{
+  height:68px;
+  position:sticky;
+  top:0;
+  z-index:40;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 28px;
+  background:rgba(255,255,255,.95);
+  border-bottom:1px solid var(--slate200);
+  backdrop-filter:blur(12px)
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+
+.logo{
+  width:40px;
+  height:40px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,#4f46e5,#06b6d4);
+  color:white;
+  font-size:18px
+}
+
+.brand h1{
+  font-size:18px;
+  margin:0
+}
+
+.brand p{
+  font-size:12px;
+  color:var(--slate500);
+  margin:2px 0 0
+}
+
+.tag{
+  font-size:11px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:#fef3c7;
+  color:#92400e;
+  font-weight:700
+}
+
+main{
+  padding:28px;
+  max-width:1400px;
+  margin:auto
+}
+
+.hero{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px;
+  gap:12px;
+  flex-wrap:wrap
+}
+
+.hero h2{
+  margin:0;
+  font-size:28px
+}
+
+.muted{
+  color:var(--slate500);
+  font-size:13px
+}
+
+.btn{
+  height:40px;
+  padding:0 14px;
+  border-radius:12px;
+  border:1px solid var(--slate200);
+  background:white;
+  color:var(--slate800);
+  font-weight:600;
+  font-size:13px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px
+}
+
+.btn:hover:not(:disabled){
+  background:var(--slate50)
+}
+
+.btn.primary{
+  background:var(--indigo);
+  border-color:var(--indigo);
+  color:white
+}
+
+.btn.primary:hover:not(:disabled){
+  background:var(--indigoDark)
+}
+
+.card{
+  background:white;
+  border:1px solid var(--slate200);
+  border-radius:22px;
+  padding:20px;
+  margin-bottom:20px
+}
+
+.card h3{
+  margin:0 0 6px;
+  font-size:16px
+}
+
+.card-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap
+}
+
+.conn-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 12px;
+  border-radius:999px;
+  background:var(--slate100);
+  font-size:12px;
+  font-weight:600;
+  color:var(--slate700)
+}
+
+.dot{
+  width:8px;
+  height:8px;
+  border-radius:999px;
+  background:var(--rose)
+}
+
+.dot.ok{
+  background:var(--emerald)
+}
+
+.grid-4{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  margin-top:14px
+}
+
+.grid-3{
+  display:grid;
+  grid-template-columns:2fr 1fr 140px;
+  gap:12px;
+  margin-top:14px
+}
+
+.field{
+  display:flex;
+  flex-direction:column;
+  gap:5px
+}
+
+.field label{
+  font-size:11px;
+  font-weight:700;
+  color:var(--slate500);
+  letter-spacing:.04em
+}
+
+.control{
+  height:40px;
+  padding:0 12px;
+  border:1px solid var(--slate200);
+  border-radius:12px;
+  background:white;
+  color:var(--slate900);
+  font-size:13px
+}
+
+.security-note{
+  margin-top:12px;
+  font-size:11px;
+  color:var(--slate500)
+}
+
+.status{
+  padding:14px;
+  border-radius:12px;
+  background:#f8fafc;
+  border:1px solid var(--slate200);
+  font-size:13px;
+  color:var(--slate700);
+  line-height:1.55
+}
+
+.status.success{
+  background:#ecfdf5;
+  border-color:#a7f3d0;
+  color:#065f46
+}
+
+.status.error{
+  background:#fef2f2;
+  border-color:#fecaca;
+  color:#991b1b
+}
+
+.metrics-grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:12px;
+  margin-top:14px
+}
+
+.metric-box{
+  padding:12px 14px;
+  border-radius:14px;
+  background:var(--slate50);
+  border:1px solid var(--slate200)
+}
+
+.metric-box span{
+  display:block;
+  font-size:11px;
+  color:var(--slate500);
+  margin-bottom:4px
+}
+
+.metric-box b{
+  font-size:20px;
+  color:var(--slate900)
+}
+
+.tabs{
+  display:flex;
+  gap:8px;
+  margin-top:16px;
+  margin-bottom:10px;
+  flex-wrap:wrap
+}
+
+.tab-btn{
+  padding:6px 12px;
+  border-radius:999px;
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+  color:var(--slate600);
+  font-size:12px;
+  font-weight:600
+}
+
+.tab-btn.active{
+  background:#eef2ff;
+  border-color:#c7d2fe;
+  color:var(--indigo)
+}
+
+.insight-list{
+  max-height:210px;
+  overflow-y:auto;
+  border:1px solid var(--slate200);
+  border-radius:12px;
+  background:var(--slate50);
+  padding:10px 14px;
+  font-size:12px;
+  color:var(--slate700)
+}
+
+.insight-item{
+  padding:6px 0;
+  border-bottom:1px solid var(--slate200);
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  align-items:flex-start
+}
+
+.insight-item:last-child{
+  border-bottom:none
+}
+
+.badge{
+  font-size:11px;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--slate200);
+  color:var(--slate700);
+  font-weight:600;
+  white-space:nowrap
+}
+
+.badge.open{background:#dbeafe;color:#1d4ed8}
+.badge.merged{background:#dcfce7;color:#166534}
+.badge.declined{background:#fee2e2;color:#991b1b}
+
+.chat-area{
+  height:420px;
+  overflow-y:auto;
+  border:1px solid var(--slate200);
+  border-radius:16px;
+  background:#f8fafc;
+  padding:16px;
+  color:var(--slate700);
+  display:flex;
+  flex-direction:column;
+  gap:10px
+}
+
+.starters{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:12px 0
+}
+
+.starter{
+  padding:6px 12px;
+  border-radius:999px;
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+  color:var(--slate700);
+  font-size:12px
+}
+
+.starter:hover{
+  background:#eef2ff;
+  border-color:#c7d2fe;
+  color:var(--indigo)
+}
+
+.msg-user{
+  align-self:flex-end;
+  max-width:80%;
+  padding:10px 14px;
+  background:var(--indigo);
+  color:white;
+  border-radius:14px 14px 4px 14px;
+  font-size:13px;
+  line-height:1.5
+}
+
+.msg-assistant{
+  align-self:flex-start;
+  max-width:90%;
+  padding:12px 14px;
+  background:white;
+  border:1px solid var(--slate200);
+  color:var(--slate800);
+  border-radius:14px 14px 14px 4px;
+  font-size:13px;
+  line-height:1.55
+}
+
+.msg-error{
+  padding:10px 14px;
+  background:#fef2f2;
+  border:1px solid #fecaca;
+  color:#991b1b;
+  border-radius:12px;
+  font-size:13px
+}
+
+.ai-section-title{
+  font-weight:700;
+  font-size:14px;
+  color:#0f172a;
+  margin-top:12px;
+  margin-bottom:4px
+}
+
+.ai-bullet{
+  margin-left:14px;
+  margin-bottom:4px
+}
+
+.source-box{
+  margin-top:8px;
+  padding:8px 10px;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+  font-size:12px;
+  color:var(--slate600)
+}
+
+.spin{
+  display:inline-block;
+  width:12px;
+  height:12px;
+  border:2px solid var(--slate300);
+  border-top-color:var(--indigo);
+  border-radius:50%;
+  animation:spin .8s linear infinite
+}
+
+@keyframes spin{
+  to{transform:rotate(360deg)}
+}
+
+.footer{
+  margin-top:28px;
+  padding:16px 28px;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  background:#ffffff;
+  border-top:1px solid #e2e8f0;
+  color:#64748b;
+  font-size:12px
+}
+
+.footer-brand{
+  display:flex;
+  flex-direction:column
+}
+
+.footer-title{
+  font-weight:700;
+  color:#0f172a;
+  margin-bottom:4px
+}
+
+.footer-team-title{
+  font-weight:700;
+  color:#0f172a;
+  margin-bottom:4px
+}
+
+.team-member{
+  margin-top:4px
+}
+
+@media(max-width:960px){
+  .grid-4,.grid-3,.metrics-grid{
+    grid-template-columns:1fr
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">📦</div>
+    <div>
+      <h1>Bitbucket Knowledge Base</h1>
+      <p>AI-assisted repository analysis</p>
+    </div>
+    <span class="tag">POC</span>
+  </div>
+
+  <div style="display:flex;gap:10px">
+    <button class="btn" onclick="window.location.href='/document-hub.html'">
+      📄 Document Hub
+    </button>
+    <button class="btn" onclick="window.location.href='/'">
+      ← Jira Hub
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <div class="hero">
+    <div>
+      <h2>Bitbucket Repository Assistant</h2>
+      <div class="muted">
+        Connect to Bitbucket Data Center, index repository source files, commits, and pull requests, and ask grounded questions.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3>Bitbucket Connection</h3>
+        <div class="muted">Connect using a Bitbucket Data Center HTTP access token (Bearer authentication).</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="conn-pill">
+          <span class="dot" id="bbConnDot"></span>
+          <span id="bbConnText">Not connected</span>
+        </div>
+        <button id="toggleBitbucketConfigBtn" class="btn">Configure Bitbucket</button>
+      </div>
+    </div>
+
+    <div id="bitbucketConfigPanel">
+      <div class="grid-4">
+        <div class="field">
+          <label>BITBUCKET BASE URL</label>
+          <input id="bbBaseUrl" class="control" placeholder="https://bitbucket.your-company.com">
+        </div>
+        <div class="field">
+          <label>HTTP ACCESS TOKEN (BEARER)</label>
+          <input id="bbToken" type="password" class="control" autocomplete="off" placeholder="Repository or project HTTP access token">
+        </div>
+        <div class="field">
+          <label>PROJECT KEY (OPTIONAL)</label>
+          <input id="manualProjectKey" class="control" placeholder="e.g. PROJ or ~USERNAME">
+        </div>
+        <div class="field">
+          <label>REPOSITORY SLUG (OPTIONAL)</label>
+          <input id="manualRepoSlug" class="control" placeholder="e.g. my-service-repo">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">
+        <button id="connectBitbucketBtn" class="btn primary">Connect to Bitbucket</button>
+        <span class="muted">Tip: If using a repository-scoped token, enter Project Key and Repository Slug above.</span>
+      </div>
+
+      <div class="security-note">
+        Tokens stay in server process memory only for the active local session and are never saved to disk or HTML files.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Repository Selection</h3>
+    <div class="muted">Load accessible repositories or use the Project Key / Repository Slug entered above, then load repository knowledge.</div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label>REPOSITORY</label>
+        <select id="repositorySelect" class="control" disabled>
+          <option value="">Load repositories first (or enter Project Key &amp; Slug above)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>BRANCH</label>
+        <select id="branchSelect" class="control" disabled>
+          <option value="">Default branch</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>MAX FILES</label>
+        <select id="maxFilesSelect" class="control">
+          <option value="20">20 files</option>
+          <option value="30" selected>30 files</option>
+          <option value="50">50 files</option>
+          <option value="80">80 files</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:15px;flex-wrap:wrap">
+      <button id="loadRepositoriesBtn" class="btn primary">
+        Load Repositories
+      </button>
+
+      <button id="loadRepositoryKnowledgeBtn" class="btn primary">
+        🧠 Load Repository Knowledge
+      </button>
+
+      <button id="resetBitbucketBtn" class="btn">
+        🔄 Reset Context
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Repository Status &amp; Indexed Insights</h3>
+
+    <div class="status" id="repositoryStatus">
+      No repository selected.
+    </div>
+
+    <div id="repoMetrics" class="metrics-grid hidden">
+      <div class="metric-box">
+        <span>Indexed Files</span>
+        <b id="metricFiles">0</b>
+      </div>
+      <div class="metric-box">
+        <span>Knowledge Chunks</span>
+        <b id="metricChunks">0</b>
+      </div>
+      <div class="metric-box">
+        <span>Branches</span>
+        <b id="metricBranches">0</b>
+      </div>
+      <div class="metric-box">
+        <span>Recent Commits</span>
+        <b id="metricCommits">0</b>
+      </div>
+      <div class="metric-box">
+        <span>Pull Requests</span>
+        <b id="metricPRs">0</b>
+      </div>
+    </div>
+
+    <div id="repoInsightsPanel" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="files">Files</button>
+        <button class="tab-btn" data-tab="commits">Recent Commits</button>
+        <button class="tab-btn" data-tab="prs">Pull Requests</button>
+        <button class="tab-btn" data-tab="branches">Branches</button>
+      </div>
+      <div id="insightList" class="insight-list"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Knowledge Assistant</h3>
+
+    <div id="chatMessages" class="chat-area">
+      <div style="color:#64748b">
+        Connect to Bitbucket, select a repository, and load repository knowledge to start asking questions.
+      </div>
+    </div>
+
+    <div class="starters" id="starterPrompts">
+      <button class="starter">Summarize this repository and its architecture</button>
+      <button class="starter">List the main modules, files, and entry points</button>
+      <button class="starter">What changed in the recent commits?</button>
+      <button class="starter">Summarize the pull requests and their status</button>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <input
+        id="repositoryQuestion"
+        type="text"
+        placeholder="Ask a question about the repository..."
+        style="
+          flex:1;
+          padding:12px;
+          border:1px solid #e2e8f0;
+          border-radius:12px;
+        "
+      >
+
+      <button id="askRepositoryBtn" class="btn primary">
+        Ask
+      </button>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-brand">
+    <div class="footer-title">Bitbucket Knowledge Base</div>
+    <div>© 2026 Capgemini. All rights reserved.</div>
+  </div>
+
+  <div>
+    <div class="footer-team-title">Development Team</div>
+    <div class="team-member">Pranav Kumar</div>
+    <div class="team-member">Mohammad Shuja Rizvi</div>
+  </div>
+</footer>
+
+<script>
+let currentRepoStatus = null;
+let activeInsightTab = 'files';
+
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatMarkdown(text) {
+  let html = escapeHtml(text);
+  html = html.replace(/\n{3,}/g, '\n\n');
+  html = html.replace(/^### (.*)$/gm, '<div class="ai-section-title">$1</div>');
+  html = html.replace(/^## (.*)$/gm, '<div class="ai-section-title">$1</div>');
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/`([^`]+)`/g, '<code style="background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px">$1</code>');
+  html = html.replace(/^- (.*)$/gm, '<div class="ai-bullet">• $1</div>');
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+function setConnectionIndicator(ok, text) {
+  document.getElementById('bbConnDot').classList.toggle('ok', Boolean(ok));
+  document.getElementById('bbConnText').textContent = text;
+}
+
+function getSelectedRepoCoords() {
+  const selectVal = document.getElementById('repositorySelect').value;
+  if (selectVal && selectVal.includes('::')) {
+    const [projectKey, repoSlug] = selectVal.split('::');
+    return { projectKey, repoSlug };
+  }
+  const projectKey = document.getElementById('manualProjectKey').value.trim();
+  const repoSlug = document.getElementById('manualRepoSlug').value.trim();
+  return { projectKey, repoSlug };
+}
+
+function renderInsightTab() {
+  const listEl = document.getElementById('insightList');
+  if (!currentRepoStatus || !currentRepoStatus.loaded) {
+    listEl.innerHTML = '<div class="muted">No repository data loaded.</div>';
+    return;
+  }
+
+  if (activeInsightTab === 'files') {
+    const files = currentRepoStatus.files || [];
+    listEl.innerHTML = files.length
+      ? files.map(f => `<div class="insight-item"><span><code>${escapeHtml(f.path)}</code></span><span class="badge">${f.size} chars</span></div>`).join('')
+      : '<div class="muted">No files indexed.</div>';
+    return;
+  }
+
+  if (activeInsightTab === 'commits') {
+    const commits = currentRepoStatus.commits || [];
+    listEl.innerHTML = commits.length
+      ? commits.map(c => `<div class="insight-item"><div><strong>${escapeHtml(c.displayId)}</strong> — ${escapeHtml((c.message || '').split('\n')[0])}<div class="muted">${escapeHtml(c.author)}</div></div><span class="badge">${escapeHtml((c.authorTimestamp || '').slice(0, 10))}</span></div>`).join('')
+      : '<div class="muted">No commits loaded.</div>';
+    return;
+  }
+
+  if (activeInsightTab === 'prs') {
+    const prs = currentRepoStatus.pullRequests || [];
+    listEl.innerHTML = prs.length
+      ? prs.map(pr => {
+          const stateClass = String(pr.state || '').toLowerCase();
+          return `<div class="insight-item"><div><strong>#${escapeHtml(pr.id)}</strong> ${escapeHtml(pr.title)}<div class="muted">${escapeHtml(pr.author)} • ${escapeHtml(pr.fromBranch)} → ${escapeHtml(pr.toBranch)}</div></div><span class="badge ${stateClass}">${escapeHtml(pr.state)}</span></div>`;
+        }).join('')
+      : '<div class="muted">No pull requests found.</div>';
+    return;
+  }
+
+  if (activeInsightTab === 'branches') {
+    const branches = currentRepoStatus.branches || [];
+    listEl.innerHTML = branches.length
+      ? branches.map(b => `<div class="insight-item"><span><strong>${escapeHtml(b.name)}</strong></span><span class="badge">${b.isDefault ? 'default' : escapeHtml((b.latestCommit || '').slice(0, 8))}</span></div>`).join('')
+      : '<div class="muted">No branches loaded.</div>';
+  }
+}
+
+function renderStatus(data) {
+  currentRepoStatus = data;
+
+  if (data.connected) {
+    setConnectionIndicator(true, `Connected (${data.baseUrl})`);
+    if (data.baseUrl && !document.getElementById('bbBaseUrl').value) {
+      document.getElementById('bbBaseUrl').value = data.baseUrl;
+    }
+  } else {
+    setConnectionIndicator(false, 'Not connected');
+  }
+
+  const status = document.getElementById('repositoryStatus');
+  const metrics = document.getElementById('repoMetrics');
+  const insights = document.getElementById('repoInsightsPanel');
+
+  if (!data.loaded) {
+    status.className = 'status';
+    status.textContent = data.connected
+      ? 'Connected to Bitbucket. Select a repository and click "Load Repository Knowledge".'
+      : 'No repository loaded. Connect to Bitbucket above to begin.';
+    metrics.classList.add('hidden');
+    insights.classList.add('hidden');
+    return;
+  }
+
+  status.className = 'status success';
+  status.innerHTML = `
+    <strong>Repository Loaded</strong><br>
+    Repository: <strong>${escapeHtml(data.repository)}</strong> &nbsp;|&nbsp;
+    Branch: <strong>${escapeHtml(data.branch || 'default')}</strong><br>
+    Indexed Files: ${data.totalFiles} &nbsp;|&nbsp; Chunks: ${data.totalChunks} &nbsp;|&nbsp;
+    Loaded At: ${escapeHtml(data.loadedAt || '')}
+  `;
+
+  document.getElementById('metricFiles').textContent = data.totalFiles || 0;
+  document.getElementById('metricChunks').textContent = data.totalChunks || 0;
+  document.getElementById('metricBranches').textContent = data.totalBranches || 0;
+  document.getElementById('metricCommits').textContent = data.totalCommits || 0;
+  document.getElementById('metricPRs').textContent = data.totalPullRequests || 0;
+
+  metrics.classList.remove('hidden');
+  insights.classList.remove('hidden');
+  renderInsightTab();
+}
+
+async function loadBitbucketStatus() {
+  try {
+    const response = await fetch('/api/bitbucket/status');
+    const data = await response.json();
+    renderStatus(data);
+  } catch {
+    const status = document.getElementById('repositoryStatus');
+    status.className = 'status error';
+    status.textContent = 'Unable to load repository status.';
+  }
+}
+
+async function loadBranchesForSelection() {
+  const { projectKey, repoSlug } = getSelectedRepoCoords();
+  const branchSelect = document.getElementById('branchSelect');
+  if (!projectKey || !repoSlug) {
+    branchSelect.innerHTML = '<option value="">Default branch</option>';
+    branchSelect.disabled = true;
+    return;
+  }
+
+  branchSelect.disabled = true;
+  branchSelect.innerHTML = '<option value="">Loading branches...</option>';
+
+  try {
+    const response = await fetch(
+      `/api/bitbucket/branches?projectKey=${encodeURIComponent(projectKey)}&repoSlug=${encodeURIComponent(repoSlug)}`
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to load branches.');
+    }
+
+    const branches = data.branches || [];
+    if (branches.length === 0) {
+      branchSelect.innerHTML = '<option value="">Default branch</option>';
+    } else {
+      branchSelect.innerHTML = branches
+        .map(b => `<option value="${escapeHtml(b.name)}"${b.name === data.defaultBranch ? ' selected' : ''}>${escapeHtml(b.name)}${b.isDefault ? ' (default)' : ''}</option>`)
+        .join('');
+    }
+    branchSelect.disabled = false;
+  } catch {
+    branchSelect.innerHTML = '<option value="">Default branch</option>';
+    branchSelect.disabled = false;
+  }
+}
+
+document.getElementById('toggleBitbucketConfigBtn').addEventListener('click', () => {
+  document.getElementById('bitbucketConfigPanel').classList.toggle('hidden');
+});
+
+document.getElementById('connectBitbucketBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('connectBitbucketBtn');
+  const status = document.getElementById('repositoryStatus');
+  const baseUrl = document.getElementById('bbBaseUrl').value.trim();
+  const token = document.getElementById('bbToken').value.trim();
+  const projectKey = document.getElementById('manualProjectKey').value.trim();
+  const repoSlug = document.getElementById('manualRepoSlug').value.trim();
+
+  if (!baseUrl || !token) {
+    status.className = 'status error';
+    status.textContent = 'Please enter both Bitbucket Base URL and HTTP Access Token.';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Connecting...';
+
+  try {
+    const response = await fetch('/api/bitbucket/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl, token, projectKey, repoSlug })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Bitbucket connection failed.');
+    }
+
+    setConnectionIndicator(true, `Connected (${data.baseUrl})`);
+    document.getElementById('bbToken').value = '';
+    status.className = 'status success';
+    status.textContent = projectKey && repoSlug
+      ? `Connected to Bitbucket repository ${projectKey}/${repoSlug}. Click "Load Repository Knowledge" to index it.`
+      : 'Connected to Bitbucket. Click "Load Repositories" to browse accessible repositories.';
+
+    if (projectKey && repoSlug) {
+      await loadBranchesForSelection();
+    }
+  } catch (err) {
+    setConnectionIndicator(false, 'Connection failed');
+    status.className = 'status error';
+    status.textContent = err.message || 'Unable to connect to Bitbucket.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Connect to Bitbucket';
+  }
+});
+
+document.getElementById('loadRepositoriesBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('loadRepositoriesBtn');
+  const status = document.getElementById('repositoryStatus');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Loading...';
+
+  try {
+    const response = await fetch('/api/bitbucket/repos');
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Unable to load repositories.');
+    }
+
+    const select = document.getElementById('repositorySelect');
+    if (!data.repositories || data.repositories.length === 0) {
+      select.innerHTML = '<option value="">No repositories visible to token</option>';
+      select.disabled = true;
+      status.className = 'status';
+      status.textContent = 'No repositories returned. If using a repo-scoped token, enter Project Key & Repository Slug above.';
+      return;
+    }
+
+    select.innerHTML = data.repositories
+      .map(repo => `<option value="${escapeHtml(repo.project)}::${escapeHtml(repo.slug)}">${escapeHtml(repo.project)} / ${escapeHtml(repo.name)}</option>`)
+      .join('');
+
+    select.disabled = false;
+    status.className = 'status';
+    status.textContent = `${data.count} repositories loaded. Select a repository and click "Load Repository Knowledge".`;
+
+    await loadBranchesForSelection();
+  } catch (err) {
+    status.className = 'status error';
+    status.textContent = err.message || 'Unable to load repositories.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Load Repositories';
+  }
+});
+
+document.getElementById('repositorySelect').addEventListener('change', loadBranchesForSelection);
+
+document.getElementById('loadRepositoryKnowledgeBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('loadRepositoryKnowledgeBtn');
+  const status = document.getElementById('repositoryStatus');
+  const { projectKey, repoSlug } = getSelectedRepoCoords();
+  const branch = document.getElementById('branchSelect').value.trim();
+  const maxFiles = Number(document.getElementById('maxFilesSelect').value) || 30;
+
+  if (!projectKey || !repoSlug) {
+    status.className = 'status error';
+    status.textContent = 'Please select a repository from the dropdown or enter Project Key and Repository Slug.';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Indexing Repository...';
+  status.className = 'status';
+  status.textContent = `Fetching files, branches, commits, and pull requests for ${projectKey}/${repoSlug}...`;
+
+  try {
+    const response = await fetch('/api/bitbucket/load', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ projectKey, repoSlug, branch, maxFiles })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to load repository knowledge.');
+    }
+
+    renderStatus(data);
+
+    const messages = document.getElementById('chatMessages');
+    messages.innerHTML = `
+      <div class="msg-assistant">
+        <strong>Assistant:</strong><br>
+        Loaded repository <strong>${escapeHtml(data.repository)}</strong> (branch: <strong>${escapeHtml(data.branch || 'default')}</strong>) with
+        <strong>${data.totalFiles}</strong> source files, <strong>${data.totalCommits}</strong> recent commits, and <strong>${data.totalPullRequests}</strong> pull requests.
+        Ask me anything about its code, architecture, commits, or PRs!
+      </div>
+    `;
+  } catch (err) {
+    status.className = 'status error';
+    status.textContent = err.message || 'Failed to load repository knowledge.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🧠 Load Repository Knowledge';
+  }
+});
+
+document.getElementById('resetBitbucketBtn').addEventListener('click', async () => {
+  try {
+    await fetch('/api/bitbucket/reset', { method: 'POST' });
+    document.getElementById('chatMessages').innerHTML =
+      '<div style="color:#64748b">Repository context cleared. Load a repository to start a new session.</div>';
+    await loadBitbucketStatus();
+  } catch {
+    alert('Failed to reset repository context.');
+  }
+});
+
+async function askRepositoryQuestion(prefill) {
+  const input = document.getElementById('repositoryQuestion');
+  const question = (prefill || input.value).trim();
+  if (!question) return;
+
+  const messages = document.getElementById('chatMessages');
+  const askBtn = document.getElementById('askRepositoryBtn');
+
+  messages.innerHTML += `<div class="msg-user">${escapeHtml(question)}</div>`;
+  input.value = '';
+
+  const loadingEl = document.createElement('div');
+  loadingEl.className = 'msg-assistant';
+  loadingEl.innerHTML = '<span class="spin"></span> Analyzing repository knowledge...';
+  messages.appendChild(loadingEl);
+  messages.scrollTop = messages.scrollHeight;
+  askBtn.disabled = true;
+
+  try {
+    const response = await fetch('/api/bitbucket/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question })
+    });
+    const data = await response.json();
+    loadingEl.remove();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to answer question.');
+    }
+
+    const sourcesHtml = (data.sources || [])
+      .map(s => `
+        <div class="source-box">
+          <strong>Source ${s.sourceId}: ${escapeHtml(s.title || s.sourceType || 'Excerpt')}</strong><br>
+          ${escapeHtml(s.preview)}
+        </div>
+      `)
+      .join('');
+
+    messages.innerHTML += `
+      <div class="msg-assistant">
+        <strong>Assistant:</strong><br>
+        ${formatMarkdown(data.answer)}
+        ${sourcesHtml}
+      </div>
+    `;
+    messages.scrollTop = messages.scrollHeight;
+  } catch (err) {
+    loadingEl.remove();
+    messages.innerHTML += `<div class="msg-error">${escapeHtml(err.message || 'Error contacting Bitbucket assistant.')}</div>`;
+    messages.scrollTop = messages.scrollHeight;
+  } finally {
+    askBtn.disabled = false;
+  }
+}
+
+document.getElementById('askRepositoryBtn').addEventListener('click', () => askRepositoryQuestion());
+
+document.getElementById('repositoryQuestion').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    askRepositoryQuestion();
+  }
+});
+
+document.getElementById('starterPrompts').addEventListener('click', (e) => {
+  if (e.target.classList.contains('starter')) {
+    askRepositoryQuestion(e.target.textContent);
+  }
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeInsightTab = btn.dataset.tab;
+    renderInsightTab();
+  });
+});
+
+loadBitbucketStatus();
+</script>
+
+</body>
+</html>

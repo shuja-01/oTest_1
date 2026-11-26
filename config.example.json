@@ -1,0 +1,10 @@
+{
+  "domainApplicationJqlExamples": {
+    "Payments": {
+      "Payment Orchestration Engine": "project = PAY AND issuetype = \"Test Cases\" AND labels = payment-orchestration"
+    },
+    "Cards": {
+      "Card Issuing Platform": "project = CARD AND issuetype = \"Test Cases\" AND component = \"Card Issuing\""
+    }
+  }
+}

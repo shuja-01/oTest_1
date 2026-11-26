@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Document Knowledge Base</title>
+
+<style>
+:root{
+  --slate50:#f8fafc;
+  --slate100:#f1f5f9;
+  --slate200:#e2e8f0;
+  --slate300:#cbd5e1;
+  --slate400:#94a3b8;
+  --slate500:#64748b;
+  --slate600:#475569;
+  --slate700:#334155;
+  --slate800:#1e293b;
+  --slate900:#0f172a;
+  --indigo:#4f46e5;
+  --indigoDark:#4338ca;
+  --emerald:#059669;
+  --amber:#d97706;
+  --rose:#e11d48;
+}
+*{
+  box-sizing:border-box
+}
+
+body{
+  margin:0;
+  font-family:Inter,Segoe UI,Arial,sans-serif;
+  background:var(--slate50);
+  color:var(--slate900)
+}
+
+button,input{
+  font:inherit
+}
+
+button{
+  cursor:pointer
+}
+
+.topbar{
+  height:68px;
+  position:sticky;
+  top:0;
+  z-index:40;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 28px;
+  background:rgba(255,255,255,.95);
+  border-bottom:1px solid var(--slate200);
+  backdrop-filter:blur(12px)
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+
+.logo{
+  width:40px;
+  height:40px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,#4f46e5,#06b6d4);
+  color:white;
+  font-size:18px
+}
+
+.brand h1{
+  font-size:18px;
+  margin:0
+}
+
+.brand p{
+  font-size:12px;
+  color:var(--slate500);
+  margin:2px 0 0
+}
+
+.tag{
+  font-size:11px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:#fef3c7;
+  color:#92400e;
+  font-weight:700
+}
+
+main{
+  padding:28px;
+  max-width:1400px;
+  margin:auto
+}
+
+.hero{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px
+}
+
+.hero h2{
+  margin:0;
+  font-size:28px
+}
+
+.muted{
+  color:var(--slate500);
+  font-size:13px
+}
+
+.btn{
+  height:40px;
+  padding:0 14px;
+  border-radius:12px;
+  border:1px solid var(--slate200);
+  background:white;
+  font-weight:600
+}
+
+.btn.primary{
+  background:var(--indigo);
+  border-color:var(--indigo);
+  color:white
+}
+
+.card{
+  background:white;
+  border:1px solid var(--slate200);
+  border-radius:22px;
+  padding:20px;
+  margin-bottom:20px
+}
+
+.status{
+  padding:12px;
+  border-radius:12px;
+  background:#f8fafc;
+  border:1px solid var(--slate200);
+  font-size:13px;
+  color:var(--slate600)
+}
+
+.chat-area{
+  height:400px;
+  overflow-y:auto;
+  border:1px solid var(--slate200);
+  border-radius:16px;
+  background:#f8fafc;
+  padding:16px;
+  color:var(--slate500);
+  display:flex;
+  flex-direction:column;
+  gap:10px
+}
+
+.footer{
+  margin-top:28px;
+  padding:16px 28px;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  background:#ffffff;
+  border-top:1px solid #e2e8f0;
+  color:#64748b;
+  font-size:12px
+}
+
+.footer-brand{
+  display:flex;
+  flex-direction:column
+}
+
+.footer-title{
+  font-weight:700;
+  color:#0f172a;
+  margin-bottom:4px
+}
+
+.footer-team-title{
+  font-weight:700;
+  color:#0f172a;
+  margin-bottom:4px
+}
+
+.team-member{
+  margin-top:4px
+}
+
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">📄</div>
+    <div>
+      <h1>Document Knowledge Base</h1>
+      <p>AI-assisted document analysis</p>
+    </div>
+    <span class="tag">POC</span>
+  </div>
+
+  <button
+    class="btn"
+    onclick="window.location.href='/'"
+  >
+    ← Jira Hub
+  </button>
+</header>
+
+<main>
+
+  <div class="hero">
+    <div>
+      <h2>Document Knowledge Assistant</h2>
+      <div class="muted">
+        Upload a document and ask questions from its content.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Upload Document</h3>
+
+    <div style="margin-top:15px">
+      <input
+        type="file"
+        id="documentFile"
+      >
+    </div>
+
+    <div style="margin-top:15px">
+      <div style="display:flex;gap:10px">
+
+        <button
+          class="btn primary"
+          id="uploadDocumentBtn"
+        >
+          Upload Document
+        </button>
+
+        <button
+          class="btn"
+          id="resetDocumentBtn"
+          title="Clear loaded document and start a new document session"
+        >
+          🔄 New Context
+        </button>
+
+        <button
+          class="btn"
+          id="coverageAnalysisBtn"
+          title="Generate document coverage analysis"
+        >
+          📊 Coverage Analysis
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Document Status</h3>
+    <div class="status" id="documentStatus">No document loaded.</div>
+  </div>
+
+  <div class="card">
+    <h3>Knowledge Assistant</h3>
+
+    <div
+      id="chatMessages"
+      class="chat-area"
+    >
+      <div style="color:#64748b">
+        Ask questions about the uploaded document.
+      </div>
+    </div>
+
+    <div style="margin-top:15px">
+      <div style="display:flex;gap:10px">
+        <input
+          id="documentQuestion"
+          type="text"
+          placeholder="Ask a question about the uploaded document..."
+          style="
+            flex:1;
+            padding:12px;
+            border:1px solid #e2e8f0;
+            border-radius:12px;
+          "
+        >
+
+        <button
+          id="askDocumentBtn"
+          class="btn primary"
+        >
+          Ask
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="footer">
+
+  <div class="footer-brand">
+    <div class="footer-title">
+      Document Knowledge Base
+    </div>
+    <div>
+      © 2026 Capgemini. All rights reserved.
+    </div>
+  </div>
+
+  <div>
+    <div class="footer-team-title">
+      Development Team
+    </div>
+    <div class="team-member">
+      Pranav Kumar
+    </div>
+    <div class="team-member">
+      Mohammad Shuja Rizvi
+    </div>
+  </div>
+
+</footer>
+
+<script>
+
+function formatAnalysis(text) {
+  return String(text || '')
+    .replace(
+      /^### (.*)$/gm,
+      '<div style="font-size:15px;font-weight:700;color:#0f172a;margin-top:16px;margin-bottom:6px">$1</div>'
+    )
+    .replace(
+      /\n/g,
+      '<br>'
+    );
+}
+
+async function loadDocumentStatus() {
+  try {
+    const response = await fetch('/api/document/status');
+
+    const data = await response.json();
+
+    const statusElement =
+      document.getElementById('documentStatus');
+
+    if (!data.loaded) {
+      statusElement.textContent =
+        'No document loaded.';
+      return;
+    }
+
+    statusElement.innerHTML = `
+      <strong>Document Loaded</strong><br>
+      File: ${data.fileName}<br>
+      Chunks: ${data.totalChunks}<br>
+      Characters: ${data.totalCharacters}
+    `;
+  } catch (err) {
+    document.getElementById('documentStatus')
+      .textContent =
+      'Unable to load document status.';
+  }
+}
+
+loadDocumentStatus();
+
+document
+  .getElementById('askDocumentBtn')
+  .addEventListener(
+    'click',
+    async () => {
+      const input =
+        document.getElementById(
+          'documentQuestion'
+        );
+
+      const question =
+        input.value.trim();
+
+      if (!question) {
+        return;
+      }
+
+      const messages =
+        document.getElementById(
+          'chatMessages'
+        );
+
+      messages.innerHTML += `
+        <div style="
+          padding:10px;
+          margin-bottom:10px;
+          background:#eef2ff;
+          border-radius:10px;
+        ">
+          <strong>You:</strong><br>
+          ${question}
+        </div>
+      `;
+
+      try {
+        const response =
+          await fetch(
+            '/api/document/chat',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type':
+                  'application/json'
+              },
+              body: JSON.stringify({
+                question
+              })
+            }
+          );
+
+        const data =
+          await response.json();
+
+        const sourceHtml =
+          (data.sources || [])
+            .map(
+              source => `
+                <div style="
+                  margin-top:6px;
+                  padding:8px;
+                  background:#f8fafc;
+                  border:1px solid #e2e8f0;
+                  border-radius:8px;
+                  font-size:12px;
+                ">
+                  <strong>Source ${source.chunkId}:</strong><br>
+                  ${source.preview}
+                </div>
+              `
+            )
+            .join('');
+
+        messages.innerHTML += `
+          <div style="
+            padding:10px;
+            margin-bottom:10px;
+            background:white;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+          ">
+            <strong>Assistant:</strong><br>
+            ${data.answer}
+            ${sourceHtml}
+          </div>
+        `;
+
+        messages.scrollTop =
+          messages.scrollHeight;
+
+        input.value = '';
+      } catch (err) {
+        messages.innerHTML += `
+          <div style="
+            padding:10px;
+            margin-bottom:10px;
+            background:#fef2f2;
+            color:#991b1b;
+            border-radius:10px;
+          ">
+            ${err.message}
+          </div>
+        `;
+      }
+    }
+  );
+
+document
+  .getElementById('coverageAnalysisBtn')
+  .addEventListener(
+    'click',
+    async () => {
+      try {
+        const response =
+          await fetch(
+            '/api/document/coverage-analysis',
+            {
+              method: 'POST'
+            }
+          );
+
+        const data =
+          await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error ||
+            'Analysis failed'
+          );
+        }
+
+        const messages =
+          document.getElementById(
+            'chatMessages'
+          );
+
+        messages.innerHTML += `
+          <div style="
+            padding:16px;
+            margin-bottom:12px;
+            background:#f8fafc;
+            border:1px solid #e2e8f0;
+            border-radius:12px;
+          ">
+            <strong>Coverage Analysis</strong><br><br>
+            ${formatAnalysis(data.analysis)}
+          </div>
+        `;
+
+        messages.scrollTop =
+          messages.scrollHeight;
+      } catch (err) {
+        alert(
+          err.message ||
+          'Coverage analysis failed.'
+        );
+      }
+    }
+  );
+
+document
+  .getElementById('resetDocumentBtn')
+  .addEventListener(
+    'click',
+    async () => {
+      const confirmed =
+        confirm(
+          'Start a new document context?'
+        );
+
+      if (!confirmed) {
+        return;
+      }
+
+      try {
+        const response =
+          await fetch(
+            '/api/document/reset',
+            {
+              method: 'POST'
+            }
+          );
+
+        const result =
+          await response.json();
+
+        if (!result.success) {
+          throw new Error(
+            'Reset failed'
+          );
+        }
+
+        document.getElementById(
+          'chatMessages'
+        ).innerHTML =
+          '<div style="color:#64748b">Ask questions about the uploaded document.</div>';
+
+        document.getElementById(
+          'documentFile'
+        ).value = '';
+
+        document.getElementById(
+          'documentQuestion'
+        ).value = '';
+
+        await loadDocumentStatus();
+      } catch (err) {
+        alert(
+          err.message ||
+          'Failed to reset context.'
+        );
+      }
+    }
+  );
+
+document
+  .getElementById('documentQuestion')
+  .addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document
+          .getElementById(
+            'askDocumentBtn'
+          )
+          .click();
+      }
+    }
+  );
+
+document
+  .getElementById('uploadDocumentBtn')
+  .addEventListener(
+    'click',
+    async () => {
+      const fileInput =
+        document.getElementById(
+          'documentFile'
+        );
+
+      const file =
+        fileInput.files[0];
+
+      if (!file) {
+        alert(
+          'Please select a document.'
+        );
+        return;
+      }
+
+      try {
+        const arrayBuffer =
+          await file.arrayBuffer();
+
+        const bytes =
+          new Uint8Array(
+            arrayBuffer
+          );
+
+        let binary = '';
+
+        for (
+          let i = 0;
+          i < bytes.length;
+          i++
+        ) {
+          binary +=
+            String.fromCharCode(
+              bytes[i]
+            );
+        }
+
+        const base64 =
+          btoa(binary);
+
+        const response =
+          await fetch(
+            '/api/document/upload',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type':
+                  'application/json'
+              },
+              body: JSON.stringify({
+                fileName: file.name,
+                content: base64
+              })
+            }
+          );
+
+        const result =
+          await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error ||
+            'Upload failed'
+          );
+        }
+
+        await loadDocumentStatus();
+
+        alert(
+          'Document uploaded successfully.'
+        );
+      } catch (err) {
+        alert(
+          err.message ||
+          'Upload failed.'
+        );
+      }
+    }
+  );
+
+</script>
+
+</body>
+</html>

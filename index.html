@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application Knowledge Hub POC - Jira</title>
+<style>
+:root{
+  --slate50:#f8fafc;
+  --slate100:#f1f5f9;
+  --slate200:#e2e8f0;
+  --slate300:#cbd5e1;
+  --slate400:#94a3b8;
+  --slate500:#64748b;
+  --slate600:#475569;
+  --slate700:#334155;
+  --slate800:#1e293b;
+  --slate900:#0f172a;
+  --indigo:#4f46e5;
+  --indigoDark:#4338ca;
+  --emerald:#059669;
+  --amber:#d97706;
+  --rose:#e11d48;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--slate50);color:var(--slate900)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none !important}
+.topbar{height:68px;position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(255,255,255,.95);border-bottom:1px solid var(--slate200);backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;font-size:18px;font-weight:700}
+.brand h1{font-size:18px;margin:0}
+.brand p{font-size:12px;color:var(--slate500);margin:2px 0 0}
+.tag{font-size:11px;padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:700}
+.profile{display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:999px;display:grid;place-items:center;background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;font-size:13px;font-weight:700}
+.profile-name{font-size:13px;font-weight:700;color:var(--slate900)}
+.profile-role{font-size:11px;color:var(--slate500)}
+.layout{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 68px)}
+.sidebar{background:#fff;border-right:1px solid var(--slate200);padding:20px 16px;display:flex;flex-direction:column;gap:14px}
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate400)}
+.selector{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;border:1px solid var(--slate200);background:var(--slate50);font-weight:600;color:var(--slate800)}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:none;background:transparent;color:var(--slate600);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.nav button:hover{background:var(--slate100);color:var(--slate900)}
+.nav button.active{background:#eef2ff;color:var(--indigo)}
+.ai-card{padding:14px;border-radius:16px;background:linear-gradient(135deg,#eef2ff,#ecfeff);border:1px solid #c7d2fe}
+.ai-card p{font-size:12px;color:var(--slate600);margin:6px 0 0;line-height:1.45}
+.readiness{padding:14px;border-radius:16px;background:var(--slate50);border:1px solid var(--slate200);margin-top:auto}
+.readiness-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
+.bar{height:8px;border-radius:999px;background:var(--slate200);overflow:hidden}
+.bar i{display:block;width:88%;height:100%;background:linear-gradient(90deg,#4f46e5,#059669)}
+.readiness p{margin:8px 0 0;color:var(--slate500)}
+main{padding:24px 28px;max-width:1440px;width:100%;margin:0 auto}
+.card{background:#fff;border:1px solid var(--slate200);border-radius:20px;padding:18px;margin-bottom:18px}
+.connect-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.conn-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--slate100);font-size:12px;font-weight:600;color:var(--slate700)}
+.dot{width:8px;height:8px;border-radius:999px;background:var(--rose)}
+.dot.ok{background:var(--emerald)}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.config-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:14px;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;font-weight:700;color:var(--slate500);letter-spacing:.04em}
+.field input,.field select{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--slate200);background:#fff;color:var(--slate900);font-size:13px}
+.security-note{margin-top:12px;font-size:11px;color:var(--slate500)}
+.context-box .context-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.context-output{padding:12px 14px;border-radius:12px;background:var(--slate50);border:1px solid var(--slate200);font-size:13px;color:var(--slate700);white-space:pre-line;line-height:1.5}
+.context-output.success{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.context-output.error{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.crumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--slate500);margin-bottom:4px}
+.hero h2{margin:0;font-size:26px}
+.hero p{margin:4px 0 0;font-size:13px;color:var(--slate500)}
+.muted{color:var(--slate500);font-size:12px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.control{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--slate200);background:#fff;color:var(--slate900);font-size:13px}
+.btn{height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--slate200);background:#fff;color:var(--slate800);font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:var(--slate50)}
+.btn.primary{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.btn.primary:hover{background:var(--indigoDark)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.metric{margin-bottom:0}
+.metric-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--slate500);margin-bottom:8px}
+.metric b{font-size:24px;display:block;color:var(--slate900)}
+.metric small{font-size:12px;color:var(--slate500)}
+.workspace{display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}
+.chat-card{display:flex;flex-direction:column;min-height:560px;padding:0;overflow:hidden}
+.chat-head{padding:16px 18px;border-bottom:1px solid var(--slate200);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chat-head h3{margin:0;font-size:15px}
+.chat-head p{margin:2px 0 0;font-size:12px;color:var(--slate500)}
+.status{font-size:12px;font-weight:600;color:var(--emerald);background:#ecfdf5;padding:4px 10px;border-radius:999px}
+.messages{flex:1;padding:18px;overflow-y:auto;max-height:460px;display:flex;flex-direction:column;gap:12px;background:var(--slate50)}
+.message-row{display:flex}
+.message-row.user{justify-content:flex-end}
+.message-row.assistant{justify-content:flex-start}
+.message{max-width:85%;padding:12px 14px;border-radius:16px;font-size:13px;line-height:1.55;background:#fff;border:1px solid var(--slate200);color:var(--slate800)}
+.message-row.user .message{background:var(--indigo);border-color:var(--indigo);color:#fff;border-bottom-right-radius:4px}
+.message-row.assistant .message{border-bottom-left-radius:4px}
+.chat-foot{padding:14px 18px;border-top:1px solid var(--slate200);background:#fff}
+.starters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.starter{padding:6px 10px;border-radius:999px;border:1px solid var(--slate200);background:var(--slate50);font-size:12px;color:var(--slate700)}
+.starter:hover{background:#eef2ff;border-color:#c7d2fe;color:var(--indigo)}
+.composer{display:flex;gap:10px;align-items:flex-end}
+.composer textarea{flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--slate200);resize:none;font-size:13px}
+.disclaimer{margin:8px 0 0;font-size:11px;color:var(--slate400)}
+.right-col{display:flex;flex-direction:column;gap:0}
+.side-card h3{margin:0 0 8px;font-size:14px}
+.summary{font-size:12px;line-height:1.55;color:var(--slate600);margin:0 0 12px}
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kv{padding:10px;border-radius:12px;background:var(--slate50);border:1px solid var(--slate200)}
+.kv span{display:block;font-size:11px;color:var(--slate500)}
+.kv b{font-size:13px;color:var(--slate900)}
+.quick-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quick-links button{padding:8px 10px;border-radius:10px;border:1px solid var(--slate200);background:var(--slate50);font-size:12px;font-weight:600;color:var(--slate700);text-align:left}
+.search{width:100%;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--slate200);font-size:12px;margin-bottom:8px}
+.source-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.source-item{display:flex;gap:10px;padding:10px;border-radius:12px;background:var(--slate50);border:1px solid var(--slate200);align-items:flex-start}
+.source-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0}
+.source-icon.conf{background:#dbeafe;color:#1d4ed8}
+.source-icon.jira{background:#e0e7ff;color:#4338ca}
+.source-title{font-size:12px;font-weight:600;color:var(--slate800);line-height:1.35}
+.source-meta{font-size:11px;color:var(--slate500);margin-top:2px}
+.healthy{padding:14px;border-radius:16px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:12px;color:#065f46}
+.healthy b{display:block;margin-bottom:4px}
+.healthy p{margin:0;line-height:1.45}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--slate300);border-top-color:var(--indigo);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1100px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .workspace{grid-template-columns:1fr}
+  .metrics,.grid-4,.config-row{grid-template-columns:1fr 1fr}
+}
+
+.ai-section-title{
+  font-weight:700;
+  font-size:14px;
+  color:#0f172a;
+  margin-top:14px;
+  margin-bottom:6px;
+}
+
+.ai-bullet{
+  margin-left:14px;
+  margin-bottom:4px;
+  line-height:1.5;
+}
+
+.footer{
+  margin-top:28px;
+  padding:16px 28px;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  background:#ffffff;
+  border-top:1px solid #e2e8f0;
+  color:#64748b;
+  font-size:12px;
+}
+
+.footer-brand{
+  display:flex;
+  flex-direction:column;
+}
+
+.footer-title{
+  font-weight:700;
+  color:#0f172a;
+  margin-bottom:4px;
+}
+
+.footer-copy{
+  color:#64748b;
+}
+
+.footer-team{
+  text-align:left;
+  min-width:180px;
+}
+
+.footer-team-title{
+  font-weight:700;
+  color:#0f172a;
+  margin-bottom:6px;
+}
+
+.team-member{
+  margin-top:4px;
+  color:#475569;
+}
+
+.team-member:last-child{
+  color:#475569;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">✦</div>
+    <div>
+      <h1>Application Knowledge Hub</h1>
+      <p>AI-assisted project onboarding</p>
+    </div>
+    <span class="tag">POC</span>
+  </div>
+  <div class="profile">
+    <div class="avatar" id="userAvatar">U</div>
+    <div id="userProfileArea" style="display:none">
+      <div class="profile-name" id="userProfileName"></div>
+      <div class="profile-role" id="userProfileRole">Connected via Jira</div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="section-label">Domain</div>
+    <button class="selector" id="domainSelector">
+      <div>
+        <div id="domainText">Payments</div>
+      </div>
+      <span>▾</span>
+    </button>
+    <div id="domainMenu" class="card hidden" style="padding:8px;margin-top:8px;margin-bottom:12px"></div>
+
+    <div class="nav">
+      <button class="active">✦ Knowledge Assistant</button>
+      <button id="documentHubBtn">
+        <!-- Open Document Knowledge Base --> 📄 Document Processing
+      </button>
+      <button id="bitbucketHubBtn">
+        <!-- Open Bitbucket Knowledge Base --> 📦 Bitbucket Knowledge Base
+      </button>
+      <button>Application Overview</button>
+      <button>Architecture &amp; Design</button>
+      <button>Onboarding Guide</button>
+      <button>Knowledge Sources</button>
+      <button>Recent Changes</button>
+    </div>
+
+    <div class="ai-card">
+      <div style="display:flex;justify-content:space-between;font-size:12px"><b>AI Mode</b><span>Jira</span></div>
+      <p>Deterministic extraction for POC. Pluggable enterprise LLM planned.</p>
+    </div>
+
+    <div class="readiness">
+      <div class="readiness-head">
+        <span>Knowledge readiness</span>
+        <b>88%</b>
+      </div>
+      <div class="bar"><i></i></div>
+      <p style="font-size:12px;line-height:1.5">Based on source freshness, ownership and topic coverage.</p>
+    </div>
+  </aside>
+
+  <main>
+    <section class="card connect-card">
+      <div class="connect-head">
+        <div>
+          <h3 style="margin:0;font-size:15px">Jira Connection</h3>
+          <div class="muted">Configure Jira connection and application context</div>
+        </div>
+        <div class="actions">
+          <div class="conn-pill"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></div>
+          <button id="toggleConfig" class="btn">Configure Jira</button>
+        </div>
+      </div>
+
+      <div id="jiraConfig" class="hidden">
+        <div class="grid-4">
+          <div class="field">
+            <label>JIRA BASE URL</label>
+            <input id="jiraUrl" placeholder="https://jira.your-company.com">
+          </div>
+          <div class="field">
+            <label>LOGIN / EMAIL</label>
+            <input id="jiraUser" placeholder="Jira login ID or Cloud email">
+          </div>
+          <div class="field">
+            <label>PASSWORD / API TOKEN</label>
+            <input id="jiraSecret" type="password" autocomplete="current-password" placeholder="Password or API token">
+          </div>
+          <div class="field">
+            <label>AUTH MODE</label>
+            <select id="authType">
+              <option value="basic">Basic (Data Center)</option>
+              <option value="bearer">PAT / Bearer (Data Center)</option>
+              <option value="cloud">Jira Cloud (email + API token)</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:12px">
+          <button id="connectBtn" class="btn primary" style="align-self:end">Connect</button>
+        </div>
+      </div>
+
+      <div class="config-row">
+        <div class="field">
+          <label>DOMAIN</label>
+          <select id="contextDomain"></select>
+        </div>
+        <div class="field">
+          <label>APPLICATION</label>
+          <select id="contextApp"></select>
+        </div>
+        <div class="field">
+          <label>PROGRAM / PROJECT</label>
+          <select id="contextProgramProject" disabled>
+            <option value="">Select Program / Project</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>TEST CASE JQL</label>
+          <input id="jqlInput" value='issuetype = "Test Cases"'>
+        </div>
+        <div class="field">
+          <label>MAX TEST CASES</label>
+          <select id="maxIssues">
+            <option value="20">20</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top:12px">
+        <button id="loadContext" class="btn primary" style="align-self:end">Get Context</button>
+        <button id="loadProgramKnowledge" class="btn" style="align-self:end">Load Program Knowledge</button>
+      </div>
+
+      <div class="security-note">Credentials remain in server memory only for the current local session. They are not written to this HTML file or configuration files.</div>
+    </section>
+
+    <section id="contextCard" class="card context-box hidden">
+      <div class="context-head">
+        <div>
+          <b>Session-derived context</b>
+          <div class="muted" style="margin-top:3px" id="contextSubtitle"></div>
+        </div>
+        <span class="tag" id="issueCount">0 test cases</span>
+      </div>
+      <div id="contextOutput" class="context-output">Select a domain and application, then click Get Context.</div>
+    </section>
+
+    <section class="hero">
+      <div>
+        <div class="crumb"><span id="domainCrumb">Payments</span><span>›</span><span>Application</span></div>
+        <h2 id="appTitle">Payment Orchestration Engine</h2>
+        <p>One trusted view of architecture, delivery history, operations, ownership and application knowledge.</p>
+      </div>
+      <div class="actions">
+        <select id="appSelect" class="control"></select>
+        <button id="syncBtn" class="btn">↻ Sync sources</button>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <div class="card metric">
+        <div class="metric-head"><span>Confluence pages</span></div>
+        <b>42</b>
+        <small>3 updated this week</small>
+      </div>
+      <div class="card metric">
+        <div class="metric-head"><span>Jira work items</span></div>
+        <b>187</b>
+        <small>14 currently active</small>
+      </div>
+      <div class="card metric">
+        <div class="metric-head"><span>Known dependencies</span></div>
+        <b>8</b>
+        <small>3 business critical</small>
+      </div>
+      <div class="card metric">
+        <div class="metric-head"><span>Open risks</span></div>
+        <b>5</b>
+        <small>2 require attention</small>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="card chat-card">
+        <div class="chat-head">
+          <div>
+            <h3>Knowledge Assistant</h3>
+            <p>Answers grounded in approved sources</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button
+              class="btn"
+              style="height:34px;font-size:12px"
+              title="Open Document Knowledge Base"
+              onclick="window.location.href='/document-hub.html'"
+            >
+              📄 Document Processing
+            </button>
+            <button
+              class="btn"
+              style="height:34px;font-size:12px"
+              title="Open Bitbucket Knowledge Base"
+              onclick="window.location.href='/bitbucket-hub.html'"
+            >
+              📦 Bitbucket Hub
+            </button>
+            <button
+              id="clearChatBtn"
+              class="btn"
+              style="height:34px;font-size:12px"
+              title="Start a fresh conversation while keeping the currently loaded Jira context."
+            >
+              🧹 Clear Chat
+            </button>
+            <button
+              id="newContextBtn"
+              class="btn"
+              style="height:34px;font-size:12px"
+              title="Clear loaded Jira context and chat history. Load a new context before asking questions."
+            >
+              🔄 Reset the Context
+            </button>
+            <select
+              id="knowledgeSource"
+              class="control"
+              style="height:34px;font-size:12px"
+            >
+              <option value="jira">Jira Context</option>
+              <option value="program">Program Knowledge</option>
+            </select>
+            <span class="status">● Online</span>
+          </div>
+        </div>
+
+        <div class="messages" id="messages">
+          <div class="message-row assistant">
+            <div class="message" id="welcome">Hello. I can help you understand this application using approved Jira knowledge. Ask about architecture, flows, dependencies, incidents, releases, ownership, onboarding, test coverage, or scenarios.</div>
+          </div>
+        </div>
+
+        <div class="chat-foot">
+          <div class="starters" id="starters"></div>
+          <div class="composer">
+            <textarea id="question" rows="2" placeholder="Ask anything about this application..."></textarea>
+            <button id="sendBtn" class="btn primary">Send</button>
+          </div>
+          <p class="disclaimer">AI responses may require validation. Every factual answer should include source citations.</p>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="card side-card">
+          <h3>Application snapshot</h3>
+          <p class="summary">Orchestrates domestic and cross-border payment requests across digital channels, applying validation, routing, retry and status-management rules.</p>
+          <div class="kv-grid">
+            <div class="kv">
+              <span>Business Criticality</span>
+              <b>Tier 1</b>
+            </div>
+            <div class="kv">
+              <span>Lifecycle</span>
+              <b>Strategic</b>
+            </div>
+            <div class="kv">
+              <span>Primary Region</span>
+              <b>EMEA</b>
+            </div>
+            <div class="kv">
+              <span>Owner</span>
+              <b>Payments Core</b>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px">Quick links</div>
+          <div class="quick-links">
+            <button>Architecture</button>
+            <button>Runbook</button>
+            <button>Release Notes</button>
+            <button>Incidents</button>
+          </div>
+        </div>
+
+        <div class="card side-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 style="margin:0">Connected sources</h3>
+            <select id="sourceFilter" style="border:1px solid var(--slate200);border-radius:8px;padding:4px 8px;font-size:12px">
+              <option>All</option>
+              <option>Confluence</option>
+              <option>Jira</option>
+            </select>
+          </div>
+          <input id="sourceSearch" class="search" placeholder="Search connected sources">
+          <div id="sourceList" class="source-list"></div>
+          <button class="btn" style="width:100%;margin-top:10px;font-size:12px">View all knowledge sources</button>
+        </div>
+
+        <div class="healthy">
+          <b>Sources are connected</b>
+          <p>Jira and Confluence ingestion is healthy. Last synchronized <span id="lastSync">Today, 10:42 AM</span>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-brand">
+    <div class="footer-title">Application Knowledge Hub</div>
+    <div class="footer-copy">© 2026 Capgemini. All rights reserved.</div>
+  </div>
+  <div class="footer-team">
+    <div class="footer-team-title">Development Team</div>
+    <div class="team-member">Pranav Kumar</div>
+    <div class="team-member">Mohammad Shuja Rizvi</div>
+  </div>
+</footer>
+
+<script>
+const domains = {
+  "CCO": ["Customer Contact Orchestrator", "Case Management Hub"],
+  "Data": ["Enterprise Data Lake", "Customer 360"],
+  "Finance": ["General Ledger Integration", "Finance Reconciliation Hub"],
+  "Compliance": ["Transaction Monitoring", "Regulatory Reporting"],
+  "Digital": ["Digital Onboarding", "Mobile Experience Platform"],
+  "Cards": ["Card Issuing Platform", "Dispute Management"],
+  "Shared Platform": ["Identity and Access Gateway", "Notification Service"],
+  "Payments": ["Payment Orchestration Engine", "Real-Time Payments Gateway"]
+};
+
+const sources = [
+  {
+    type: "Confluence",
+    title: "Payment Orchestration Engine - Solution Overview",
+    space: "PAYDOC",
+    updated: "2 hours ago"
+  },
+  {
+    type: "Jira",
+    title: "PAY-1842 - Add retry handling for timeout responses",
+    space: "PAY",
+    updated: "Yesterday"
+  },
+  {
+    type: "Confluence",
+    title: "Production Support Runbook",
+    space: "PAYOPS",
+    updated: "3 days ago"
+  },
+  {
+    type: "Jira",
+    title: "PAY-1765 - Duplicate transaction investigation",
+    space: "PAY",
+    updated: "5 days ago"
+  }
+];
+
+let jiraMetadata = {
+  domains: [],
+  applications: [],
+  programProjects: []
+};
+
+const prompts = [
+  "Summarize the loaded Jira test cases for this application",
+  "Group the loaded Jira test cases by scenario and test phase",
+  "Identify similar or potentially duplicate Jira test cases",
+  "List the main validations and negative scenarios covered"
+];
+
+let domain = "Payments", application = domains[domain][0];
+const $ = id => document.getElementById(id);
+
+function fillApps() {
+  const s = $("appSelect");
+  s.innerHTML = domains[domain].map(a => `<option>${a}</option>`).join("");
+  s.value = application;
+  $("appTitle").textContent = application;
+  $("question").placeholder = `Ask anything about ${application}...`;
+}
+
+function fillDomains() {
+  $("domainMenu").innerHTML = Object.keys(domains)
+    .map(d => `<button class="btn" style="width:100%;margin:2px;font-size:12px" data-domain="${d}">${d}</button>`)
+    .join("");
+}
+
+function renderSources() {
+  const q = $("sourceSearch").value.toLowerCase();
+  const f = $("sourceFilter").value;
+  const list = sources.filter(s => (f === "All" || s.type === f) && s.title.toLowerCase().includes(q));
+  $("sourceList").innerHTML = list.length
+    ? list.map(s => `<div class="source-item"><div class="source-icon ${s.type === "Jira" ? "jira" : "conf"}">${s.type === "Jira" ? "J" : "C"}</div><div><div class="source-title">${s.title}</div><div class="source-meta">${s.type} • ${s.space} • ${s.updated}</div></div></div>`).join("")
+    : `<div class="muted" style="text-align:center;padding:20px">No matching sources</div>`;
+}
+
+function formatMessage(text) {
+  if (!text) {
+    return "";
+  }
+
+  let html = String(text);
+  // Remove excessive blank lines first
+  html = html.replace(/\n{3,}/g, "\n\n");
+
+  // Section headers
+  html = html.replace(
+    /^### (.*)$/gm,
+    '<div class="ai-section-title">$1</div>'
+  );
+
+  // Bold markdown
+  html = html.replace(
+    /\*\*(.*?)\*\*/g,
+    '<strong>$1</strong>'
+  );
+
+  // Bullet lists
+  html = html.replace(
+    /^- (.*)$/gm,
+    '<div class="ai-bullet">• $1</div>'
+  );
+
+  // Only convert remaining line breaks
+  html = html.replace(
+    /\n/g,
+    '<br>'
+  );
+
+  return html;
+}
+
+function addMessage(role, text, citations = false) {
+  const row = document.createElement("div");
+  row.className = `message-row ${role}`;
+  row.innerHTML = `
+    <div class="message">
+      ${formatMessage(text)}
+    </div>
+  `;
+
+  $("messages").appendChild(row);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+async function ask(text) {
+  const q = (text || $("question").value).trim();
+
+  if (!q) {
+    return;
+  }
+
+  addMessage(
+    "user",
+    q
+  );
+
+  $("question").value = "";
+
+  const loading = document.createElement("div");
+  loading.className = "message-row assistant";
+  loading.innerHTML = `<div class="message"><span class="spin"></span> Thinking...</div>`;
+
+  $("messages").appendChild(loading);
+
+  try {
+    const selectedSource = $("knowledgeSource").value;
+
+    let result;
+
+    if (selectedSource === "program") {
+      const programStatus =
+        await api(
+          "/api/program-project/status"
+        );
+
+      if (!programStatus.loaded) {
+        addMessage(
+          "assistant",
+          "Please load Program Knowledge first by selecting a Program/Project and clicking 'Load Program Knowledge'."
+        );
+
+        loading.remove();
+        return;
+      }
+
+      result =
+        await api(
+          "/api/program-project/chat",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              question: q
+            })
+          }
+        );
+    } else {
+      result =
+        await api(
+          "/api/ai/chat",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              prompt: q,
+              jiraContext: window.JiraContext?.context || ""
+            })
+          }
+        );
+    }
+
+    loading.remove();
+    addMessage(
+      "assistant",
+      result.content || result.answer
+    );
+  } catch (err) {
+    loading.remove();
+    addMessage(
+      "assistant",
+      "Unable to contact AI service: " + err.message
+    );
+  }
+}
+
+fillDomains();
+fillApps();
+renderSources();
+
+$("starters").innerHTML = prompts.map(p => `<button class="starter">${p}</button>`).join("");
+
+$("domainSelector").onclick = () => $("domainMenu").classList.toggle("hidden");
+$("domainMenu").onclick = e => {
+  const d = e.target.dataset.domain;
+  if (!d) return;
+  domain = d;
+  application = domains[d][0];
+  $("domainText").textContent = d;
+  $("domainCrumb").textContent = d;
+  fillApps();
+  $("domainMenu").classList.add("hidden");
+  $("messages").innerHTML = "";
+  addMessage(
+    "assistant",
+    `You are now exploring ${application} in the ${domain} domain. I will restrict answers to the selected application context and cite available sources.`
+  );
+};
+
+$("appSelect").onchange = e => {
+  application = e.target.value;
+  $("appTitle").textContent = application;
+  $("question").placeholder = `Ask anything about ${application}...`;
+};
+
+$("syncBtn").onclick = () => {
+  const b = $("syncBtn");
+  b.innerHTML = `<span class="spin"></span> Syncing`;
+  b.disabled = true;
+  setTimeout(() => {
+    b.innerHTML = `↻ Sync sources`;
+    b.disabled = false;
+    $("lastSync").textContent = "Just now";
+  }, 1200);
+};
+
+$("sendBtn").onclick = () => ask();
+$("question").onkeydown = e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    ask();
+  }
+};
+$("starters").onclick = e => {
+  if (e.target.classList.contains("starter")) ask(e.target.textContent);
+};
+$("sourceSearch").oninput = renderSources;
+$("sourceFilter").onchange = renderSources;
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".nav button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+});
+
+function setConnection(ok, text) {
+  $("connDot").classList.toggle("ok", ok);
+  $("connText").textContent = text;
+}
+
+async function api(path, options = {}) {
+  const r = await fetch(path, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+    ...options
+  });
+
+  const body = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+  if (!r.ok) throw new Error(body.error || body.message || `HTTP ${r.status}`);
+  return body;
+}
+
+async function loadMetadata() {
+  const data =
+    await api(
+      '/api/metadata'
+    );
+
+  jiraMetadata = data;
+  const domainSelect = $("contextDomain");
+  const applicationSelect = $("contextApp");
+  const programProjectSelect = $("contextProgramProject");
+
+  domainSelect.innerHTML =
+    data.domains
+      .map(
+        d =>
+          `<option>${d}</option>`
+      )
+      .join("");
+
+  applicationSelect.innerHTML =
+    data.applications
+      .map(
+        a =>
+          `<option>${a}</option>`
+      )
+      .join("");
+
+  programProjectSelect.innerHTML =
+    (data.programProjects || [])
+      .map(
+        p =>
+          `<option>${p}</option>`
+      )
+      .join("");
+
+  programProjectSelect.disabled = false;
+  applicationSelect.disabled = false;
+  if (data.domains.length > 0) {
+    domain = data.domains[0];
+  }
+  if (data.applications.length > 0) {
+    application = data.applications[0];
+  }
+}
+
+function updateApplicationDropdown() {
+  const applicationSelect = $("contextApp");
+  const applications = jiraMetadata.applications || [];
+  if (applications.length === 0) {
+    applicationSelect.innerHTML = `<option>No applications found</option>`;
+    applicationSelect.disabled = true;
+    return;
+  }
+  applicationSelect.disabled = false;
+  applicationSelect.innerHTML =
+    applications
+      .map(
+        app =>
+          `<option>${app}</option>`
+      )
+      .join("");
+
+  application = applications[0];
+}
+
+$("toggleConfig").onclick = () => $("jiraConfig").classList.toggle("hidden");
+$("contextDomain").onchange = () => {
+  updateApplicationDropdown();
+  domain = $("contextDomain").value;
+  $("domainText").textContent = domain;
+  $("domainCrumb").textContent = domain;
+};
+
+$("connectBtn").onclick = async () => {
+  const b = $("connectBtn");
+  b.disabled = true;
+  b.innerHTML = `<span class="spin"></span> Connecting`;
+  try {
+    const result = await api("/api/connect", {
+      method: "POST",
+      body: JSON.stringify({
+        baseUrl: $("jiraUrl").value.trim(),
+        username: $("jiraUser").value.trim(),
+        secret: $("jiraSecret").value,
+        authType: $("authType").value
+      })
+    });
+    setConnection(true, `Connected as ${result.displayName || result.username || "Jira user"}`);
+
+    // Auto-populate JQL with connected Jira user
+    $("jqlInput").value = `issuetype = "Test Cases" AND assignee = "${result.username}"`;
+
+    // Update top-right profile using Jira user details
+    document.getElementById("userProfileArea").style.display = "block";
+
+    document.getElementById("userProfileName").textContent = result.displayName || result.username;
+    document.getElementById("welcome").textContent = `Hello ${result.displayName || result.username}. I can help you understand this application using approved Jira knowledge. Ask about architecture, flows, dependencies, incidents, releases, ownership, onboarding, test coverage, or scenarios.`;
+
+    const initials = (result.displayName || result.username)
+      .split(" ")
+      .map(x => x[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
+
+    document.getElementById("userAvatar").textContent = initials;
+
+    await loadMetadata();
+
+    $("jiraSecret").value = "";
+  } catch (e) {
+    setConnection(false, e.message);
+    alert("Jira connection failed: " + e.message);
+  } finally {
+    b.disabled = false;
+    b.textContent = "Connect";
+  }
+};
+
+$("loadContext").onclick = async () => {
+  const b = $("loadContext");
+  const box = $("contextOutput");
+  $("contextCard").classList.remove("hidden");
+  box.className = "context-output";
+  box.textContent = "Loading Jira test cases and building AI knowledge context...";
+  b.disabled = true;
+  try {
+    const data = await api("/api/context", {
+      method: "POST",
+      body: JSON.stringify({
+        domain: $("contextDomain").value,
+        application: $("contextApp").value,
+        programProject: $("contextProgramProject").value,
+        jql: $("jqlInput").value.trim(),
+        maxResults: Number($("maxIssues").value)
+      })
+    });
+    $("issueCount").textContent = `${data.count} test cases`;
+    $("contextSubtitle").textContent = `${data.domain} / ${data.application} • ${data.jql}`;
+
+    box.classList.add("success");
+    window.JiraContext = data;
+    box.textContent =
+      `Context loaded successfully.\n` +
+      `Domain: ${data.domain}\n` +
+      `Application: ${data.application}\n` +
+      `Test Cases Loaded: ${data.count}\n` +
+      `Total Matching Test Cases: ${data.total}\n` +
+      `Knowledge Assistant is ready.`;
+
+    addMessage(
+      "assistant",
+      `I have loaded ${data.count} Jira test cases for ${data.application}. You can now ask questions about covered business flows, validations, negative scenarios, dependencies, and apparent coverage gaps.`
+    );
+  } catch (e) {
+    box.classList.add("error");
+    box.textContent = "Context loading failed.\n" + e.message;
+  } finally {
+    b.disabled = false;
+    b.textContent = "Get Context";
+  }
+};
+
+$("loadProgramKnowledge").onclick = async () => {
+  const selectedProgramProject = $("contextProgramProject").value;
+
+  if (!selectedProgramProject) {
+    alert(
+      "Please select a Program / Project."
+    );
+    return;
+  }
+
+  const output = $("contextOutput");
+
+  output.textContent = "Loading Program Knowledge...";
+  output.className = "context-output";
+
+  try {
+    const response =
+      await fetch(
+        "/api/program-project/load",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json"
+          },
+          body: JSON.stringify({
+            programProject: selectedProgramProject,
+            jql: ""
+          })
+        }
+      );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error ||
+        "Failed to load Program Knowledge."
+      );
+    }
+
+    output.innerHTML =
+      `Program Knowledge loaded successfully.<br>` +
+      `Program/Project: ${data.projectName}<br>` +
+      `Total Issues Loaded: ${data.totalIssues}<br>` +
+      `Knowledge Assistant is ready.`;
+
+    output.classList.add("success");
+  } catch (err) {
+    output.textContent = err.message || "Failed to load Program Knowledge.";
+    output.classList.add("error");
+  }
+};
+
+$("clearChatBtn").onclick = () => {
+  $("messages").innerHTML = "";
+  addMessage(
+    "assistant",
+    document.getElementById("welcome")?.textContent ||
+    "Hello. I can help you understand this application using approved Jira knowledge. Ask about architecture, flows, dependencies, incidents, releases, ownership, onboarding, test coverage, or scenarios."
+  );
+};
+
+$("newContextBtn").onclick = () => {
+  window.JiraContext = null;
+  $("messages").innerHTML = "";
+  addMessage(
+    "assistant",
+    "Context cleared. Please click Get Context to load Jira test cases again."
+  );
+};
+
+$("documentHubBtn").onclick = () => {
+  window.location.href = '/document-hub.html';
+};
+
+$("bitbucketHubBtn").onclick = () => {
+  window.location.href = '/bitbucket-hub.html';
+};
+
+$("contextOutput").textContent = "Context not loaded";
+$("issueCount").textContent = "0 test cases";
+$("contextSubtitle").textContent = "";
+</script>
+</body>
+</html>
