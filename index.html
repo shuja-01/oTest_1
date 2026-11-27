@@ -435,6 +435,123 @@ main{min-width:0;flex:1;padding:24px 28px;max-width:1520px;margin:0 auto;width:1
 .type-card-count{font-size:20px;font-weight:800;color:var(--slate900);line-height:1.2;margin-top:2px}
 .type-card-pct{font-size:10px;color:var(--slate400);font-weight:600;margin-left:4px}
 
+.analytics-filter-bar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px;
+  padding:10px 12px;
+  border-radius:12px;
+  background:linear-gradient(90deg,#f8fafc,#eef2ff);
+  border:1px solid #e0e7ff;
+}
+.analytics-filter-bar label{
+  font-size:10.5px;
+  font-weight:700;
+  color:#4338ca;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.analytics-filter-bar select{
+  height:32px;
+  padding:0 10px;
+  border-radius:9px;
+  border:1px solid #cbd5e1;
+  background:#fff;
+  font-size:12px;
+  color:#0f172a;
+  max-width:240px;
+}
+.zero-api-badge{
+  margin-left:auto;
+  font-size:10.5px;
+  font-weight:700;
+  color:#047857;
+  background:#ecfdf5;
+  border:1px solid #a7f3d0;
+  padding:4px 9px;
+  border-radius:999px;
+}
+.app-health-wrap{
+  margin-top:16px;
+  padding-top:14px;
+  border-top:1px solid var(--slate200);
+}
+.app-health-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.app-health-head h4{margin:0;font-size:13px;color:var(--slate800)}
+.app-health-search{
+  height:31px;
+  padding:0 10px;
+  border-radius:9px;
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+  font-size:12px;
+  width:220px;
+  outline:none;
+}
+.app-health-search:focus{border-color:#818cf8;background:#fff}
+.app-health-scroll{
+  max-height:290px;
+  overflow:auto;
+  border:1px solid var(--slate200);
+  border-radius:12px;
+}
+.app-health-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+.app-health-table th{
+  position:sticky;
+  top:0;
+  background:#f8fafc;
+  color:var(--slate500);
+  font-size:10.5px;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  text-align:left;
+  padding:9px 11px;
+  border-bottom:1px solid var(--slate200);
+}
+.app-health-table td{
+  padding:9px 11px;
+  border-bottom:1px solid var(--slate100);
+  color:var(--slate700);
+  vertical-align:middle;
+}
+.app-health-table tbody tr{cursor:pointer;transition:background .12s ease}
+.app-health-table tbody tr:hover{background:#f5f7ff}
+.app-health-table tbody tr.selected-row{background:#eef2ff;font-weight:600}
+.risk-pill{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:700;
+}
+.risk-pill.low{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.risk-pill.med{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+.risk-pill.high{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.row-ask-btn{
+  border:1px solid #c7d2fe;
+  background:#eef2ff;
+  color:#4338ca;
+  font-size:10.5px;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:7px;
+  white-space:nowrap;
+}
+.row-ask-btn:hover{background:#4f46e5;color:#fff;border-color:#4f46e5}
+
 .workspace{
   display:grid;
   grid-template-columns:minmax(0,1.55fr) minmax(330px,.75fr);
@@ -1004,6 +1121,14 @@ textarea{
         <h3 id="analyticsHeading" style="margin:0;font-size:15px">Live Jira Ticket Breakdown</h3>
         <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
       </div>
+      <div id="programFilterBar" class="analytics-filter-bar hidden">
+        <label for="analyticsDomainFilter">Domain:</label>
+        <select id="analyticsDomainFilter"><option value="">All Domains</option></select>
+        <label for="analyticsAppFilter">Application:</label>
+        <select id="analyticsAppFilter"><option value="">All Applications</option></select>
+        <button id="clearAnalyticsFilterBtn" class="btn hidden" type="button" style="height:30px;padding:0 10px;font-size:11px">✕ Clear Filter</button>
+        <span class="zero-api-badge" title="Filters loaded Program KB issues in memory without calling Jira">⚡ Instant 0-API Filter</span>
+      </div>
       <div id="issueTypeCardsRow" class="type-cards-row"></div>
       <div class="analytics-grid">
         <div class="analytics-panel">
@@ -1021,6 +1146,30 @@ textarea{
         <div class="analytics-panel">
           <h4>Scenarios (click to ask AI)</h4>
           <div id="scenarioChips" class="pills"></div>
+        </div>
+      </div>
+
+      <div id="appHealthSection" class="app-health-wrap hidden">
+        <div class="app-health-head">
+          <h4>📊 Application Health Comparison <span id="appHealthCount" class="muted" style="font-weight:500;font-size:11.5px"></span></h4>
+          <input id="appHealthSearch" class="app-health-search" type="text" placeholder="Filter applications..." />
+        </div>
+        <div class="app-health-scroll">
+          <table class="app-health-table">
+            <thead>
+              <tr>
+                <th>Application</th>
+                <th>Domain</th>
+                <th>Total</th>
+                <th>Test Cases</th>
+                <th>Defects (Open)</th>
+                <th>Stories / UST</th>
+                <th>Defect %</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="appHealthTableBody"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -1191,6 +1340,11 @@ let application = "";
 let showAllSources = false;
 let metadataLoaded = false;
 let activeAnalyticsSource = "jira";
+let programFilter = {
+  domain: "",
+  application: "",
+  filteredResult: null
+};
 let unifiedEnabledSources = {
   jira: true,
   program: true,
@@ -1409,8 +1563,107 @@ function formatIssueTypeSummaryLine(issueTypeDistribution) {
   return entries.map(([type, count]) => `${type}: ${count}`).join(" • ");
 }
 
+function renderApplicationHealthTable(rows, activeSource) {
+  const section = $("appHealthSection");
+  const tbody = $("appHealthTableBody");
+  const countEl = $("appHealthCount");
+  const allRows = Array.isArray(rows) ? rows : [];
+
+  if (allRows.length === 0) {
+    section.classList.add("hidden");
+    tbody.innerHTML = "";
+    return;
+  }
+
+  section.classList.remove("hidden");
+  const query = ($("appHealthSearch")?.value || "").trim().toLowerCase();
+  const visibleRows = allRows.filter(r =>
+    !query ||
+    r.application.toLowerCase().includes(query) ||
+    (r.domains || []).join(" ").toLowerCase().includes(query)
+  );
+
+  countEl.textContent = `(${visibleRows.length} of ${allRows.length} applications — click a row to filter)`;
+
+  if (visibleRows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:16px">No matching applications</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = visibleRows.map(r => {
+    const riskCls = r.defectRatio >= 25 ? "high" : r.defectRatio >= 10 ? "med" : "low";
+    const isSelected = activeSource === "program" && programFilter.application === r.application;
+    const domStr = (r.domains || []).join(", ") || "—";
+    return `
+      <tr class="${isSelected ? "selected-row" : ""}" data-health-app="${escapeHtml(r.application)}" title="${activeSource === "program" ? "Click to filter Program KB to this application (0 Jira API calls)" : "Click Ask AI to analyze this application"}">
+        <td><strong>${escapeHtml(r.application)}</strong>${isSelected ? ' <span style="color:#4f46e5;font-size:10px">● Filtered</span>' : ""}</td>
+        <td>${escapeHtml(domStr)}</td>
+        <td><strong>${r.total.toLocaleString()}</strong></td>
+        <td>${r.testCases.toLocaleString()}</td>
+        <td>${r.defects.toLocaleString()} <span style="color:${r.openDefects > 0 ? "#dc2626" : "#64748b"};font-size:11px">(${r.openDefects} open)</span></td>
+        <td>${r.stories.toLocaleString()}</td>
+        <td><span class="risk-pill ${riskCls}">${r.defectRatio}%</span></td>
+        <td><button type="button" class="row-ask-btn" data-ask-app="${escapeHtml(r.application)}">✦ Ask AI</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  tbody.querySelectorAll("tr[data-health-app]").forEach(tr => {
+    tr.onclick = e => {
+      if (e.target.closest("[data-ask-app]")) return;
+      const appName = tr.dataset.healthApp;
+      if (activeSource === "program") {
+        const nextApp = programFilter.application === appName ? "" : appName;
+        applyProgramZeroApiFilter(programFilter.domain, nextApp);
+      }
+    };
+  });
+
+  tbody.querySelectorAll("[data-ask-app]").forEach(btn => {
+    btn.onclick = async e => {
+      e.stopPropagation();
+      const appName = btn.dataset.askApp;
+      if (activeSource === "program") {
+        if (programFilter.application !== appName) {
+          await applyProgramZeroApiFilter(programFilter.domain, appName);
+        }
+        $("knowledgeSource").value = "program";
+      } else {
+        $("knowledgeSource").value = "jira";
+      }
+      $("knowledgeSource").onchange();
+      ask(`Analyze application "${appName}": summarize its test case coverage, open defects, key risks, and priority focus areas.`);
+      $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  });
+}
+
+async function applyProgramZeroApiFilter(newDomain, newApp) {
+  programFilter.domain = newDomain || "";
+  programFilter.application = newApp || "";
+
+  if (!liveState.programStatus?.loaded) {
+    programFilter.filteredResult = null;
+    updateDynamicDashboard();
+    return;
+  }
+
+  try {
+    const params = new URLSearchParams();
+    if (programFilter.domain) params.set("domain", programFilter.domain);
+    if (programFilter.application) params.set("application", programFilter.application);
+    const data = await api(`/api/program-project/analytics?${params.toString()}`);
+    programFilter.filteredResult = data;
+    activeAnalyticsSource = "program";
+    updateDynamicDashboard();
+  } catch (err) {
+    console.warn("Program filter failed:", err.message);
+  }
+}
+
 function renderJiraAnalytics(jiraData, programData) {
   const strip = $("jiraAnalyticsStrip");
+  const filterBar = $("programFilterBar");
   const hasJira = Boolean(jiraData && jiraData.count > 0);
   const hasProgram = Boolean(programData && programData.loaded && programData.analytics);
 
@@ -1421,21 +1674,58 @@ function renderJiraAnalytics(jiraData, programData) {
 
   const useJira = (activeAnalyticsSource === "program" && hasProgram) ? false : hasJira;
   const activeSource = useJira ? "jira" : "program";
-  const totalCount = useJira ? jiraData.count : (programData.totalIssues || 0);
-  const totalMatching = useJira ? (jiraData.total ?? jiraData.count) : (programData.totalIssues || 0);
-  const analytics = (useJira ? jiraData.analytics : programData.analytics) || {};
+
+  let totalCount;
+  let totalMatching;
+  let analytics;
+  let healthRows = [];
+
+  if (useJira) {
+    filterBar.classList.add("hidden");
+    totalCount = jiraData.count;
+    totalMatching = jiraData.total ?? jiraData.count;
+    analytics = jiraData.analytics || {};
+    healthRows = analytics.applicationHealth || [];
+  } else {
+    filterBar.classList.remove("hidden");
+    const filt = programFilter.filteredResult;
+    const isFiltered = Boolean(filt && (programFilter.domain || programFilter.application));
+    totalCount = isFiltered ? filt.filteredIssues : (programData.totalIssues || 0);
+    totalMatching = programData.totalIssues || 0;
+    analytics = isFiltered ? (filt.analytics || {}) : (programData.analytics || {});
+    healthRows = (filt?.fullApplicationHealth?.length ? filt.fullApplicationHealth : programData.analytics?.applicationHealth) || [];
+
+    // Populate instant zero-API Domain & Application filter dropdowns
+    const availDomains = (filt?.availableDomains?.length ? filt.availableDomains : programData.availableDomains || programData.analytics?.domains) || [];
+    const availApps = (filt?.availableApplications?.length ? filt.availableApplications : programData.availableApplications || programData.analytics?.applications) || [];
+
+    const domSel = $("analyticsDomainFilter");
+    const appSel = $("analyticsAppFilter");
+    domSel.innerHTML = `<option value="">All Domains (${availDomains.length})</option>` +
+      availDomains.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+    domSel.value = programFilter.domain;
+
+    appSel.innerHTML = `<option value="">All Applications (${availApps.length})</option>` +
+      availApps.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
+    appSel.value = programFilter.application;
+
+    $("clearAnalyticsFilterBtn").classList.toggle("hidden", !isFiltered);
+  }
 
   strip.classList.remove("hidden");
+  const filterTag = (!useJira && (programFilter.domain || programFilter.application))
+    ? ` • Filtered: ${[programFilter.domain, programFilter.application].filter(Boolean).join(" / ")}`
+    : "";
   $("analyticsHeading").textContent = useJira
     ? "Live Jira Ticket Breakdown"
-    : `Live Program Knowledge Breakdown (${programData.projectName || "Program"})`;
-  $("analyticsMeta").textContent = `${totalCount} loaded${totalMatching > totalCount ? ` of ${totalMatching} matching` : ""}`;
+    : `Live Program Knowledge Breakdown (${programData.projectName || "Program"})${filterTag}`;
+  $("analyticsMeta").textContent = `${totalCount} ${useJira ? "loaded" : "shown"}${totalMatching > totalCount ? ` of ${totalMatching} total` : ""}`;
 
   // Prominent ticket-type cards row (Test Cases, Defects, Bugs, UST, Stories, etc.)
   const typeEntries = Object.entries(analytics.issueTypeDistribution || {}).sort((a, b) => b[1] - a[1]);
   const cardsRow = $("issueTypeCardsRow");
   if (typeEntries.length === 0) {
-    cardsRow.innerHTML = "";
+    cardsRow.innerHTML = `<div class="muted" style="font-size:12px">No tickets match the selected Domain/Application filter.</div>`;
   } else {
     const denom = Math.max(totalCount, 1);
     cardsRow.innerHTML = typeEntries
@@ -1459,7 +1749,10 @@ function renderJiraAnalytics(jiraData, programData) {
         const t = card.dataset.issueType;
         $("knowledgeSource").value = activeSource;
         $("knowledgeSource").onchange();
-        ask(`Summarize all loaded "${t}" Jira tickets, including key issues and statuses.`);
+        const scopeHint = (!useJira && (programFilter.domain || programFilter.application))
+          ? ` in ${[programFilter.domain, programFilter.application].filter(Boolean).join(" / ")}`
+          : "";
+        ask(`Summarize all loaded "${t}" Jira tickets${scopeHint}, including key issues and statuses.`);
         $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
       };
     });
@@ -1486,6 +1779,8 @@ function renderJiraAnalytics(jiraData, programData) {
       };
     });
   }
+
+  renderApplicationHealthTable(healthRows, activeSource);
 }
 
 function buildDynamicSources() {
@@ -2029,7 +2324,11 @@ async function ask(text) {
       }
       result = await api("/api/program-project/chat", {
         method: "POST",
-        body: JSON.stringify({ question: q })
+        body: JSON.stringify({
+          question: q,
+          domain: programFilter.domain || "",
+          application: programFilter.application || ""
+        })
       });
     } else if (selectedSource === "bitbucket") {
       const bbStatus = await api("/api/bitbucket/status");
@@ -2187,6 +2486,18 @@ $("starters").onclick = e => {
 };
 $("sourceSearch").oninput = renderSources;
 $("sourceFilter").onchange = renderSources;
+$("analyticsDomainFilter").onchange = () => {
+  applyProgramZeroApiFilter($("analyticsDomainFilter").value, $("analyticsAppFilter").value);
+};
+$("analyticsAppFilter").onchange = () => {
+  applyProgramZeroApiFilter($("analyticsDomainFilter").value, $("analyticsAppFilter").value);
+};
+$("clearAnalyticsFilterBtn").onclick = () => {
+  applyProgramZeroApiFilter("", "");
+};
+$("appHealthSearch").oninput = () => {
+  renderJiraAnalytics(liveState.jiraContext, liveState.programStatus);
+};
 $("toggleAllSourcesBtn").onclick = () => {
   showAllSources = !showAllSources;
   renderSources();
@@ -2399,6 +2710,7 @@ $("loadProgramKnowledge").onclick = async () => {
     output.classList.add("success");
 
     activeAnalyticsSource = "program";
+    programFilter = { domain: "", application: "", filteredResult: null };
     await refreshDashboardSummary();
     addMessage(
       "assistant",

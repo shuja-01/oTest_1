@@ -428,6 +428,10 @@ Test Phase: ${x.testPhase}
     .join('\n')}`;
 }
 
+function isClosedStatus(statusName) {
+  return /\b(closed|done|resolved|rejected|cancelled|canceled|verified|fixed|completed|pass|passed)\b/i.test(String(statusName || ''));
+}
+
 function buildJiraAnalytics(issues) {
   const issueTypeDistribution = {};
   const statusDistribution = {};
@@ -436,10 +440,14 @@ function buildJiraAnalytics(issues) {
   const scenarioSet = new Set();
   const componentSet = new Set();
   const labelSet = new Set();
+  const domainSet = new Set();
+  const appSet = new Set();
+  const appMap = new Map();
 
   (issues || []).forEach(issue => {
     const f = issue.fields || {};
     const issueType = f.issuetype?.name || 'Unknown';
+    const typeLower = issueType.toLowerCase();
     issueTypeDistribution[issueType] = (issueTypeDistribution[issueType] || 0) + 1;
 
     const status = f.status?.name || 'Unknown';
@@ -456,6 +464,40 @@ function buildJiraAnalytics(issues) {
     const scenario = text(f.customfield_18605).trim();
     if (scenario) scenarioSet.add(scenario);
 
+    const domVal = text(f.customfield_10130).trim();
+    if (domVal) domainSet.add(domVal);
+
+    const appVal = text(f.customfield_11002).trim();
+    if (appVal) appSet.add(appVal);
+
+    const appKey = appVal || 'Unspecified Application';
+    if (!appMap.has(appKey)) {
+      appMap.set(appKey, {
+        application: appKey,
+        domains: new Set(),
+        total: 0,
+        testCases: 0,
+        defects: 0,
+        openDefects: 0,
+        stories: 0,
+        other: 0
+      });
+    }
+    const row = appMap.get(appKey);
+    row.total += 1;
+    if (domVal) row.domains.add(domVal);
+
+    if (typeLower.includes('test')) {
+      row.testCases += 1;
+    } else if (typeLower.includes('defect') || typeLower.includes('bug') || typeLower.includes('incident')) {
+      row.defects += 1;
+      if (!isClosedStatus(status)) row.openDefects += 1;
+    } else if (typeLower.includes('story') || typeLower.includes('ust') || typeLower.includes('requirement') || typeLower.includes('feature') || typeLower.includes('epic')) {
+      row.stories += 1;
+    } else {
+      row.other += 1;
+    }
+
     (f.components || []).forEach(c => {
       if (c?.name) componentSet.add(c.name);
     });
@@ -465,6 +507,20 @@ function buildJiraAnalytics(issues) {
     });
   });
 
+  const applicationHealth = Array.from(appMap.values())
+    .map(r => ({
+      application: r.application,
+      domains: [...r.domains].sort(),
+      total: r.total,
+      testCases: r.testCases,
+      defects: r.defects,
+      openDefects: r.openDefects,
+      stories: r.stories,
+      other: r.other,
+      defectRatio: r.total > 0 ? Math.round((r.defects / r.total) * 100) : 0
+    }))
+    .sort((a, b) => b.total - a.total);
+
   return {
     issueTypeDistribution,
     statusDistribution,
@@ -472,8 +528,80 @@ function buildJiraAnalytics(issues) {
     testPhaseDistribution,
     scenarios: [...scenarioSet].slice(0, 20),
     components: [...componentSet].slice(0, 20),
-    labels: [...labelSet].slice(0, 20)
+    labels: [...labelSet].slice(0, 20),
+    domains: [...domainSet].sort(),
+    applications: [...appSet].sort(),
+    applicationHealth
   };
+}
+
+function filterIssuesByDomainApp(issues, domainFilter = '', appFilter = '') {
+  const dLower = String(domainFilter || '').trim().toLowerCase();
+  const aLower = String(appFilter || '').trim().toLowerCase();
+  if (!dLower && !aLower) return issues || [];
+
+  return (issues || []).filter(issue => {
+    const f = issue.fields || {};
+    if (dLower) {
+      const dom = text(f.customfield_10130).trim().toLowerCase();
+      if (!dom || (dom !== dLower && !dom.includes(dLower))) return false;
+    }
+    if (aLower) {
+      const app = text(f.customfield_11002).trim().toLowerCase();
+      if (aLower === 'unspecified application') {
+        if (app) return false;
+      } else if (!app || (app !== aLower && !app.includes(aLower))) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+function searchFilteredIssuesAsChunks(issues, question, maxResults = 20) {
+  const tokens = String(question || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s._-]/g, ' ')
+    .split(/\s+/)
+    .filter(t => t.length > 2);
+
+  const scored = (issues || []).map((issue, idx) => {
+    const f = issue.fields || {};
+    const hay = [
+      issue.key,
+      f.summary,
+      f.issuetype?.name,
+      f.status?.name,
+      f.priority?.name,
+      text(f.customfield_10130),
+      text(f.customfield_11002),
+      text(f.customfield_10949),
+      text(f.customfield_18605),
+      text(f.description).slice(0, 500)
+    ].join(' ').toLowerCase();
+
+    let score = 0;
+    for (const t of tokens) {
+      if (hay.includes(t)) score += 3;
+    }
+    return { issue, score, idx };
+  });
+
+  scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+  return scored.slice(0, maxResults).map(({ issue }) => {
+    const f = issue.fields || {};
+    const desc = text(f.description).replace(/\s+/g, ' ').trim().slice(0, 350);
+    return [
+      `Issue Key: ${issue.key}`,
+      `Type: ${f.issuetype?.name || 'Unknown'} | Status: ${f.status?.name || 'Unknown'}${f.priority?.name ? ` | Priority: ${f.priority.name}` : ''}`,
+      `Summary: ${f.summary || ''}`,
+      text(f.customfield_10130) ? `Domain: ${text(f.customfield_10130)}` : '',
+      text(f.customfield_11002) ? `Application: ${text(f.customfield_11002)}` : '',
+      text(f.customfield_10949) ? `Test Phase: ${text(f.customfield_10949)}` : '',
+      text(f.customfield_18605) ? `Scenario: ${text(f.customfield_18605)}` : '',
+      desc ? `Description: ${desc}` : ''
+    ].filter(Boolean).join('\n');
+  });
 }
 
 // Main HTTP Server.
@@ -659,7 +787,9 @@ const server = http.createServer(async (req, res) => {
         program: {
           ...getProgramProjectStatus(),
           analytics: programAnalyticsState?.analytics || null,
-          jql: programAnalyticsState?.jql || ''
+          jql: programAnalyticsState?.jql || '',
+          availableDomains: programAnalyticsState?.analytics?.domains || [],
+          availableApplications: programAnalyticsState?.analytics?.applications || []
         },
         bitbucket: getBitbucketStatus(session),
         confluence: getConfluenceStatus(session),
@@ -1461,6 +1591,8 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
               'components',
               'description',
               'customfield_15309',
+              'customfield_10130',
+              'customfield_11002',
               'customfield_10949',
               'customfield_18605'
             ].join(',')
@@ -1526,12 +1658,53 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
       });
     }
 
+    // Zero-API In-Memory Filter for Loaded Program KB (by Domain & Application)
+    if (
+      req.method === 'GET' &&
+      req.url.startsWith('/api/program-project/analytics')
+    ) {
+      if (!programAnalyticsState || !Array.isArray(programAnalyticsState.rawIssues)) {
+        return send(res, 400, {
+          error: 'Please load Program Knowledge first.'
+        });
+      }
+
+      const parsedUrl = new URL(req.url, 'http://localhost');
+      const domainFilter = (parsedUrl.searchParams.get('domain') || '').trim();
+      const appFilter = (parsedUrl.searchParams.get('application') || '').trim();
+
+      const filtered = filterIssuesByDomainApp(
+        programAnalyticsState.rawIssues,
+        domainFilter,
+        appFilter
+      );
+
+      const fullAnalytics = programAnalyticsState.analytics || buildJiraAnalytics(programAnalyticsState.rawIssues);
+      const filteredAnalytics = (!domainFilter && !appFilter)
+        ? fullAnalytics
+        : buildJiraAnalytics(filtered);
+
+      return send(res, 200, {
+        projectName: programAnalyticsState.projectName,
+        totalProgramIssues: programAnalyticsState.rawIssues.length,
+        filteredIssues: filtered.length,
+        domain: domainFilter,
+        application: appFilter,
+        analytics: filteredAnalytics,
+        fullApplicationHealth: fullAnalytics.applicationHealth || [],
+        availableDomains: fullAnalytics.domains || [],
+        availableApplications: fullAnalytics.applications || []
+      });
+    }
+
     if (
       req.method === 'POST' &&
       req.url === '/api/program-project/chat'
     ) {
       const body = await readJson(req);
       const question = (body.question || '').trim();
+      const domainFilter = (body.domain || '').trim();
+      const appFilter = (body.application || '').trim();
 
       if (!question) {
         return send(res, 400, {
@@ -1547,11 +1720,28 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
         });
       }
 
-      const matches = searchProgramProjectChunks(question, 20);
+      let matches = [];
+      let scopeNote = '';
+      if ((domainFilter || appFilter) && Array.isArray(programAnalyticsState?.rawIssues)) {
+        const scopedIssues = filterIssuesByDomainApp(
+          programAnalyticsState.rawIssues,
+          domainFilter,
+          appFilter
+        );
+        scopeNote = `Active Scope Filter: ${[
+          domainFilter ? `Domain = "${domainFilter}"` : '',
+          appFilter ? `Application = "${appFilter}"` : ''
+        ].filter(Boolean).join(' | ')} (${scopedIssues.length} matching issues)\n\n`;
+        matches = searchFilteredIssuesAsChunks(scopedIssues, question, 20);
+      } else {
+        matches = searchProgramProjectChunks(question, 20);
+      }
 
       if (!matches.length) {
         return send(res, 200, {
-          answer: 'The answer was not found in the loaded Program/Project knowledge.'
+          answer: (domainFilter || appFilter)
+            ? `No matching issues were found for the active filter (${[domainFilter, appFilter].filter(Boolean).join(' / ')}).`
+            : 'The answer was not found in the loaded Program/Project knowledge.'
         });
       }
 
@@ -1575,7 +1765,7 @@ RULES:
           },
           {
             role: 'user',
-            content: `Question:
+            content: `${scopeNote}Question:
 ${question}
 
 Jira Issue Excerpts:
