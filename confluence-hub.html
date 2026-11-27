@@ -231,6 +231,47 @@ main{
 
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.url-add-row{display:flex;gap:8px;align-items:center}
+.url-add-row input{flex:1;min-width:0}
+.url-queue{
+  margin-top:8px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  max-height:155px;
+  overflow-y:auto;
+}
+.url-queue-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:7px 10px;
+  border-radius:10px;
+  background:#eff6ff;
+  border:1px solid #bfdbfe;
+  font-size:11.5px;
+  color:#1e3a8a;
+}
+.url-queue-label{
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-weight:600;
+}
+.url-queue-rm{
+  border:0;
+  background:transparent;
+  color:#3b82f6;
+  font-weight:700;
+  font-size:12px;
+  padding:2px 6px;
+  border-radius:6px;
+  cursor:pointer;
+}
+.url-queue-rm:hover{background:#dbeafe;color:#dc2626}
 
 .search-results{
   max-height:220px;
@@ -607,14 +648,19 @@ main{
         <!-- Mode 1: Page URL(s) or Page ID(s) -->
         <div id="modePage">
           <div class="field">
-            <label>CONFLUENCE PAGE URL(S) OR PAGE ID(S) — ONE PER LINE</label>
-            <textarea
-              id="pageInput"
-              class="control"
-              rows="3"
-              style="height:auto;padding:9px 11px;resize:vertical;line-height:1.45"
-              placeholder="Paste one or more Confluence page URLs or numeric Page IDs (one per line)&#10;New pages are added to your loaded library in memory."
-            ></textarea>
+            <label>ADD CONFLUENCE PAGE URL OR PAGE ID</label>
+            <div class="url-add-row">
+              <input
+                id="pageInput"
+                class="control"
+                type="text"
+                placeholder="Paste a Confluence URL or Page ID, then press Enter or + Add"
+              />
+              <button id="queueUrlBtn" class="btn" type="button" style="white-space:nowrap;padding:0 12px" title="Add URL to queue so you can paste more before loading">
+                + Add
+              </button>
+            </div>
+            <div id="queuedUrlsBox" class="url-queue hidden"></div>
           </div>
 
           <div class="checkbox-row">
@@ -624,7 +670,7 @@ main{
           </div>
 
           <div class="action-row">
-            <button id="loadPageBtn" class="btn primary" style="flex:1">➕ Add Page(s) to Context</button>
+            <button id="loadPageBtn" class="btn primary" style="flex:1">🧠 Load Page(s) into Context</button>
             <button id="resetConfluenceBtn" class="btn" title="Clear all loaded Confluence pages">🔄 Clear All</button>
           </div>
         </div>
@@ -1096,21 +1142,119 @@ document.querySelectorAll('.insight-tabs .tab-btn').forEach(btn => {
   });
 });
 
-// Mode 1: Add one or more Page URLs / IDs (one per line)
-document.getElementById('loadPageBtn').addEventListener('click', async () => {
-  const raw = document.getElementById('pageInput').value.trim();
-  if (!raw) {
-    showToast('Paste one or more Confluence Page URLs or Page IDs first.', 'error');
+// Mode 1: User-friendly multi-URL queue
+let queuedConfluenceUrls = [];
+
+function formatShortUrlLabel(raw) {
+  const str = String(raw || '').trim();
+  if (/^\d+$/.test(str)) return `Page ID: ${str}`;
+  try {
+    const u = new URL(str);
+    const title = u.searchParams.get('title');
+    const spaceKey = u.searchParams.get('spaceKey');
+    const pageId = u.searchParams.get('pageId');
+    if (title) return `${spaceKey ? `[${spaceKey}] ` : ''}${title}`;
+    if (pageId) return `Page ID: ${pageId}`;
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (parts.length) return decodeURIComponent(parts[parts.length - 1].replace(/\+/g, ' '));
+  } catch {
+    // fallback to raw text
+  }
+  return str;
+}
+
+function renderQueuedUrls() {
+  const box = document.getElementById('queuedUrlsBox');
+  const loadBtn = document.getElementById('loadPageBtn');
+  if (!queuedConfluenceUrls.length) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    loadBtn.textContent = '🧠 Load Page(s) into Context';
     return;
   }
+
+  box.classList.remove('hidden');
+  loadBtn.textContent = `🧠 Load ${queuedConfluenceUrls.length} Queued Page${queuedConfluenceUrls.length === 1 ? '' : 's'}`;
+  box.innerHTML = queuedConfluenceUrls.map((url, idx) => `
+    <div class="url-queue-item" title="${escapeHtml(url)}">
+      <span class="url-queue-label">🔗 ${escapeHtml(formatShortUrlLabel(url))}</span>
+      <button type="button" class="url-queue-rm" data-q-idx="${idx}" title="Remove URL">✕</button>
+    </div>
+  `).join('');
+
+  box.querySelectorAll('.url-queue-rm').forEach(btn => {
+    btn.addEventListener('click', () => {
+      queuedConfluenceUrls.splice(Number(btn.dataset.qIdx), 1);
+      renderQueuedUrls();
+    });
+  });
+}
+
+function enqueueInputUrls(rawText) {
+  const items = String(rawText || '')
+    .split(/[\r\n]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  let added = 0;
+  for (const item of items) {
+    if (!queuedConfluenceUrls.includes(item)) {
+      queuedConfluenceUrls.push(item);
+      added++;
+    }
+  }
+  renderQueuedUrls();
+  return added;
+}
+
+document.getElementById('queueUrlBtn').addEventListener('click', () => {
+  const input = document.getElementById('pageInput');
+  const val = input.value.trim();
+  if (!val) {
+    showToast('Paste a Confluence URL or Page ID first.', 'error');
+    input.focus();
+    return;
+  }
+  enqueueInputUrls(val);
+  input.value = '';
+  input.focus();
+});
+
+document.getElementById('pageInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if (val) {
+      enqueueInputUrls(val);
+      e.target.value = '';
+    }
+  }
+});
+
+document.getElementById('loadPageBtn').addEventListener('click', async () => {
+  const input = document.getElementById('pageInput');
+  const pendingVal = input.value.trim();
+  if (pendingVal) {
+    enqueueInputUrls(pendingVal);
+    input.value = '';
+  }
+
+  if (queuedConfluenceUrls.length === 0) {
+    showToast('Paste a Confluence Page URL or Page ID first.', 'error');
+    input.focus();
+    return;
+  }
+
+  const urlsToLoad = queuedConfluenceUrls.slice();
   await loadConfluenceByPayload({
-    pageInput: raw,
+    pageInputs: urlsToLoad,
     append: true,
     includeChildren: document.getElementById('includeChildrenCheck').checked,
     includeComments: document.getElementById('includeCommentsCheck').checked,
     includeAttachments: document.getElementById('includeAttachmentsCheck').checked
-  }, document.getElementById('loadPageBtn'), '➕ Add Page(s) to Context');
-  document.getElementById('pageInput').value = '';
+  }, document.getElementById('loadPageBtn'), '🧠 Load Page(s) into Context');
+
+  queuedConfluenceUrls = [];
+  renderQueuedUrls();
 });
 
 // Mode 2: Browse spaces & pages
