@@ -60,6 +60,8 @@ Four clickable summary cards synchronized via `GET /api/dashboard/summary`:
 ### 4. Live Jira Ticket Breakdown (Analytics Strip)
 Appears automatically after loading **Get context** or **Load Program KB**:
 - **Prominent Issue-Type Cards (`#issueTypeCardsRow`):** Color-coded cards for every loaded Jira ticket type (e.g., Test Cases, Defects/Bugs, Stories/UST, Epics, Tasks) showing exact counts and percentages. **Clicking any card** automatically asks the AI to summarize all loaded tickets of that type.
+- **Instant Zero-API Domain & Application Filter (`#programFilterBar`):** When Program KB is loaded, filter all ticket-type cards, distribution charts, scenarios, and Program KB AI chat by **Domain** and/or **Application** purely in server memory (`GET /api/program-project/analytics`) — zero extra Jira API calls and zero rate-limit risk.
+- **Application Health Comparison Table (`#appHealthSection`):** Side-by-side table comparing every Application across the loaded issues (`Application`, `Domain`, `Total`, `Test Cases`, `Defects (Open)`, `Stories / UST`, color-coded `Defect %`, and a one-click `✦ Ask AI` button). Clicking any row immediately filters the Program KB analytics to that Application.
 - **Distribution Bars:** Visual progress bars for **All Issue Types**, **Status Distribution**, and **Test Phases**.
 - **Interactive Scenario Chips:** Click any extracted scenario tag to immediately ask the AI to explain coverage for that scenario.
 
@@ -67,6 +69,7 @@ Appears automatically after loading **Get context** or **Load Program KB**:
 
 ### 5. Unified Knowledge Assistant Chat
 - **Knowledge Source Selector (`#knowledgeSource`):** Switch between:
+  - **✦ All Loaded Sources (Unified)** → queries **all currently loaded sources simultaneously** via `POST /api/unified/chat`, with a live toggle bar (`#unifiedSourcesBar`) to include/exclude individual hubs per question and cross-source citations.
   - **Jira Context** → calls `POST /api/ai/chat`
   - **Program Knowledge** → verifies `/api/program-project/status` and calls `POST /api/program-project/chat`
   - **Bitbucket Repository** → verifies `/api/bitbucket/status` and calls `POST /api/bitbucket/chat`
