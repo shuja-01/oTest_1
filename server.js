@@ -90,6 +90,17 @@ const {
 } = require('./lib/document-service');
 
 const {
+  addDocument,
+  removeDocument,
+  toggleDocument,
+  resetDocuments,
+  getMultiDocumentStatus,
+  getMultiDocumentDebug,
+  getBalancedChunksAcrossDocs,
+  searchMultiDocumentChunks
+} = require('./lib/multi-document-store');
+
+const {
   getProgramProjectContext,
   setProgramProjectContext,
   getProgramProjectStatus,
@@ -647,7 +658,7 @@ const server = http.createServer(async (req, res) => {
         },
         bitbucket: getBitbucketStatus(session),
         confluence: getConfluenceStatus(session),
-        document: getDocumentStatus(),
+        document: getMultiDocumentStatus(),
         serverTime: new Date().toISOString()
       });
     }
@@ -1586,17 +1597,56 @@ ${matches.join('\n\n---\n\n')}`
       req.method === 'GET' &&
       req.url === '/api/document/status'
     ) {
-      return send(res, 200, getDocumentStatus());
+      return send(res, 200, getMultiDocumentStatus());
     }
 
     if (
       req.method === 'POST' &&
       req.url === '/api/document/reset'
     ) {
-      resetDocumentContext();
+      resetDocuments();
+      if (typeof resetDocumentContext === 'function') {
+        try { resetDocumentContext(); } catch {}
+      }
 
       return send(res, 200, {
-        success: true
+        success: true,
+        status: getMultiDocumentStatus()
+      });
+    }
+
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/document/remove'
+    ) {
+      const body = await readJson(req);
+      const docId = String(body?.id || '').trim();
+      if (!docId) {
+        return send(res, 400, { error: 'Document id is required.' });
+      }
+      const result = removeDocument(docId);
+      return send(res, 200, {
+        success: true,
+        ...result
+      });
+    }
+
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/document/toggle'
+    ) {
+      const body = await readJson(req);
+      const docId = String(body?.id || '').trim();
+      if (!docId) {
+        return send(res, 400, { error: 'Document id is required.' });
+      }
+      const result = toggleDocument(docId, body?.enabled !== false);
+      if (!result.found) {
+        return send(res, 404, { error: 'Document not found.' });
+      }
+      return send(res, 200, {
+        success: true,
+        ...result
       });
     }
 
@@ -1654,20 +1704,18 @@ ${matches.join('\n\n---\n\n')}`
         }
       }
 
-      const setCtxHeader = Function.prototype.toString.call(setDocumentContext).slice(0, 220);
-      if (/^\s*(?:async\s+)?function[^(]*\(\s*\{/.test(setCtxHeader) || /^\s*(?:async\s+)?\(\s*\{/.test(setCtxHeader)) {
-        setDocumentContext({
-          fileName,
-          rawText: extractedText
-        });
-      } else {
-        setDocumentContext(fileName, extractedText);
-      }
+      const added = addDocument({
+        fileName,
+        rawText: extractedText
+      });
 
       return send(res, 200, {
         success: true,
         fileName,
-        characters: extractedText.length
+        characters: String(extractedText || '').length,
+        replaced: added.replaced,
+        document: added.document,
+        status: added.status
       });
     }
 
@@ -1683,7 +1731,7 @@ ${matches.join('\n\n---\n\n')}`
         });
       }
 
-      const chunks = searchRelevantChunks(body.question);
+      const chunks = searchMultiDocumentChunks(body.question, { maxResults: 10 });
 
       return send(res, 200, {
         question: body.question,
@@ -1704,88 +1752,64 @@ ${matches.join('\n\n---\n\n')}`
         });
       }
 
-      const documentStatus = getDocumentStatus();
+      const documentStatus = getMultiDocumentStatus();
 
       if (!documentStatus.loaded) {
         return send(res, 400, {
-          error: 'Please upload a document first.'
+          error: 'Please upload at least one document first.'
         });
       }
 
-      const normalizedQuestion = question
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-
-      const summaryQuestionPatterns = [
-        'summary',
-        'summarize',
-        'summarise',
-        'overview',
-        'document overview',
-        'file overview',
-        'about this document',
-        'about the document',
-        'about this file',
-        'about the file',
-        'what is this document about',
-        'what does this document contain',
-        'what does this file contain',
-        'tell me about this document',
-        'tell me about this file',
-        'describe this document',
-        'describe this file'
-      ];
-
-      const isSummaryQuestion = summaryQuestionPatterns.some(
-        pattern => normalizedQuestion.includes(pattern)
-      );
-
-      let chunks;
-
-      if (isSummaryQuestion) {
-        const context = getDocumentContext();
-        chunks = context.chunks.slice(0, 3);
-      } else {
-        chunks = searchRelevantChunks(question);
+      if (!documentStatus.hasActiveDocuments) {
+        return send(res, 400, {
+          error: 'All uploaded documents are currently unchecked. Enable at least one document in the library.'
+        });
       }
+
+      const chunks = searchMultiDocumentChunks(question, { maxResults: 10 });
 
       if (!chunks || chunks.length === 0) {
         return send(res, 200, {
-          answer: 'The answer was not found in the uploaded document.'
+          answer: 'The answer was not found in the uploaded documents.',
+          sources: []
         });
       }
+
+      const activeNames = documentStatus.documents
+        .filter(d => d.enabled)
+        .map(d => d.fileName);
+
+      const formattedExcerpts = chunks
+        .map((c, idx) => `[Source ${idx + 1} | Document: ${c.fileName} | Chunk #${c.chunkIndex}]\n${c.text}`)
+        .join('\n\n---\n\n');
 
       const response = await callInternalLlm({
         messages: [
           {
             role: 'system',
             content: `
-You are a Document Knowledge Assistant.
+You are a Multi-Document Knowledge Assistant.
 RULES:
 1. Use ONLY the supplied document excerpts.
-2. Do NOT use outside knowledge.
-3. Do NOT invent facts.
-4. You MAY summarize, group, explain, or describe information that is present in the supplied excerpts.
-5. For questions such as:
-   - "What is this document about?"
-   - "Summarize this document"
-   - "Give me an overview"
-   create a concise summary from the supplied excerpts.
-6. Only respond with:
-   "The answer was not found in the uploaded document."
+2. Do NOT use outside knowledge and do NOT invent facts.
+3. Multiple documents may be loaded. ALWAYS cite the exact document filename when stating facts, summarizing, or comparing across documents.
+4. You MAY summarize, compare, cross-check, group, or explain information present in the supplied excerpts.
+5. Only respond with:
+   "The answer was not found in the uploaded documents."
    when the excerpts genuinely contain no information related to the question.
-7. Keep answers concise.
+6. Keep answers clear, structured, and concise using markdown headings and bullet points.
 `
           },
           {
             role: 'user',
-            content: `Question:
+            content: `Active Documents (${activeNames.length}):
+${activeNames.map(n => `- ${n}`).join('\n')}
+
+Question:
 ${question}
 
 Document Excerpts:
-${chunks.join('\n\n---\n\n')}`
+${formattedExcerpts}`
           }
         ],
         temperature: 0
@@ -1795,10 +1819,14 @@ ${chunks.join('\n\n---\n\n')}`
         answer: response.content,
         sources: chunks.map((chunk, index) => ({
           chunkId: index + 1,
+          docId: chunk.docId,
+          fileName: chunk.fileName,
+          chunkIndex: chunk.chunkIndex,
+          title: `${chunk.fileName} (Chunk #${chunk.chunkIndex})`,
           preview:
-            chunk.length > 200
-              ? chunk.slice(0, 200) + '...'
-              : chunk
+            chunk.text.length > 220
+              ? chunk.text.slice(0, 220) + '...'
+              : chunk.text
         }))
       });
     }
@@ -1807,16 +1835,18 @@ ${chunks.join('\n\n---\n\n')}`
       req.method === 'POST' &&
       req.url === '/api/document/coverage-analysis'
     ) {
-      const documentStatus = getDocumentStatus();
+      const documentStatus = getMultiDocumentStatus();
 
-      if (!documentStatus.loaded) {
+      if (!documentStatus.loaded || !documentStatus.hasActiveDocuments) {
         return send(res, 400, {
-          error: 'Please upload a document first.'
+          error: 'Please upload and enable at least one document first.'
         });
       }
 
-      const context = getDocumentContext();
-      const chunks = context.chunks.slice(0, 5);
+      const chunks = getBalancedChunksAcrossDocs(12);
+      const activeNames = documentStatus.documents
+        .filter(d => d.enabled)
+        .map(d => d.fileName);
 
       const response = await callInternalLlm({
         messages: [
@@ -1825,7 +1855,7 @@ ${chunks.join('\n\n---\n\n')}`
             content: `
 You are a QA Documentation Analyst.
 
-Analyze the supplied document excerpts.
+Analyze the supplied document excerpts (which may span multiple uploaded documents).
 
 Return:
 
@@ -1835,15 +1865,17 @@ Return:
 
 ## Important Information Identified
 
+## Cross-Document Observations & Alignment (if multiple documents)
+
 ## Potential Gaps or Missing Information
 
-Only use information present in the document.
-Do not invent facts.
+Cite exact document filenames where applicable. Only use information present in the supplied excerpts. Do not invent facts.
 `
           },
           {
             role: 'user',
-            content: chunks.join('\n\n---\n\n')
+            content: `Active Documents (${activeNames.length}):\n${activeNames.map(n => `- ${n}`).join('\n')}\n\n` +
+              chunks.map(c => `[Document: ${c.fileName} | Chunk #${c.chunkIndex}]\n${c.text}`).join('\n\n---\n\n')
           }
         ],
         temperature: 0
@@ -1856,16 +1888,11 @@ Do not invent facts.
 
     if (
       req.method === 'GET' &&
-      req.url === '/api/document/debug'
+      req.url.startsWith('/api/document/debug')
     ) {
-      const context = getDocumentContext();
-
-      return send(res, 200, {
-        loaded: context.loaded,
-        fileName: context.fileName,
-        totalChunks: context.chunks.length,
-        chunks: context.chunks
-      });
+      const parsedUrl = new URL(req.url, 'http://localhost');
+      const docId = (parsedUrl.searchParams.get('docId') || '').trim();
+      return send(res, 200, getMultiDocumentDebug(docId));
     }
 
     // Domain/Application Metadata API.

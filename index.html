@@ -1171,6 +1171,15 @@ function getStartersForSource(src) {
     ];
   }
   if (src === "document") {
+    const totalDocs = liveState.documentStatus?.totalDocuments || 0;
+    if (totalDocs > 1) {
+      return [
+        `Summarize all ${totalDocs} uploaded documents`,
+        `Compare the uploaded documents and highlight key differences`,
+        `List key requirements and validations across all documents`,
+        `Identify potential gaps or inconsistencies across the uploaded documents`
+      ];
+    }
     const doc = liveState.documentStatus?.fileName || "the uploaded document";
     return [
       `Summarize ${doc}`,
@@ -1460,14 +1469,28 @@ function buildDynamicSources() {
   }
 
   if (liveState.documentStatus?.loaded) {
-    items.push({
-      type: "Document",
-      icon: "D",
-      iconClass: "amber",
-      title: `Document: ${liveState.documentStatus.fileName}`,
-      meta: `Document • ${liveState.documentStatus.totalChunks || 0} chunks • ${liveState.documentStatus.totalCharacters || 0} chars`,
-      href: "/document-hub.html"
-    });
+    const docs = Array.isArray(liveState.documentStatus.documents) ? liveState.documentStatus.documents : [];
+    if (docs.length > 0) {
+      docs.forEach(d => {
+        items.push({
+          type: "Document",
+          icon: "D",
+          iconClass: "amber",
+          title: `Document: ${d.fileName}`,
+          meta: `Document • ${d.totalChunks || 0} chunks • ${(d.totalCharacters || 0).toLocaleString()} chars${d.enabled === false ? " (excluded)" : ""}`,
+          href: "/document-hub.html"
+        });
+      });
+    } else {
+      items.push({
+        type: "Document",
+        icon: "D",
+        iconClass: "amber",
+        title: `Document: ${liveState.documentStatus.fileName}`,
+        meta: `Document • ${liveState.documentStatus.totalChunks || 0} chunks • ${liveState.documentStatus.totalCharacters || 0} chars`,
+        href: "/document-hub.html"
+      });
+    }
   }
 
   return items;
@@ -1572,11 +1595,14 @@ function updateDynamicDashboard() {
   }
 
   if (liveState.documentStatus?.loaded) {
+    const docCount = liveState.documentStatus.totalDocuments || 1;
     $("metricDocCount").textContent = liveState.documentStatus.totalChunks ?? 0;
-    $("metricDocSub").textContent = liveState.documentStatus.fileName || "Uploaded";
+    $("metricDocSub").textContent = docCount > 1
+      ? `${liveState.documentStatus.activeDocuments ?? docCount}/${docCount} docs loaded`
+      : (liveState.documentStatus.fileName || "Uploaded");
   } else {
     $("metricDocCount").textContent = "0";
-    $("metricDocSub").textContent = "No document uploaded";
+    $("metricDocSub").textContent = "No documents uploaded";
   }
 
   // 3. Knowledge readiness (real calculation + chips)

@@ -269,6 +269,129 @@ main{
   color:var(--slate600);
   white-space:nowrap;
 }
+.queued-list{
+  margin-top:12px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  max-height:160px;
+  overflow-y:auto;
+}
+.queued-item{
+  padding:8px 10px;
+  border-radius:11px;
+  background:var(--indigoSoft);
+  border:1px solid #c7d2fe;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:11.5px;
+}
+.queued-item-name{
+  font-weight:700;
+  color:var(--indigo2);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  flex:1;
+  min-width:0;
+}
+.queued-remove{
+  border:0;
+  background:transparent;
+  color:#6366f1;
+  font-weight:700;
+  font-size:12px;
+  padding:2px 6px;
+  border-radius:6px;
+}
+.queued-remove:hover{background:#e0e7ff;color:#dc2626}
+
+.doc-library{
+  margin-top:12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-height:240px;
+  overflow-y:auto;
+}
+.doc-item{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  padding:10px 11px;
+  border-radius:12px;
+  background:var(--slate50);
+  border:1px solid var(--slate200);
+  transition:all .15s ease;
+}
+.doc-item.active-doc{
+  background:linear-gradient(135deg,#f8fafc,#eef2ff);
+  border-color:#c7d2fe;
+}
+.doc-item.muted-doc{
+  opacity:.6;
+}
+.doc-item input[type="checkbox"]{
+  margin-top:3px;
+  accent-color:var(--indigo);
+  width:15px;
+  height:15px;
+  flex-shrink:0;
+  cursor:pointer;
+}
+.doc-item-main{flex:1;min-width:0}
+.doc-item-name{
+  font-size:12px;
+  font-weight:700;
+  color:var(--slate800);
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  line-height:1.35;
+}
+.doc-item-meta{
+  font-size:10.5px;
+  color:var(--slate500);
+  margin-top:3px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.doc-ext-pill{
+  font-size:9.5px;
+  font-weight:700;
+  padding:1px 6px;
+  border-radius:999px;
+  background:#e0e7ff;
+  color:#3730a3;
+}
+.doc-del-btn{
+  border:0;
+  background:transparent;
+  color:var(--slate400);
+  font-size:13px;
+  font-weight:700;
+  padding:2px 6px;
+  border-radius:7px;
+  flex-shrink:0;
+}
+.doc-del-btn:hover{background:#fee2e2;color:#dc2626}
+
+.chunk-filter-select{
+  width:100%;
+  height:34px;
+  padding:0 10px;
+  border-radius:10px;
+  border:1px solid var(--slate200);
+  background:var(--slate50);
+  font-size:12px;
+  color:var(--slate700);
+  outline:none;
+  margin-bottom:8px;
+}
+.chunk-filter-select:focus{border-color:#818cf8;background:#fff}
 
 .action-stack{
   display:flex;
@@ -699,15 +822,15 @@ main{
     <div class="left-col">
       <div class="card">
         <div class="card-title">
-          <h3>Upload Document</h3>
-          <span class="badge-soft">Local session</span>
+          <h3>Upload Documents</h3>
+          <span class="badge-soft">Multi-doc session</span>
         </div>
 
         <div class="dropzone" id="dropzone">
-          <input type="file" id="documentFile" accept=".pdf,.docx,.txt,.md" />
+          <input type="file" id="documentFile" accept=".pdf,.docx,.txt,.md" multiple />
           <div class="dz-icon">☁️</div>
-          <div class="dz-title">Drag &amp; drop a file here, or click to browse</div>
-          <div class="dz-sub">Extracted and chunked in memory for AI Q&amp;A</div>
+          <div class="dz-title">Drag &amp; drop one or more files, or click to browse</div>
+          <div class="dz-sub">Add multiple documents to server memory — all stay active for AI Q&amp;A</div>
           <div class="format-pills">
             <span class="format-pill">.PDF</span>
             <span class="format-pill">.DOCX</span>
@@ -716,21 +839,18 @@ main{
           </div>
         </div>
 
-        <div id="selectedFileBox" class="selected-file hidden">
-          <span class="selected-file-name" id="selectedFileName"></span>
-          <span class="selected-file-size" id="selectedFileSize"></span>
-        </div>
+        <div id="queuedFilesList" class="queued-list hidden"></div>
 
         <div class="action-stack">
           <button class="btn primary" id="uploadDocumentBtn" style="width:100%">
-            ⬆️ Upload &amp; Index Document
+            ⬆️ Upload &amp; Add to Context
           </button>
           <div class="action-row">
-            <button class="btn amber" id="coverageAnalysisBtn" title="Generate document coverage analysis">
+            <button class="btn amber" id="coverageAnalysisBtn" title="Generate cross-document coverage analysis">
               📊 Coverage Analysis
             </button>
-            <button class="btn" id="resetDocumentBtn" title="Clear loaded document and start a new document session">
-              🔄 New Context
+            <button class="btn" id="resetDocumentBtn" title="Clear all loaded documents and start fresh">
+              🔄 Clear All Docs
             </button>
           </div>
         </div>
@@ -738,16 +858,16 @@ main{
 
       <div class="card">
         <div class="card-title">
-          <h3>Document Status</h3>
+          <h3>Loaded Documents Library</h3>
           <span id="statusTypeBadge" class="badge-soft hidden"></span>
         </div>
 
-        <div class="status" id="documentStatus">No document loaded.</div>
+        <div class="status" id="documentStatus">No documents loaded. Upload one or more files above to begin.</div>
 
         <div id="docStatsGrid" class="stats-grid hidden">
           <div class="stat-box">
-            <small>Format</small>
-            <b id="statFormat">—</b>
+            <small>Docs</small>
+            <b id="statDocs">0</b>
           </div>
           <div class="stat-box">
             <small>Chunks</small>
@@ -758,6 +878,8 @@ main{
             <b id="statChars">0</b>
           </div>
         </div>
+
+        <div id="docLibraryList" class="doc-library hidden"></div>
       </div>
 
       <div class="card hidden" id="chunksCard">
@@ -765,6 +887,9 @@ main{
           <h3>Extracted Chunks Preview</h3>
           <span class="badge-soft" id="chunkCountBadge">0 chunks</span>
         </div>
+        <select id="chunkDocFilter" class="chunk-filter-select">
+          <option value="">All loaded documents</option>
+        </select>
         <input id="chunkSearch" class="chunk-search" placeholder="Filter extracted document chunks..." />
         <div id="chunkList" class="chunk-list"></div>
       </div>
@@ -836,6 +961,8 @@ main{
 
 <script>
 let currentChunks = [];
+let loadedDocuments = [];
+let queuedFiles = [];
 let toastTimer = null;
 
 function showToast(message, type = '') {
@@ -895,7 +1022,7 @@ function appendChatMessage({ role, text, sources = [], isAnalysis = false, isErr
   const sourcesHtml = Array.isArray(sources) && sources.length > 0
     ? sources.map((source, idx) => `
         <div class="source-card">
-          <strong>Source ${source.chunkId || idx + 1}:</strong><br>
+          <strong>Source ${source.chunkId || idx + 1}${source.fileName ? ` — ${escapeHtml(source.fileName)}${source.chunkIndex ? ` (Chunk #${source.chunkIndex})` : ''}` : ''}:</strong><br>
           ${escapeHtml(source.preview)}
         </div>
       `).join('')
@@ -941,12 +1068,45 @@ function appendChatMessage({ role, text, sources = [], isAnalysis = false, isErr
   messages.scrollTop = messages.scrollHeight;
 }
 
+function renderStarterPrompts(docCount) {
+  const startersEl = document.getElementById('starterPrompts');
+  const prompts = docCount > 1
+    ? [
+        'Summarize all loaded documents',
+        'Compare the uploaded documents and highlight key differences',
+        'List main requirements, validations, or rules across all documents',
+        'What gaps or inconsistencies exist across these documents?'
+      ]
+    : [
+        'What is this document about?',
+        'Summarize the key requirements and sections',
+        'List main validations, rules, or constraints',
+        'What gaps or open questions exist in this document?'
+      ];
+
+  startersEl.innerHTML = prompts
+    .map(p => `<button class="starter">${escapeHtml(p)}</button>`)
+    .join('');
+}
+
 function renderChunkPreview() {
   const query = document.getElementById('chunkSearch').value.trim().toLowerCase();
+  const selectedDocId = document.getElementById('chunkDocFilter').value;
   const listEl = document.getElementById('chunkList');
   const filtered = currentChunks
-    .map((chunk, idx) => ({ idx: idx + 1, text: String(chunk || '') }))
-    .filter(c => !query || c.text.toLowerCase().includes(query));
+    .map((chunk, idx) => {
+      if (typeof chunk === 'string') {
+        return { docId: '', fileName: '', chunkIndex: idx + 1, text: chunk };
+      }
+      return {
+        docId: chunk.docId || '',
+        fileName: chunk.fileName || '',
+        chunkIndex: chunk.chunkIndex || idx + 1,
+        text: String(chunk.text || '')
+      };
+    })
+    .filter(c => (!selectedDocId || c.docId === selectedDocId))
+    .filter(c => !query || c.text.toLowerCase().includes(query) || c.fileName.toLowerCase().includes(query));
 
   if (filtered.length === 0) {
     listEl.innerHTML = '<div class="muted" style="text-align:center;padding:12px;font-size:12px">No matching chunks.</div>';
@@ -954,11 +1114,11 @@ function renderChunkPreview() {
   }
 
   listEl.innerHTML = filtered
-    .slice(0, 20)
+    .slice(0, 25)
     .map(c => `
       <div class="chunk-item">
         <div class="chunk-item-head">
-          <span>Chunk #${c.idx}</span>
+          <span>${c.fileName ? `${escapeHtml(c.fileName)} • ` : ''}Chunk #${c.chunkIndex}</span>
           <span>${c.text.length} chars</span>
         </div>
         <div>${escapeHtml(c.text.length > 240 ? c.text.slice(0, 240) + '...' : c.text)}</div>
@@ -969,6 +1129,7 @@ function renderChunkPreview() {
 
 async function loadChunksPreview() {
   const chunksCard = document.getElementById('chunksCard');
+  const filterSelect = document.getElementById('chunkDocFilter');
   try {
     const response = await fetch('/api/document/debug');
     const data = await response.json();
@@ -978,12 +1139,85 @@ async function loadChunksPreview() {
       return;
     }
     currentChunks = data.chunks;
+    const prevVal = filterSelect.value;
+    const docs = Array.isArray(data.documents) ? data.documents : loadedDocuments;
+    filterSelect.innerHTML =
+      `<option value="">All loaded documents (${data.totalChunks} chunks)</option>` +
+      docs.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.fileName)} (${d.totalChunks} chunks)</option>`).join('');
+    if (prevVal && docs.some(d => d.id === prevVal)) {
+      filterSelect.value = prevVal;
+    }
     document.getElementById('chunkCountBadge').textContent = `${data.totalChunks} chunks`;
     chunksCard.classList.remove('hidden');
     renderChunkPreview();
   } catch {
     chunksCard.classList.add('hidden');
   }
+}
+
+function renderDocumentLibrary(docs) {
+  const listEl = document.getElementById('docLibraryList');
+  if (!Array.isArray(docs) || docs.length === 0) {
+    listEl.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  listEl.classList.remove('hidden');
+  listEl.innerHTML = docs.map(doc => {
+    const ext = getFileExt(doc.fileName);
+    const enabled = doc.enabled !== false;
+    return `
+      <div class="doc-item ${enabled ? 'active-doc' : 'muted-doc'}" data-doc-id="${escapeHtml(doc.id)}">
+        <input type="checkbox" class="doc-toggle-cb" data-doc-id="${escapeHtml(doc.id)}" ${enabled ? 'checked' : ''} title="Include/exclude this document in AI answers" />
+        <div class="doc-item-main">
+          <div class="doc-item-name">${escapeHtml(doc.fileName)}</div>
+          <div class="doc-item-meta">
+            <span class="doc-ext-pill">${escapeHtml(ext)}</span>
+            <span>${(doc.totalChunks || 0).toLocaleString()} chunks</span>
+            <span>• ${(doc.totalCharacters || 0).toLocaleString()} chars</span>
+          </div>
+        </div>
+        <button type="button" class="doc-del-btn" data-remove-id="${escapeHtml(doc.id)}" title="Remove this document from memory">✕</button>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.doc-toggle-cb').forEach(cb => {
+    cb.addEventListener('change', async () => {
+      const id = cb.dataset.docId;
+      try {
+        const res = await fetch('/api/document/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, enabled: cb.checked })
+        });
+        if (!res.ok) throw new Error('Toggle failed');
+        await loadDocumentStatus();
+      } catch (err) {
+        cb.checked = !cb.checked;
+        showToast(err.message || 'Unable to update document selection.', 'error');
+      }
+    });
+  });
+
+  listEl.querySelectorAll('.doc-del-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.removeId;
+      try {
+        const res = await fetch('/api/document/remove', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        if (!res.ok) throw new Error('Remove failed');
+        await loadDocumentStatus();
+        showToast('Document removed from memory.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Unable to remove document.', 'error');
+      }
+    });
+  });
 }
 
 async function loadDocumentStatus() {
@@ -998,39 +1232,52 @@ async function loadDocumentStatus() {
     const typeBadge = document.getElementById('statusTypeBadge');
     const chatSubtitle = document.getElementById('chatDocSubtitle');
 
-    if (!data.loaded) {
+    loadedDocuments = Array.isArray(data.documents) ? data.documents : [];
+
+    if (!data.loaded || loadedDocuments.length === 0) {
       statusElement.className = 'status';
-      statusElement.textContent = 'No document loaded. Upload a file above to begin.';
+      statusElement.textContent = 'No documents loaded. Upload one or more files above to begin.';
       statsGrid.classList.add('hidden');
       typeBadge.classList.add('hidden');
       topDot.classList.remove('ok');
-      topText.textContent = 'No document loaded';
-      chatSubtitle.textContent = '✓ Answers strictly grounded in your uploaded document';
+      topText.textContent = 'No documents loaded';
+      topText.title = 'No documents loaded';
+      chatSubtitle.textContent = '✓ Answers strictly grounded in your uploaded documents';
       document.getElementById('chunksCard').classList.add('hidden');
+      renderDocumentLibrary([]);
+      renderStarterPrompts(0);
       return;
     }
 
-    const ext = getFileExt(data.fileName);
-    statusElement.className = 'status loaded';
-    statusElement.innerHTML = `
-      <strong>✓ Document Indexed &amp; Ready</strong><br>
-      File: <strong>${escapeHtml(data.fileName)}</strong>
-      ${data.uploadedAt ? `<br>Uploaded: ${escapeHtml(new Date(data.uploadedAt).toLocaleString())}` : ''}
-    `;
+    const totalDocs = data.totalDocuments || loadedDocuments.length;
+    const activeDocs = data.activeDocuments ?? loadedDocuments.filter(d => d.enabled !== false).length;
 
-    document.getElementById('statFormat').textContent = ext;
+    statusElement.className = 'status loaded';
+    statusElement.innerHTML =
+      totalDocs === 1
+        ? `<strong>✓ 1 Document Indexed &amp; Ready</strong><br>File: <strong>${escapeHtml(loadedDocuments[0].fileName)}</strong>`
+        : `<strong>✓ ${activeDocs} of ${totalDocs} Documents Active in Context</strong><br>Check/uncheck individual files below to scope AI answers.`;
+
+    document.getElementById('statDocs').textContent = `${activeDocs}/${totalDocs}`;
     document.getElementById('statChunks').textContent = (data.totalChunks || 0).toLocaleString();
     document.getElementById('statChars').textContent = (data.totalCharacters || 0).toLocaleString();
     statsGrid.classList.remove('hidden');
 
-    typeBadge.textContent = ext;
+    typeBadge.textContent = `${totalDocs} doc${totalDocs === 1 ? '' : 's'}`;
     typeBadge.classList.remove('hidden');
     topDot.classList.add('ok');
-    topText.textContent = data.fileName;
-    topText.title = data.fileName;
-    chatSubtitle.textContent = `✓ Grounded in ${data.fileName} (${data.totalChunks} chunks)`;
-    chatSubtitle.title = `Grounded in ${data.fileName} (${data.totalChunks} chunks)`;
+    const topLabel = totalDocs === 1 ? loadedDocuments[0].fileName : `${activeDocs} of ${totalDocs} documents loaded`;
+    topText.textContent = topLabel;
+    topText.title = loadedDocuments.map(d => d.fileName).join('\n');
 
+    const subtitleText = totalDocs === 1
+      ? `✓ Grounded in ${loadedDocuments[0].fileName} (${data.totalChunks} chunks)`
+      : `✓ Grounded across ${activeDocs} active document${activeDocs === 1 ? '' : 's'} (${data.totalChunks} total chunks)`;
+    chatSubtitle.textContent = subtitleText;
+    chatSubtitle.title = loadedDocuments.filter(d => d.enabled !== false).map(d => d.fileName).join(', ');
+
+    renderDocumentLibrary(loadedDocuments);
+    renderStarterPrompts(activeDocs);
     await loadChunksPreview();
   } catch {
     const statusElement = document.getElementById('documentStatus');
@@ -1039,22 +1286,49 @@ async function loadDocumentStatus() {
   }
 }
 
-function updateSelectedFilePreview(file) {
-  const box = document.getElementById('selectedFileBox');
-  if (!file) {
-    box.classList.add('hidden');
+function renderQueuedFiles() {
+  const listEl = document.getElementById('queuedFilesList');
+  if (!queuedFiles.length) {
+    listEl.classList.add('hidden');
+    listEl.innerHTML = '';
     return;
   }
-  document.getElementById('selectedFileName').textContent = `📎 ${file.name}`;
-  document.getElementById('selectedFileSize').textContent = formatFileSize(file.size);
-  box.classList.remove('hidden');
+
+  listEl.classList.remove('hidden');
+  listEl.innerHTML = queuedFiles.map((file, idx) => `
+    <div class="queued-item">
+      <span class="queued-item-name" title="${escapeHtml(file.name)}">📎 ${escapeHtml(file.name)}</span>
+      <span class="selected-file-size">${formatFileSize(file.size)}</span>
+      <button type="button" class="queued-remove" data-queue-idx="${idx}" title="Remove from queue">✕</button>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('.queued-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.queueIdx);
+      queuedFiles.splice(idx, 1);
+      renderQueuedFiles();
+    });
+  });
+}
+
+function addFilesToQueue(fileList) {
+  const incoming = Array.from(fileList || []);
+  for (const f of incoming) {
+    const exists = queuedFiles.some(q => q.name === f.name && q.size === f.size);
+    if (!exists) queuedFiles.push(f);
+  }
+  renderQueuedFiles();
 }
 
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('documentFile');
 
 fileInput.addEventListener('change', () => {
-  updateSelectedFilePreview(fileInput.files[0]);
+  if (fileInput.files?.length) {
+    addFilesToQueue(fileInput.files);
+    fileInput.value = '';
+  }
 });
 
 dropzone.addEventListener('dragover', (e) => {
@@ -1068,8 +1342,7 @@ dropzone.addEventListener('drop', (e) => {
   e.preventDefault();
   dropzone.classList.remove('dragover');
   if (e.dataTransfer?.files?.length) {
-    fileInput.files = e.dataTransfer.files;
-    updateSelectedFilePreview(e.dataTransfer.files[0]);
+    addFilesToQueue(e.dataTransfer.files);
   }
 });
 
@@ -1136,6 +1409,7 @@ document.getElementById('starterPrompts').addEventListener('click', (e) => {
 });
 
 document.getElementById('chunkSearch').addEventListener('input', renderChunkPreview);
+document.getElementById('chunkDocFilter').addEventListener('change', renderChunkPreview);
 
 document.getElementById('clearChatBtn').addEventListener('click', () => {
   document.getElementById('chatMessages').innerHTML = `
@@ -1174,7 +1448,7 @@ document.getElementById('coverageAnalysisBtn').addEventListener('click', async (
 });
 
 document.getElementById('resetDocumentBtn').addEventListener('click', async () => {
-  if (!confirm('Start a new document context?')) return;
+  if (!confirm('Clear ALL loaded documents from memory?')) return;
 
   try {
     const response = await fetch('/api/document/reset', { method: 'POST' });
@@ -1184,58 +1458,95 @@ document.getElementById('resetDocumentBtn').addEventListener('click', async () =
     document.getElementById('chatMessages').innerHTML = `
       <div class="empty-state" id="emptyChatState">
         <div class="empty-state-icon">📄</div>
-        <h4>Ready to analyze your document</h4>
-        <p>Upload a PDF, Word document, Markdown, or text file on the left, then ask questions or run Coverage Analysis.</p>
+        <h4>Ready to analyze your documents</h4>
+        <p>Upload one or more PDF, Word, Markdown, or text files on the left, then ask questions or run Coverage Analysis.</p>
       </div>
     `;
     fileInput.value = '';
-    updateSelectedFilePreview(null);
+    queuedFiles = [];
+    renderQueuedFiles();
     document.getElementById('documentQuestion').value = '';
     await loadDocumentStatus();
-    showToast('Document context cleared.', 'success');
+    showToast('All documents cleared from memory.', 'success');
   } catch (err) {
     showToast(err.message || 'Failed to reset context.', 'error');
   }
 });
 
 document.getElementById('uploadDocumentBtn').addEventListener('click', async () => {
-  const file = fileInput.files[0];
-  if (!file) {
-    showToast('Please select a document first.', 'error');
+  if (queuedFiles.length === 0) {
+    showToast('Please select or drop one or more documents first.', 'error');
     return;
   }
 
   const btn = document.getElementById('uploadDocumentBtn');
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin">⟳</span> Uploading &amp; Indexing...';
+
+  const filesToUpload = queuedFiles.slice();
+  const uploadedSummaries = [];
+  const failedFiles = [];
 
   try {
-    const response = await fetch('/api/document/upload', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'X-File-Name': encodeURIComponent(file.name)
-      },
-      body: file
-    });
+    for (let i = 0; i < filesToUpload.length; i++) {
+      const file = filesToUpload[i];
+      btn.innerHTML = `<span class="spin">⟳</span> Uploading ${i + 1}/${filesToUpload.length}: ${escapeHtml(file.name.slice(0, 24))}...`;
+      try {
+        const response = await fetch('/api/document/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-File-Name': encodeURIComponent(file.name)
+          },
+          body: file
+        });
 
-    const result = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
-    if (!response.ok) {
-      throw new Error(result.error || 'Upload failed.');
+        const result = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+        if (!response.ok) {
+          throw new Error(result.error || 'Upload failed.');
+        }
+
+        uploadedSummaries.push({
+          fileName: file.name,
+          characters: result.characters || 0,
+          chunks: result.document?.totalChunks || 0
+        });
+      } catch (fileErr) {
+        failedFiles.push(`${file.name}: ${fileErr.message}`);
+      }
     }
 
+    queuedFiles = [];
+    renderQueuedFiles();
     await loadDocumentStatus();
-    showToast(`Uploaded "${file.name}" (${(result.characters || 0).toLocaleString()} chars).`, 'success');
 
-    appendChatMessage({
-      role: 'assistant',
-      text: `Document **${file.name}** has been uploaded and indexed (${(result.characters || 0).toLocaleString()} characters extracted). Ask any question below or click **Coverage Analysis**.`
-    });
-  } catch (err) {
-    showToast(err.message || 'Upload failed.', 'error');
+    if (uploadedSummaries.length > 0) {
+      const totalChars = uploadedSummaries.reduce((s, x) => s + x.characters, 0);
+      showToast(
+        `Added ${uploadedSummaries.length} document${uploadedSummaries.length === 1 ? '' : 's'} (${totalChars.toLocaleString()} chars).`,
+        'success'
+      );
+
+      const summaryList = uploadedSummaries
+        .map(u => `- **${u.fileName}** (${u.chunks} chunks, ${u.characters.toLocaleString()} chars)`)
+        .join('\n');
+
+      appendChatMessage({
+        role: 'assistant',
+        text: `Added ${uploadedSummaries.length} document${uploadedSummaries.length === 1 ? '' : 's'} to the in-memory library (**${loadedDocuments.length} total loaded**):\n${summaryList}\n\nYou can upload more files anytime, toggle individual files on/off on the left, or ask cross-document questions below.`
+      });
+    }
+
+    if (failedFiles.length > 0) {
+      showToast(`Failed: ${failedFiles[0]}`, 'error');
+      appendChatMessage({
+        role: 'assistant',
+        text: `Some files could not be indexed:\n${failedFiles.map(f => `- ${f}`).join('\n')}`,
+        isError: true
+      });
+    }
   } finally {
     btn.disabled = false;
-    btn.textContent = '⬆️ Upload & Index Document';
+    btn.textContent = '⬆️ Upload & Add to Context';
   }
 });
 
