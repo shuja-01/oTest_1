@@ -19,6 +19,7 @@ Application Knowledge Hub uses a **zero-framework Node.js HTTP server** (`server
 | `lib/document-service.js` | Extracts text from `.pdf`, `.docx`, `.txt`, and `.md` buffers (`extractTextFromDocument`), builds chunks (`setDocumentContext`), and performs keyword/relevance search (`searchRelevantChunks`). |
 | `lib/bitbucket-client.js` | Bitbucket Data Center REST API 1.0 client (repos, details, default branch, branches, commits, pull requests, paginated file trees, raw file contents) reusing the Jira session or optional `BITBUCKET_TOKEN`. |
 | `lib/bitbucket-service.js` | Prioritizes source/config files (`selectFilesForIndexing`), builds searchable repository/code/commit/PR chunks in memory, and scores relevant chunks for codebase Q&A (`searchBitbucketChunks`). |
+| `lib/bitbucket-diagram-service.js` | Builds a repository architecture digest from indexed Bitbucket files, generates GitDiagram-style Mermaid + structured node/edge graphs via `callInternalLlm` (with deterministic static fallback), caches diagrams in memory, and serves indexed file previews. |
 | `lib/confluence-client.js` | Confluence Data Center REST client (spaces, space pages, page content with `body.view`/`body.storage`, child pages, comments, attachments, labels, CQL search, `_links.next` pagination, HTML-to-plain-text conversion) reusing the Jira session or optional `CONFLUENCE_TOKEN`. |
 | `lib/confluence-service.js` | Stores loaded Confluence pages/comments/attachments in memory, builds searchable chunks, and retrieves top-ranked excerpts (`searchConfluenceChunks`). |
 
@@ -72,7 +73,9 @@ Application Knowledge Hub uses a **zero-framework Node.js HTTP server** (`server
 | `GET` | `/api/bitbucket/branches?projectKey=...&repoSlug=...` | Jira session | Lists branches and detects the default branch |
 | `POST` | `/api/bitbucket/load` | Jira session | Indexes repo details, branches, commits, PRs, and up to `maxFiles` prioritized source files |
 | `POST` | `/api/bitbucket/chat` | Loaded repo | Grounded AI Q&A over top 8 repository chunks |
-| `POST` | `/api/bitbucket/reset` | None | Clears Bitbucket context from server memory |
+| `POST` | `/api/bitbucket/diagram` | Loaded repo | Generates (or serves cached) interactive flow diagram (`architecture`, `dataflow`, `dependencies`, `sequence`) from indexed files |
+| `GET` | `/api/bitbucket/file-preview?path=...` | Loaded repo | Returns an indexed file's excerpt from server memory for the diagram Component Inspector |
+| `POST` | `/api/bitbucket/reset` | None | Clears Bitbucket context and diagram cache from server memory |
 
 ### Confluence Knowledge Base APIs
 | Method | Route | Auth | Description |

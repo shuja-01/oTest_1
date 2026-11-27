@@ -41,6 +41,12 @@
 - **Strict Grounding Rules:** The assistant cites exact file paths, commit IDs, branch names, and PR numbers from the indexed excerpts and refuses to invent code that is not present.
 - **Starter Prompts & Citations:** One-click prompts for summarizing repository architecture, listing main modules/entry points, reviewing recent commits, and summarizing PRs — each answer includes numbered source previews and a **Copy** button.
 
+### 5. Interactive Flow Diagram Studio (`bitbucket-diagram.html` + `bitbucket-diagram.js`)
+- Once a repository is loaded, the **🔀 View Flow Diagram** button appears in `bitbucket-hub.html` and opens `/bitbucket-diagram.html`.
+- Generates a **GitDiagram-style interactive architecture flowchart** strictly from the already-indexed in-memory repository files (zero extra Bitbucket API calls).
+- Supports **4 diagram modes** (`Architecture Flowchart`, `Request & Data Flow`, `Module Dependencies`, `Sequence Diagram`), custom focus instructions, pan/zoom/fit canvas controls, clickable component inspection with file previews, Mermaid code copy, and **SVG / PNG export**.
+- Includes an automatic **Built-in Interactive SVG Renderer** fallback so diagrams render cleanly even if Mermaid CDN access is blocked behind a corporate firewall.
+
 ---
 
 ## How Smart File Selection & Chunking Works
