@@ -53,7 +53,10 @@ const {
 } = require('./lib/confluence-client');
 
 const {
+  addConfluenceContext,
   setConfluenceContext,
+  removeConfluencePage,
+  toggleConfluencePage,
   getConfluenceStatus,
   resetConfluenceContext,
   searchConfluenceChunks
@@ -1346,19 +1349,31 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
       }
 
       const body = await readJson(req);
-      const rawPageInput = (body?.pageId || body?.pageInput || '').trim();
-      const parsedInput = parseConfluenceInput(rawPageInput);
-      let resolvedPageId = parsedInput.pageId;
-      const spaceKey = (body?.spaceKey || parsedInput.spaceKey || '').trim();
-      const parsedTitle = parsedInput.title;
+      const append = body?.append !== false;
       const includeChildren = body?.includeChildren !== false;
       const includeComments = body?.includeComments !== false;
       const includeAttachments = body?.includeAttachments !== false;
       const maxPages = Math.min(Math.max(Number(body?.maxPages) || 10, 1), 30);
 
-      if (!resolvedPageId && !parsedTitle && !spaceKey) {
+      // Accept multiple Page URLs/IDs via array `pageInputs` or newline/comma-separated `pageInput`/`pageId`
+      let rawInputs = [];
+      if (Array.isArray(body?.pageInputs)) {
+        rawInputs = body.pageInputs.map(x => String(x || '').trim()).filter(Boolean);
+      } else {
+        const single = String(body?.pageId || body?.pageInput || '').trim();
+        if (single) {
+          rawInputs = single
+            .split(/[\r\n]+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+        }
+      }
+
+      const explicitSpaceKey = String(body?.spaceKey || '').trim();
+
+      if (rawInputs.length === 0 && !explicitSpaceKey) {
         return send(res, 400, {
-          error: 'Provide a valid Confluence Page URL/ID or a Space Key.'
+          error: 'Provide one or more Confluence Page URLs/IDs, or a Space Key.'
         });
       }
 
@@ -1369,61 +1384,47 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
         buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined
       };
 
-      // Resolve title-based URLs like viewpage.action?spaceKey=...&title=... or /display/SPACE/Title
-      if (!resolvedPageId && parsedTitle) {
-        const matched = await findPageBySpaceAndTitle({
-          ...confAuth,
-          spaceKey,
-          title: parsedTitle
-        });
-        if (!matched) {
-          return send(res, 404, {
-            error: `Confluence page not found for title "${parsedTitle}"${spaceKey ? ` in space "${spaceKey}"` : ''}.`
-          });
-        }
-        resolvedPageId = matched.id;
-      }
-
       const loadedPages = [];
       const loadedAttachments = [];
       const loadedComments = [];
+      const failedInputs = [];
       let rootPageId = '';
       let rootPageTitle = '';
-      let activeSpaceKey = spaceKey;
-      let activeSpaceName = spaceKey;
-      let loadMode = 'space';
+      let activeSpaceKey = explicitSpaceKey;
+      let activeSpaceName = explicitSpaceKey;
+      let loadMode = rawInputs.length > 0 ? 'page' : 'space';
 
-      if (resolvedPageId) {
-        loadMode = 'page';
-        const rootPage = await getPageById({ ...confAuth, pageId: resolvedPageId, includeBody: true });
-        const rootLabels = await getPageLabels({ ...confAuth, pageId: resolvedPageId }).catch(() => []);
-        rootPage.labels = rootLabels;
-        loadedPages.push(rootPage);
+      const loadSinglePageAndExtras = async (targetPageId) => {
+        const pageObj = await getPageById({ ...confAuth, pageId: targetPageId, includeBody: true });
+        pageObj.labels = await getPageLabels({ ...confAuth, pageId: targetPageId }).catch(() => []);
+        loadedPages.push(pageObj);
 
-        rootPageId = rootPage.id;
-        rootPageTitle = rootPage.title;
-        activeSpaceKey = rootPage.spaceKey || spaceKey;
-        activeSpaceName = rootPage.spaceName || activeSpaceKey;
+        if (!rootPageId) {
+          rootPageId = pageObj.id;
+          rootPageTitle = pageObj.title;
+        }
+        activeSpaceKey = pageObj.spaceKey || activeSpaceKey;
+        activeSpaceName = pageObj.spaceName || activeSpaceKey;
 
         const extraFetches = [];
         if (includeAttachments) {
           extraFetches.push(
-            getPageAttachments({ ...confAuth, pageId: resolvedPageId, limit: 50 })
-              .then(list => list.forEach(a => loadedAttachments.push({ ...a, pageTitle: rootPage.title })))
+            getPageAttachments({ ...confAuth, pageId: targetPageId, limit: 50 })
+              .then(list => list.forEach(a => loadedAttachments.push({ ...a, pageId: pageObj.id, pageTitle: pageObj.title })))
               .catch(() => {})
           );
         }
         if (includeComments) {
           extraFetches.push(
-            getPageComments({ ...confAuth, pageId: resolvedPageId, limit: 50 })
-              .then(list => list.forEach(c => loadedComments.push({ ...c, pageTitle: rootPage.title })))
+            getPageComments({ ...confAuth, pageId: targetPageId, limit: 50 })
+              .then(list => list.forEach(c => loadedComments.push({ ...c, pageId: pageObj.id, pageTitle: pageObj.title })))
               .catch(() => {})
           );
         }
         await Promise.all(extraFetches);
 
         if (includeChildren) {
-          const children = await getChildPages({ ...confAuth, pageId: resolvedPageId, limit: 15 }).catch(() => []);
+          const children = await getChildPages({ ...confAuth, pageId: targetPageId, limit: 15 }).catch(() => []);
           for (const child of children) {
             try {
               const childPage = await getPageById({ ...confAuth, pageId: child.id, includeBody: true });
@@ -1434,19 +1435,64 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
             }
           }
         }
+      };
+
+      if (rawInputs.length > 0) {
+        for (const item of rawInputs) {
+          try {
+            const parsed = parseConfluenceInput(item);
+            let targetId = parsed.pageId;
+            const itemSpace = explicitSpaceKey || parsed.spaceKey;
+
+            if (!targetId && parsed.title) {
+              const matched = await findPageBySpaceAndTitle({
+                ...confAuth,
+                spaceKey: itemSpace,
+                title: parsed.title
+              });
+              if (!matched) {
+                throw new Error(`Page not found for title "${parsed.title}"${itemSpace ? ` in space "${itemSpace}"` : ''}.`);
+              }
+              targetId = matched.id;
+            }
+
+            if (targetId) {
+              await loadSinglePageAndExtras(targetId);
+            } else if (itemSpace) {
+              const spacePages = await listSpacePages({ ...confAuth, spaceKey: itemSpace, limit: maxPages });
+              for (const p of spacePages) {
+                try {
+                  const fullPage = await getPageById({ ...confAuth, pageId: p.id, includeBody: true });
+                  fullPage.labels = await getPageLabels({ ...confAuth, pageId: p.id }).catch(() => []);
+                  loadedPages.push(fullPage);
+                  activeSpaceKey = fullPage.spaceKey || itemSpace;
+                  activeSpaceName = fullPage.spaceName || activeSpaceKey;
+                  if (includeAttachments) {
+                    const atts = await getPageAttachments({ ...confAuth, pageId: p.id, limit: 20 }).catch(() => []);
+                    atts.forEach(a => loadedAttachments.push({ ...a, pageId: fullPage.id, pageTitle: fullPage.title }));
+                  }
+                } catch {}
+              }
+            } else {
+              throw new Error('Could not extract Page ID, title, or Space Key from input.');
+            }
+          } catch (itemErr) {
+            failedInputs.push({ input: item, error: itemErr.message || 'Failed to load' });
+          }
+        }
       } else {
-        const spacePages = await listSpacePages({ ...confAuth, spaceKey, limit: maxPages });
+        const spacePages = await listSpacePages({ ...confAuth, spaceKey: explicitSpaceKey, limit: maxPages });
         for (const p of spacePages) {
           try {
             const fullPage = await getPageById({ ...confAuth, pageId: p.id, includeBody: true });
             fullPage.labels = await getPageLabels({ ...confAuth, pageId: p.id }).catch(() => []);
             loadedPages.push(fullPage);
-            activeSpaceKey = fullPage.spaceKey || spaceKey;
+            activeSpaceKey = fullPage.spaceKey || explicitSpaceKey;
             activeSpaceName = fullPage.spaceName || activeSpaceKey;
 
             if (includeAttachments) {
               const atts = await getPageAttachments({ ...confAuth, pageId: p.id, limit: 20 }).catch(() => []);
-              atts.forEach(a => loadedAttachments.push({ ...a, pageTitle: fullPage.title }));
+              atts.forEach(a => loadedAttachments.push({ ...a, pageId: fullPage.id, pageTitle: fullPage.title }));
             }
           } catch {
             // Skip unreadable pages cleanly
@@ -1454,7 +1500,14 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
         }
       }
 
-      setConfluenceContext({
+      if (loadedPages.length === 0) {
+        return send(res, 404, {
+          error: failedInputs[0]?.error || 'No Confluence pages could be loaded from the provided input.',
+          failedInputs
+        });
+      }
+
+      const mergeResult = addConfluenceContext({
         mode: loadMode,
         spaceKey: activeSpaceKey,
         spaceName: activeSpaceName,
@@ -1462,9 +1515,49 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
         rootPageTitle,
         pages: loadedPages,
         attachments: loadedAttachments,
-        comments: loadedComments
+        comments: loadedComments,
+        append
       });
 
+      return send(res, 200, {
+        success: true,
+        addedCount: mergeResult.addedCount,
+        updatedCount: mergeResult.updatedCount,
+        failedInputs,
+        ...getConfluenceStatus(session)
+      });
+    }
+
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/confluence/remove'
+    ) {
+      const body = await readJson(req);
+      const pageId = String(body?.pageId || '').trim();
+      if (!pageId) {
+        return send(res, 400, { error: 'pageId is required.' });
+      }
+      const resRemove = removeConfluencePage(pageId);
+      return send(res, 200, {
+        success: true,
+        removed: resRemove.removed,
+        ...getConfluenceStatus(session)
+      });
+    }
+
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/confluence/toggle'
+    ) {
+      const body = await readJson(req);
+      const pageId = String(body?.pageId || '').trim();
+      if (!pageId) {
+        return send(res, 400, { error: 'pageId is required.' });
+      }
+      const resToggle = toggleConfluencePage(pageId, body?.enabled !== false);
+      if (!resToggle.found) {
+        return send(res, 404, { error: 'Confluence page not found in memory.' });
+      }
       return send(res, 200, {
         success: true,
         ...getConfluenceStatus(session)
@@ -1485,8 +1578,11 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
       if (!status.loaded) {
         return send(res, 400, { error: 'Please load Confluence pages first.' });
       }
+      if (!status.hasActivePages) {
+        return send(res, 400, { error: 'All loaded Confluence pages are unchecked. Enable at least one page on the left.' });
+      }
 
-      const matches = searchConfluenceChunks(question, 8);
+      const matches = searchConfluenceChunks(question, 10);
       if (matches.length === 0) {
         return send(res, 200, {
           answer: 'The answer was not found in the loaded Confluence pages.',

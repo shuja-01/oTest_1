@@ -604,22 +604,28 @@ main{
           <button class="tab-btn" data-mode="search">🔍 Search / Jira Key</button>
         </div>
 
-        <!-- Mode 1: Page URL or Page ID -->
+        <!-- Mode 1: Page URL(s) or Page ID(s) -->
         <div id="modePage">
           <div class="field">
-            <label>CONFLUENCE PAGE URL OR PAGE ID</label>
-            <input id="pageInput" class="control" placeholder="Paste full Confluence page URL or numeric Page ID" />
+            <label>CONFLUENCE PAGE URL(S) OR PAGE ID(S) — ONE PER LINE</label>
+            <textarea
+              id="pageInput"
+              class="control"
+              rows="3"
+              style="height:auto;padding:9px 11px;resize:vertical;line-height:1.45"
+              placeholder="Paste one or more Confluence page URLs or numeric Page IDs (one per line)&#10;New pages are added to your loaded library in memory."
+            ></textarea>
           </div>
 
           <div class="checkbox-row">
-            <label><input type="checkbox" id="includeChildrenCheck" checked /> Include direct child pages (up to 15)</label>
+            <label><input type="checkbox" id="includeChildrenCheck" checked /> Include direct child pages (up to 15 per page)</label>
             <label><input type="checkbox" id="includeCommentsCheck" checked /> Include page comments</label>
             <label><input type="checkbox" id="includeAttachmentsCheck" checked /> Include page attachments metadata</label>
           </div>
 
           <div class="action-row">
-            <button id="loadPageBtn" class="btn primary" style="flex:1">🧠 Load Page Knowledge</button>
-            <button id="resetConfluenceBtn" class="btn">🔄 Reset</button>
+            <button id="loadPageBtn" class="btn primary" style="flex:1">➕ Add Page(s) to Context</button>
+            <button id="resetConfluenceBtn" class="btn" title="Clear all loaded Confluence pages">🔄 Clear All</button>
           </div>
         </div>
 
@@ -663,7 +669,7 @@ main{
             </select>
           </div>
 
-          <button id="loadSpaceBtn" class="btn primary" style="width:100%">🧠 Load Space / Selected Page</button>
+          <button id="loadSpaceBtn" class="btn primary" style="width:100%">➕ Add Space / Selected Page</button>
         </div>
 
         <!-- Mode 3: CQL Search / Jira Issue Key -->
@@ -874,16 +880,58 @@ function renderInsights() {
   if (activeInsightTab === 'pages') {
     const pages = currentStatus.pages || [];
     listEl.innerHTML = pages.length
-      ? pages.map(p => `
-          <div class="insight-item">
-            <div>
-              <strong>${escapeHtml(p.title)}</strong>
-              <div class="muted" style="font-size:11px;margin-top:2px">ID: ${escapeHtml(p.id)} • v${p.version}${p.lastUpdatedBy ? ` • ${escapeHtml(p.lastUpdatedBy)}` : ''}</div>
+      ? pages.map(p => {
+          const enabled = p.enabled !== false;
+          return `
+            <div class="insight-item" style="align-items:flex-start;opacity:${enabled ? '1' : '0.58'}">
+              <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0">
+                <input type="checkbox" class="conf-page-toggle" data-page-id="${escapeHtml(p.id)}" ${enabled ? 'checked' : ''} style="margin-top:3px;accent-color:#2563eb;cursor:pointer" title="Include/exclude this page in AI Q&A" />
+                <div style="min-width:0;flex:1;overflow-wrap:anywhere">
+                  <strong>${escapeHtml(p.title)}</strong>
+                  <div class="muted" style="font-size:11px;margin-top:2px">${escapeHtml(p.spaceKey || '')} • ID: ${escapeHtml(p.id)} • v${p.version} • ${(p.charCount || 0).toLocaleString()} chars</div>
+                </div>
+              </div>
+              <button type="button" class="conf-page-remove" data-remove-page="${escapeHtml(p.id)}" style="border:0;background:transparent;color:#94a3b8;font-weight:700;padding:2px 6px;border-radius:6px;cursor:pointer" title="Remove this page from memory">✕</button>
             </div>
-            <span class="pill-badge">${(p.charCount || 0).toLocaleString()} chars</span>
-          </div>
-        `).join('')
+          `;
+        }).join('')
       : '<div class="muted">No pages loaded.</div>';
+
+    listEl.querySelectorAll('.conf-page-toggle').forEach(cb => {
+      cb.addEventListener('change', async () => {
+        try {
+          const res = await fetch('/api/confluence/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pageId: cb.dataset.pageId, enabled: cb.checked })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Toggle failed');
+          renderStatus(data);
+        } catch (err) {
+          cb.checked = !cb.checked;
+          showToast(err.message || 'Unable to toggle page.', 'error');
+        }
+      });
+    });
+
+    listEl.querySelectorAll('.conf-page-remove').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/confluence/remove', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pageId: btn.dataset.removePage })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Remove failed');
+          renderStatus(data);
+          showToast('Page removed from Confluence context.', 'success');
+        } catch (err) {
+          showToast(err.message || 'Unable to remove page.', 'error');
+        }
+      });
+    });
     return;
   }
 
@@ -949,14 +997,15 @@ function renderStatus(data) {
     return;
   }
 
+  const activePages = data.activePages ?? data.totalPages ?? 0;
   statusEl.className = 'status loaded';
   statusEl.innerHTML = `
-    <strong>✓ Confluence Knowledge Loaded</strong><br>
-    ${data.rootPageTitle ? `Page: <strong>${escapeHtml(data.rootPageTitle)}</strong><br>` : ''}
-    Space: <strong>${escapeHtml(data.spaceName || data.spaceKey || '—')}</strong> (${escapeHtml(data.spaceKey || '—')})
+    <strong>✓ ${activePages} of ${data.totalPages} Confluence Page(s) Active</strong><br>
+    ${data.rootPageTitle && data.totalPages === 1 ? `Page: <strong>${escapeHtml(data.rootPageTitle)}</strong><br>` : ''}
+    Space(s): <strong>${escapeHtml(data.spaceName || data.spaceKey || '—')}</strong>
   `;
 
-  document.getElementById('statPages').textContent = data.totalPages || 0;
+  document.getElementById('statPages').textContent = `${activePages}/${data.totalPages || 0}`;
   document.getElementById('statChunks').textContent = data.totalChunks || 0;
   document.getElementById('statAttachments').textContent = data.totalAttachments || 0;
   document.getElementById('statComments').textContent = data.totalComments || 0;
@@ -967,7 +1016,7 @@ function renderStatus(data) {
     spaceBadge.textContent = data.spaceKey;
     spaceBadge.classList.remove('hidden');
   }
-  chatSubtitle.textContent = `✓ Grounded in ${data.totalPages} Confluence page(s) (${data.totalChunks} chunks)`;
+  chatSubtitle.textContent = `✓ Grounded across ${activePages} active Confluence page(s) (${data.totalChunks} chunks)`;
   renderInsights();
 }
 
@@ -1002,10 +1051,16 @@ async function loadConfluenceByPayload(payload, triggerBtn, originalLabel) {
     if (!res.ok) throw new Error(data.error || 'Failed to load Confluence content.');
 
     renderStatus(data);
-    showToast(`Loaded ${data.totalPages} Confluence page(s) (${data.totalChunks} chunks).`, 'success');
+    const addedInfo = typeof data.addedCount === 'number'
+      ? `Added ${data.addedCount} new page(s)${data.updatedCount ? `, updated ${data.updatedCount}` : ''} — `
+      : '';
+    showToast(`${addedInfo}${data.totalPages} total Confluence page(s) in memory.`, 'success');
+    const failedNote = Array.isArray(data.failedInputs) && data.failedInputs.length
+      ? `\n\nCould not load ${data.failedInputs.length} item(s):\n${data.failedInputs.map(f => `- ${f.input}: ${f.error}`).join('\n')}`
+      : '';
     appendMessage({
       role: 'assistant',
-      text: `Loaded **${data.totalPages}** Confluence page(s)${data.rootPageTitle ? ` starting from **${data.rootPageTitle}**` : ''}${data.spaceKey ? ` in space \`${data.spaceKey}\`` : ''} (${data.totalChunks} chunks, ${data.totalComments} comments, ${data.totalAttachments} attachments). Ask any question below!`
+      text: `${addedInfo}**${data.totalPages}** Confluence page(s) are now loaded in memory (${data.totalChunks} chunks, ${data.totalComments} comments, ${data.totalAttachments} attachments). You can add more Confluence URLs/spaces anytime or ask cross-page questions below!${failedNote}`
     });
   } catch (err) {
     statusEl.className = 'status error';
@@ -1041,19 +1096,21 @@ document.querySelectorAll('.insight-tabs .tab-btn').forEach(btn => {
   });
 });
 
-// Mode 1: Load by Page URL / ID
-document.getElementById('loadPageBtn').addEventListener('click', () => {
-  const pageInput = document.getElementById('pageInput').value.trim();
-  if (!pageInput) {
-    showToast('Enter a Confluence Page URL or Page ID first.', 'error');
+// Mode 1: Add one or more Page URLs / IDs (one per line)
+document.getElementById('loadPageBtn').addEventListener('click', async () => {
+  const raw = document.getElementById('pageInput').value.trim();
+  if (!raw) {
+    showToast('Paste one or more Confluence Page URLs or Page IDs first.', 'error');
     return;
   }
-  loadConfluenceByPayload({
-    pageInput,
+  await loadConfluenceByPayload({
+    pageInput: raw,
+    append: true,
     includeChildren: document.getElementById('includeChildrenCheck').checked,
     includeComments: document.getElementById('includeCommentsCheck').checked,
     includeAttachments: document.getElementById('includeAttachmentsCheck').checked
-  }, document.getElementById('loadPageBtn'), '🧠 Load Page Knowledge');
+  }, document.getElementById('loadPageBtn'), '➕ Add Page(s) to Context');
+  document.getElementById('pageInput').value = '';
 });
 
 // Mode 2: Browse spaces & pages
@@ -1129,10 +1186,10 @@ document.getElementById('loadSpaceBtn').addEventListener('click', () => {
   }
 
   const payload = selectedPageId
-    ? { pageId: selectedPageId, includeChildren: true, includeComments: true, includeAttachments: true }
-    : { spaceKey, maxPages, includeComments: false, includeAttachments: true };
+    ? { pageId: selectedPageId, append: true, includeChildren: true, includeComments: true, includeAttachments: true }
+    : { spaceKey, append: true, maxPages, includeComments: false, includeAttachments: true };
 
-  loadConfluenceByPayload(payload, document.getElementById('loadSpaceBtn'), '🧠 Load Space / Selected Page');
+  loadConfluenceByPayload(payload, document.getElementById('loadSpaceBtn'), '➕ Add Space / Selected Page');
 });
 
 // Mode 3: Search / Jira Key
@@ -1170,7 +1227,7 @@ document.getElementById('searchConfluenceBtn').addEventListener('click', async (
           <div class="search-item-title">${escapeHtml(p.title)}</div>
           <div class="search-item-meta">${escapeHtml(p.spaceKey)} • ID: ${escapeHtml(p.id)} • v${p.version}${p.lastUpdatedBy ? ` • ${escapeHtml(p.lastUpdatedBy)}` : ''}</div>
         </div>
-        <button class="btn sm primary" data-load-page="${escapeHtml(p.id)}">Load</button>
+        <button class="btn sm primary" data-load-page="${escapeHtml(p.id)}">+ Add</button>
       </div>
     `).join('');
 
@@ -1178,10 +1235,11 @@ document.getElementById('searchConfluenceBtn').addEventListener('click', async (
       loadBtn.addEventListener('click', () => {
         loadConfluenceByPayload({
           pageId: loadBtn.dataset.loadPage,
+          append: true,
           includeChildren: true,
           includeComments: true,
           includeAttachments: true
-        }, loadBtn, 'Load');
+        }, loadBtn, '+ Add');
       });
     });
   } catch (err) {
