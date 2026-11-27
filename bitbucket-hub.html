@@ -575,6 +575,17 @@ main{
         🧠 Load Repository Knowledge
       </button>
 
+      <button
+        id="openFlowDiagramBtn"
+        class="btn hidden"
+        type="button"
+        style="background:linear-gradient(135deg,#0891b2,#4f46e5);color:#fff;border-color:#0891b2"
+        title="Open interactive GitDiagram-style architecture flow diagram for the loaded repository"
+        onclick="window.location.href='/bitbucket-diagram.html'"
+      >
+        🔀 View Flow Diagram
+      </button>
+
       <button id="resetBitbucketBtn" class="btn">
         🔄 Reset Context
       </button>
@@ -582,7 +593,18 @@ main{
   </div>
 
   <div class="card">
-    <h3>Repository Status &amp; Indexed Insights</h3>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <h3 style="margin:0">Repository Status &amp; Indexed Insights</h3>
+      <button
+        id="statusFlowDiagramBtn"
+        class="btn hidden"
+        type="button"
+        style="height:34px;padding:0 13px;font-size:12px;background:linear-gradient(135deg,#0891b2,#4f46e5);color:#fff;border-color:#0891b2"
+        onclick="window.location.href='/bitbucket-diagram.html'"
+      >
+        🔀 Open Flow Diagram Studio
+      </button>
+    </div>
 
     <div class="status" id="repositoryStatus">
       No repository selected.
@@ -769,6 +791,8 @@ function renderStatus(data) {
   const status = document.getElementById('repositoryStatus');
   const metrics = document.getElementById('repoMetrics');
   const insights = document.getElementById('repoInsightsPanel');
+  const flowBtn = document.getElementById('openFlowDiagramBtn');
+  const statusFlowBtn = document.getElementById('statusFlowDiagramBtn');
 
   if (!data.loaded) {
     status.className = 'status';
@@ -777,6 +801,8 @@ function renderStatus(data) {
       : 'Not connected. Please go to Jira Hub and connect first, then return here.';
     metrics.classList.add('hidden');
     insights.classList.add('hidden');
+    if (flowBtn) flowBtn.classList.add('hidden');
+    if (statusFlowBtn) statusFlowBtn.classList.add('hidden');
     return;
   }
 
@@ -797,6 +823,8 @@ function renderStatus(data) {
 
   metrics.classList.remove('hidden');
   insights.classList.remove('hidden');
+  if (flowBtn) flowBtn.classList.remove('hidden');
+  if (statusFlowBtn) statusFlowBtn.classList.remove('hidden');
   renderInsightTab();
 }
 

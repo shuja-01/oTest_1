@@ -12,12 +12,19 @@ const {
 } = require('./lib/bitbucket-client');
 
 const {
+  getBitbucketContext,
   getBitbucketStatus,
   setBitbucketContext,
   resetBitbucketContext,
   selectFilesForIndexing,
   searchBitbucketChunks
 } = require('./lib/bitbucket-service');
+
+const {
+  generateRepositoryDiagram,
+  getIndexedFilePreview,
+  resetDiagramCache
+} = require('./lib/bitbucket-diagram-service');
 
 const {
   parseConfluenceInput,
@@ -435,6 +442,41 @@ const server = http.createServer(async (req, res) => {
 
     if (
       req.method === 'GET' &&
+      req.url === '/bitbucket-diagram.html'
+    ) {
+      const html = await fs.promises.readFile(
+        path.join(__dirname, 'bitbucket-diagram.html'),
+        'utf8'
+      );
+
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8'
+      });
+
+      res.end(html);
+      return;
+    }
+
+    if (
+      req.method === 'GET' &&
+      req.url === '/bitbucket-diagram.js'
+    ) {
+      const js = await fs.promises.readFile(
+        path.join(__dirname, 'bitbucket-diagram.js'),
+        'utf8'
+      );
+
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+
+      res.end(js);
+      return;
+    }
+
+    if (
+      req.method === 'GET' &&
       req.url === '/confluence-hub.html'
     ) {
       const html = await fs.promises.readFile(
@@ -762,6 +804,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      resetDiagramCache();
       setBitbucketContext({
         projectKey,
         repoSlug,
@@ -857,9 +900,60 @@ ${matches.map(m => `### ${m.title}\n${m.content}`).join('\n\n---\n\n')}
 
     if (
       req.method === 'POST' &&
+      req.url === '/api/bitbucket/diagram'
+    ) {
+      const bbContext = getBitbucketContext();
+      if (!bbContext?.loaded) {
+        return send(res, 400, {
+          error: 'Please load a Bitbucket repository first in Bitbucket Hub.'
+        });
+      }
+
+      const body = await readJson(req);
+      const diagram = await generateRepositoryDiagram({
+        context: bbContext,
+        callInternalLlm,
+        diagramType: body?.diagramType || 'architecture',
+        customInstructions: body?.customInstructions || '',
+        forceRefresh: Boolean(body?.forceRefresh)
+      });
+
+      return send(res, 200, diagram);
+    }
+
+    if (
+      req.method === 'GET' &&
+      req.url.startsWith('/api/bitbucket/file-preview')
+    ) {
+      const bbContext = getBitbucketContext();
+      if (!bbContext?.loaded) {
+        return send(res, 400, {
+          error: 'No Bitbucket repository loaded.'
+        });
+      }
+
+      const parsedUrl = new URL(req.url, 'http://localhost');
+      const filePath = (parsedUrl.searchParams.get('path') || '').trim();
+      if (!filePath) {
+        return send(res, 400, { error: 'path query parameter is required.' });
+      }
+
+      const preview = getIndexedFilePreview(bbContext, filePath);
+      if (!preview) {
+        return send(res, 404, {
+          error: `File "${filePath}" is not among the currently indexed files.`
+        });
+      }
+
+      return send(res, 200, preview);
+    }
+
+    if (
+      req.method === 'POST' &&
       req.url === '/api/bitbucket/reset'
     ) {
       resetBitbucketContext();
+      resetDiagramCache();
       return send(res, 200, {
         success: true
       });
