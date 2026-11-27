@@ -1881,8 +1881,13 @@
       </div>
 
       <button id="openQuickGuideBtn" class="btn sm ghost" type="button"
-        data-tip="Open a 4-step walkthrough explaining how to connect Jira, load Program KB, use Workspace Profiles, and ask AI questions.">
+        data-tip="Open a quick 4-step walkthrough popup explaining how to connect Jira, load Program KB, and ask AI questions.">
         ❓ Quick Guide
+      </button>
+
+      <button class="btn sm ghost" type="button" onclick="window.location.href='/how-it-works.html'"
+        data-tip="Open the full interactive How It Works guide with architecture diagram, hub walkthroughs, button cheat sheet &amp; FAQ.">
+        📖 How It Works
       </button>
 
       <button class="btn sm ghost" type="button" onclick="window.location.href='/index.html'"
@@ -1958,6 +1963,10 @@
         <button id="onboardingHubBtn" class="hub-link hub-kt" type="button"
           data-tip="Generate a structured Day-1 New Joiner KT &amp; Onboarding Pack + interactive knowledge quiz from all loaded hubs.">
           <span class="nav-left"><span class="nav-icon">🎓</span> New Joiner KT Pack</span>
+        </button>
+        <button id="howItWorksBtn" class="hub-link" type="button" onclick="window.location.href='/how-it-works.html'"
+          data-tip="Open the complete interactive How It Works page (architecture diagram, workflow steps, button cheat sheet, security &amp; FAQ).">
+          <span class="nav-left"><span class="nav-icon">📖</span> How It Works Guide</span>
         </button>
       </nav>
 
@@ -4014,7 +4023,7 @@
     });
 
     document.querySelectorAll(".nav button").forEach(b => {
-      if (b.id === "documentHubBtn" || b.id === "bitbucketHubBtn" || b.id === "confluenceHubBtn" || b.id === "onboardingHubBtn") return;
+      if (b.id === "documentHubBtn" || b.id === "bitbucketHubBtn" || b.id === "confluenceHubBtn" || b.id === "onboardingHubBtn" || b.id === "howItWorksBtn") return;
       b.onclick = () => {
         document.querySelectorAll(".nav button").forEach(x => x.classList.remove("active"));
         b.classList.add("active");
