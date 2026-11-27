@@ -694,6 +694,10 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
     }
 
+    if (req.method === 'GET' && (req.url === '/newUI.html' || req.url === '/newui.html' || req.url === '/newui')) {
+      return send(res, 200, fs.readFileSync(path.join(__dirname, 'newUI.html'), 'utf8'), 'text/html; charset=utf-8');
+    }
+
     if (
       req.method === 'GET' &&
       req.url === '/document-hub.html'
