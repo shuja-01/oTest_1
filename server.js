@@ -1,6 +1,18 @@
 require('dotenv').config();
 
 const {
+  logInfo,
+  logWarn,
+  logError,
+  logHttpRequest,
+  logHttpResponse,
+  logExternalRequest,
+  logExternalResponse,
+  logServerUp,
+  logServerDown
+} = require('./lib/logger');
+
+const {
   listRepositories,
   getRepositoryDetails,
   getDefaultBranch,
@@ -102,8 +114,11 @@ const PORT = process.env.PORT || 8080;
 let session = null;
 let jiraContextState = null;
 let programAnalyticsState = null;
+let requestCounter = 0;
 
 function send(res, status, body, type = 'application/json') {
+  res._logResponseBody = body;
+  res._logContentType = type;
   res.writeHead(status, {
     'Content-Type': type,
     'Cache-Control': 'no-store',
@@ -133,7 +148,26 @@ function readRawBody(req, maxBytes = 100 * 1024 * 1024) {
     });
 
     req.on('end', () => {
-      if (!exceeded) resolve(Buffer.concat(chunks));
+      if (!exceeded) {
+        const buf = Buffer.concat(chunks);
+        if (!req._isJsonRead && !req._reqLogged) {
+          req._reqLogged = true;
+          logHttpRequest({
+            requestId: req._requestId || 'req',
+            method: req.method,
+            url: req.url,
+            ip: req.socket?.remoteAddress,
+            contentType: req.headers['content-type'],
+            contentLength: buf.length,
+            body: {
+              binaryUpload: true,
+              fileName: req.headers['x-file-name'] || 'unknown',
+              bytes: buf.length
+            }
+          });
+        }
+        resolve(buf);
+      }
     });
 
     req.on('error', err => {
@@ -143,9 +177,23 @@ function readRawBody(req, maxBytes = 100 * 1024 * 1024) {
 }
 
 async function readJson(req, maxBytes = 25 * 1024 * 1024) {
+  req._isJsonRead = true;
   const buf = await readRawBody(req, maxBytes);
   const textBody = buf.toString('utf8');
-  return JSON.parse(textBody || '{}');
+  const parsed = JSON.parse(textBody || '{}');
+  if (!req._reqLogged) {
+    req._reqLogged = true;
+    logHttpRequest({
+      requestId: req._requestId || 'req',
+      method: req.method,
+      url: req.url,
+      ip: req.socket?.remoteAddress,
+      contentType: req.headers['content-type'],
+      contentLength: buf.length,
+      body: parsed
+    });
+  }
+  return parsed;
 }
 
 // HTTP Header Builder.
@@ -193,17 +241,18 @@ async function jiraFetch(endpoint, options = {}) {
     throw new Error('Connect to Jira first');
   }
   const url = session.baseUrl + endpoint;
+  const method = options.method || 'GET';
   const maxRetries = 3;
 
-  console.log('\n=========== JIRA REQUEST ===========');
-  console.log('URL:', url);
-  console.log('METHOD:', options.method || 'GET');
-  if (options.body) {
-    console.log('BODY:', options.body);
-  }
-  console.log('====================================\n');
+  logExternalRequest({
+    service: 'JIRA',
+    method,
+    url,
+    body: options.body
+  });
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const attemptStart = Date.now();
     try {
       const response = await fetch(url, {
         ...options,
@@ -214,9 +263,7 @@ async function jiraFetch(endpoint, options = {}) {
       });
 
       const textBody = await response.text();
-      console.log('\n=========== JIRA RESPONSE ===========');
-      console.log(textBody.substring(0, 5000));
-      console.log('=====================================');
+      const durationMs = Date.now() - attemptStart;
 
       let data;
       try {
@@ -239,12 +286,20 @@ async function jiraFetch(endpoint, options = {}) {
         const delayMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
           ? Math.min(retryAfterSec * 1000, 15000)
           : Math.min(2000 * Math.pow(2, attempt), 15000);
-        console.warn(`[Jira] Rate limited (HTTP ${response.status}). Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries})...`);
+        logWarn('JIRA-RETRY', `Rate limited (HTTP ${response.status}) on ${url}. Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries})`);
         await sleep(delayMs);
         continue;
       }
 
       if (!response.ok) {
+        logExternalResponse({
+          service: 'JIRA',
+          method,
+          url,
+          statusCode: response.status,
+          durationMs,
+          error: errorMessage
+        });
         const err = new Error(
           isRateLimited
             ? 'Jira rate limit exceeded. Wait 30–60 seconds or reduce Max Issues (e.g. 200–500) before retrying.'
@@ -254,17 +309,27 @@ async function jiraFetch(endpoint, options = {}) {
         throw err;
       }
 
-      console.log('\n=========== JIRA RESPONSE ===========');
-      console.log('Issues Returned:', data.total || 0);
-      console.log('=====================================\n');
+      logExternalResponse({
+        service: 'JIRA',
+        method,
+        url,
+        statusCode: response.status,
+        durationMs,
+        body: typeof data?.total === 'number'
+          ? { total: data.total, returned: Array.isArray(data.issues) ? data.issues.length : undefined }
+          : data
+      });
       return data;
     } catch (err) {
       if (attempt >= maxRetries || !/rate\s*limit/i.test(err.message || '')) {
-        console.error('=========== JIRA ERROR ===========');
-        console.error('URL:', url);
-        console.error('Message:', err.message);
-        console.error('Cause:', err.cause);
-        console.error('==================================');
+        logExternalResponse({
+          service: 'JIRA',
+          method,
+          url,
+          statusCode: err.statusCode || 'ERR',
+          durationMs: Date.now() - attemptStart,
+          error: err.message
+        });
         throw err;
       }
     }
@@ -397,8 +462,71 @@ function buildJiraAnalytics(issues) {
 
 // Main HTTP Server.
 // Hosts the Knowledge Hub UI and acts as a proxy
-// between the front-end and Jira/Zephyr/Bitbucket APIs.
+// between the front-end and Jira/Zephyr/Bitbucket/Confluence APIs.
 const server = http.createServer(async (req, res) => {
+  const requestId = `req-${++requestCounter}`;
+  const startTime = Date.now();
+  req._requestId = requestId;
+  req._startTime = startTime;
+  req._reqLogged = false;
+
+  // For requests without a body (GET/HEAD/OPTIONS), log immediately
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    req._reqLogged = true;
+    logHttpRequest({
+      requestId,
+      method: req.method,
+      url: req.url,
+      ip: req.socket?.remoteAddress
+    });
+  }
+
+  // Capture final status, content-type, and payload on every response
+  let capturedStatus = 200;
+  let capturedType = '';
+  const origWriteHead = res.writeHead.bind(res);
+  res.writeHead = (statusCode, ...rest) => {
+    capturedStatus = statusCode;
+    const maybeHeaders = typeof rest[0] === 'object' ? rest[0] : rest[1];
+    if (maybeHeaders && typeof maybeHeaders === 'object') {
+      const ctKey = Object.keys(maybeHeaders).find(k => k.toLowerCase() === 'content-type');
+      if (ctKey) capturedType = String(maybeHeaders[ctKey]);
+    }
+    return origWriteHead(statusCode, ...rest);
+  };
+
+  const origEnd = res.end.bind(res);
+  res.end = (chunk, ...rest) => {
+    if (!req._reqLogged) {
+      req._reqLogged = true;
+      logHttpRequest({
+        requestId,
+        method: req.method,
+        url: req.url,
+        ip: req.socket?.remoteAddress,
+        contentType: req.headers['content-type'],
+        contentLength: req.headers['content-length']
+      });
+    }
+
+    const finalType = res._logContentType || capturedType || String(res.getHeader('content-type') || '');
+    const finalBody = res._logResponseBody !== undefined
+      ? res._logResponseBody
+      : (typeof chunk === 'string' ? chunk : Buffer.isBuffer(chunk) ? chunk.toString('utf8', 0, 500) : undefined);
+
+    logHttpResponse({
+      requestId,
+      method: req.method,
+      url: req.url,
+      statusCode: res.statusCode || capturedStatus,
+      durationMs: Date.now() - startTime,
+      contentType: finalType,
+      body: finalBody
+    });
+
+    return origEnd(chunk, ...rest);
+  };
+
   try {
     // Serves the main Knowledge Hub UI.
     // Returns the index.html page when users access the root URL.
@@ -2093,8 +2221,44 @@ ${safeJiraContext}
 
     send(res, 404, { error: 'Not found' });
   } catch (e) {
+    logError('HTTP-ERR', `[${requestId}] Unhandled error on ${req.method} ${req.url}`, {
+      statusCode: e.statusCode || 500,
+      error: e.message || 'Unexpected error'
+    });
     send(res, e.statusCode || 500, { error: e.message || 'Unexpected error' });
   }
 });
 
-server.listen(PORT, 'localhost', () => console.log(`Knowledge Hub POC running at http://localhost:${PORT}`));
+server.on('error', err => {
+  logServerDown({ reason: 'server-error', error: err });
+});
+
+server.listen(PORT, 'localhost', () => {
+  logServerUp({ port: PORT, host: 'localhost' });
+});
+
+function handleGracefulShutdown(signal) {
+  logServerDown({ reason: 'signal', signal });
+  server.close(() => {
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+
+process.on('SIGINT', () => handleGracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => handleGracefulShutdown('SIGTERM'));
+process.on('SIGHUP', () => handleGracefulShutdown('SIGHUP'));
+
+process.on('uncaughtException', err => {
+  logServerDown({ reason: 'uncaughtException', error: err });
+  process.exit(1);
+});
+
+process.on('unhandledRejection', reason => {
+  const err = reason instanceof Error ? reason : new Error(String(reason));
+  logError('PROCESS', 'Unhandled Promise Rejection', { error: err.stack || err.message });
+});
+
+process.on('exit', code => {
+  logServerDown({ reason: `process-exit(${code})` });
+});
