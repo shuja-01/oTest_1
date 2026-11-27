@@ -109,6 +109,19 @@ const {
 } = require('./lib/unified-search-service');
 
 const {
+  listProfiles,
+  getProfileById,
+  saveProfile,
+  deleteProfile,
+  buildProfileFromCurrentState
+} = require('./lib/workspace-profile-service');
+
+const {
+  generateOnboardingPack,
+  generateOnboardingQuiz
+} = require('./lib/onboarding-service');
+
+const {
   getProgramProjectContext,
   setProgramProjectContext,
   getProgramProjectStatus,
@@ -764,6 +777,41 @@ const server = http.createServer(async (req, res) => {
       });
 
       res.end(html);
+      return;
+    }
+
+    if (
+      req.method === 'GET' &&
+      req.url === '/onboarding-hub.html'
+    ) {
+      const html = await fs.promises.readFile(
+        path.join(__dirname, 'onboarding-hub.html'),
+        'utf8'
+      );
+
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8'
+      });
+
+      res.end(html);
+      return;
+    }
+
+    if (
+      req.method === 'GET' &&
+      req.url === '/onboarding-hub.js'
+    ) {
+      const js = await fs.promises.readFile(
+        path.join(__dirname, 'onboarding-hub.js'),
+        'utf8'
+      );
+
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+
+      res.end(js);
       return;
     }
 
@@ -2207,6 +2255,341 @@ Cite exact document filenames where applicable. Only use information present in 
       );
 
       return send(res, 200, metadata);
+    }
+
+    // ======================================================
+    // One-Click Application Workspace Profiles APIs
+    // ======================================================
+    if (req.method === 'GET' && req.url === '/api/profiles') {
+      return send(res, 200, {
+        profiles: listProfiles()
+      });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/profiles') {
+      const body = await readJson(req);
+      let profilePayload = body;
+
+      if (body?.fromCurrentState) {
+        profilePayload = buildProfileFromCurrentState({
+          name: body.name,
+          description: body.description || '',
+          domain: body.domain || '',
+          application: body.application || '',
+          jiraContextState,
+          programAnalyticsState,
+          bitbucketStatus: getBitbucketStatus(session),
+          confluenceStatus: getConfluenceStatus(session)
+        });
+      }
+
+      const result = saveProfile(profilePayload);
+      return send(res, 200, {
+        success: true,
+        ...result
+      });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/profiles/delete') {
+      const body = await readJson(req);
+      const id = String(body?.id || '').trim();
+      if (!id) {
+        return send(res, 400, { error: 'Profile id is required.' });
+      }
+      const result = deleteProfile(id);
+      return send(res, 200, {
+        success: true,
+        ...result
+      });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/profiles/load') {
+      if (!session) {
+        return send(res, 401, { error: 'Connect to Jira first before loading a Workspace Profile.' });
+      }
+
+      const body = await readJson(req);
+      const id = String(body?.id || '').trim();
+      const profile = getProfileById(id);
+      if (!profile) {
+        return send(res, 404, { error: 'Workspace profile not found.' });
+      }
+
+      const steps = [];
+
+      // 1. Load Jira (Program KB or Jira Context)
+      if (profile.jira?.enabled && (profile.jira.programProject || profile.jira.jql)) {
+        try {
+          const isProgramMode = profile.jira.mode === 'program' && Boolean(profile.jira.programProject);
+          const proj = profile.jira.programProject;
+          const projectClause = proj ? `"Program/Project" = "${proj}"` : '';
+          const baseJql = (profile.jira.jql || '').trim();
+          const finalJql = projectClause
+            ? (baseJql ? `(${projectClause}) AND (${baseJql})` : projectClause)
+            : (baseJql || 'issuetype = "Test Cases"');
+
+          const loadAll = isProgramMode || String(profile.jira.maxResults || '').toLowerCase() === 'all';
+          const targetMax = loadAll ? Infinity : Math.max(Number(profile.jira.maxResults) || 200, 1);
+          const fields = [
+            'summary', 'description', 'status', 'labels', 'components', 'priority', 'issuetype',
+            'customfield_15309', 'customfield_10130', 'customfield_11002', 'customfield_10949',
+            'customfield_18605', 'customfield_18606', 'customfield_18607', 'customfield_18608'
+          ].join(',');
+
+          const PAGE_SIZE = 500;
+          let startAt = 0;
+          let total = 0;
+          const issues = [];
+          do {
+            const remaining = loadAll ? PAGE_SIZE : Math.min(PAGE_SIZE, targetMax - issues.length);
+            const data = await jiraFetch(
+              `/rest/api/latest/search?jql=${encodeURIComponent(finalJql)}&startAt=${startAt}&maxResults=${remaining}&fields=${fields}`
+            );
+            total = data.total || 0;
+            const pageIssues = data.issues || [];
+            if (pageIssues.length === 0) break;
+            issues.push(...pageIssues);
+            startAt += pageIssues.length;
+            if (issues.length < total && issues.length < targetMax) await sleep(250);
+          } while (issues.length < total && issues.length < targetMax);
+
+          const analytics = buildJiraAnalytics(issues);
+          if (isProgramMode) {
+            setProgramProjectContext({ projectName: proj, issues });
+            programAnalyticsState = {
+              projectName: proj,
+              totalIssues: issues.length,
+              jql: finalJql,
+              loadedAt: new Date().toISOString(),
+              loadedAtMs: Date.now(),
+              rawIssues: issues,
+              analytics
+            };
+            steps.push({ source: 'jira', status: 'ok', summary: `Program KB loaded: ${issues.length} issues (${proj})` });
+          } else {
+            jiraContextState = {
+              loaded: true,
+              loadedAt: new Date().toISOString(),
+              domain: profile.domain || '',
+              application: profile.application || '',
+              programProject: proj || '',
+              jql: finalJql,
+              count: issues.length,
+              total,
+              context: makeContext(profile.domain, profile.application, issues, finalJql),
+              analytics,
+              issues: issues.map(i => ({
+                key: i.key,
+                summary: i.fields?.summary || '',
+                status: i.fields?.status?.name || 'Unknown',
+                priority: i.fields?.priority?.name || '',
+                issuetype: i.fields?.issuetype?.name || 'Unknown',
+                testPhase: text(i.fields?.customfield_10949),
+                scenario: text(i.fields?.customfield_18605),
+                components: (i.fields?.components || []).map(c => c.name).filter(Boolean),
+                labels: i.fields?.labels || []
+              }))
+            };
+            steps.push({ source: 'jira', status: 'ok', summary: `Jira Context loaded: ${issues.length} issues` });
+          }
+        } catch (err) {
+          steps.push({ source: 'jira', status: 'error', summary: err.message || 'Jira load failed' });
+        }
+      } else {
+        steps.push({ source: 'jira', status: 'skipped', summary: 'Not configured in profile' });
+      }
+
+      // 2. Load Bitbucket Repository
+      if (profile.bitbucket?.enabled && profile.bitbucket.projectKey && profile.bitbucket.repoSlug) {
+        const bitbucketBaseUrl = (process.env.BITBUCKET_BASE_URL || '').trim();
+        if (!bitbucketBaseUrl) {
+          steps.push({ source: 'bitbucket', status: 'error', summary: 'BITBUCKET_BASE_URL not configured in .env' });
+        } else {
+          try {
+            const { projectKey, repoSlug, branch: requestedBranch, maxFiles } = profile.bitbucket;
+            const bbAuth = {
+              baseUrl: bitbucketBaseUrl,
+              session,
+              token: process.env.BITBUCKET_TOKEN,
+              buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined
+            };
+            const [details, branches, detectedDefault] = await Promise.all([
+              getRepositoryDetails({ ...bbAuth, projectKey, repoSlug }),
+              listBranches({ ...bbAuth, projectKey, repoSlug, limit: 25 }).catch(() => []),
+              requestedBranch ? Promise.resolve(requestedBranch) : getDefaultBranch({ ...bbAuth, projectKey, repoSlug })
+            ]);
+            const activeBranch = requestedBranch || detectedDefault || branches.find(b => b.isDefault)?.name || branches[0]?.name || '';
+            const [commits, pullRequests, allPaths] = await Promise.all([
+              listCommits({ ...bbAuth, projectKey, repoSlug, branchName: activeBranch, limit: 25 }).catch(() => []),
+              listPullRequests({ ...bbAuth, projectKey, repoSlug, state: 'ALL', limit: 25 }).catch(() => []),
+              listFiles({ ...bbAuth, projectKey, repoSlug, branchName: activeBranch, maxFiles: 500 }).catch(() => [])
+            ]);
+            const selectedPaths = selectFilesForIndexing(allPaths, Math.min(Math.max(Number(maxFiles) || 30, 1), 80));
+            const loadedFiles = [];
+            for (const fp of selectedPaths) {
+              try {
+                const raw = await getRawFile({ ...bbAuth, projectKey, repoSlug, filePath: fp, branchName: activeBranch });
+                loadedFiles.push({ path: fp, content: raw.length > 40000 ? raw.slice(0, 40000) + '\n\n[FILE TRUNCATED]' : raw });
+              } catch {}
+            }
+            resetDiagramCache();
+            setBitbucketContext({
+              projectKey,
+              repoSlug,
+              repository: `${projectKey}/${repoSlug}`,
+              branch: activeBranch,
+              details,
+              branches,
+              commits,
+              pullRequests,
+              files: loadedFiles
+            });
+            steps.push({ source: 'bitbucket', status: 'ok', summary: `Loaded ${projectKey}/${repoSlug} (${loadedFiles.length} files)` });
+          } catch (err) {
+            steps.push({ source: 'bitbucket', status: 'error', summary: err.message || 'Bitbucket load failed' });
+          }
+        }
+      } else {
+        steps.push({ source: 'bitbucket', status: 'skipped', summary: 'Not configured in profile' });
+      }
+
+      // 3. Load Confluence Page(s) / Space
+      if (profile.confluence?.enabled && ((profile.confluence.pageInputs || []).length > 0 || profile.confluence.spaceKey)) {
+        const confluenceBaseUrl = (process.env.CONFLUENCE_BASE_URL || '').trim();
+        if (!confluenceBaseUrl) {
+          steps.push({ source: 'confluence', status: 'error', summary: 'CONFLUENCE_BASE_URL not configured in .env' });
+        } else {
+          try {
+            const confAuth = {
+              baseUrl: confluenceBaseUrl,
+              session,
+              token: process.env.CONFLUENCE_TOKEN,
+              buildHeadersFn: typeof buildHeaders === 'function' ? buildHeaders : undefined
+            };
+            const loadedPages = [];
+            const loadedAttachments = [];
+            const loadedComments = [];
+            const pageInputs = profile.confluence.pageInputs || [];
+            const explicitSpace = profile.confluence.spaceKey || '';
+            const includeChildren = profile.confluence.includeChildren !== false;
+            const includeComments = profile.confluence.includeComments !== false;
+            const includeAttachments = profile.confluence.includeAttachments !== false;
+            const maxPages = Math.min(Math.max(Number(profile.confluence.maxPages) || 10, 1), 30);
+
+            if (pageInputs.length > 0) {
+              for (const item of pageInputs) {
+                try {
+                  const parsed = parseConfluenceInput(item);
+                  let targetId = parsed.pageId;
+                  const itemSpace = explicitSpace || parsed.spaceKey;
+                  if (!targetId && parsed.title) {
+                    const matched = await findPageBySpaceAndTitle({ ...confAuth, spaceKey: itemSpace, title: parsed.title });
+                    if (matched) targetId = matched.id;
+                  }
+                  if (!targetId) continue;
+                  const pObj = await getPageById({ ...confAuth, pageId: targetId, includeBody: true });
+                  pObj.labels = await getPageLabels({ ...confAuth, pageId: targetId }).catch(() => []);
+                  loadedPages.push(pObj);
+                  if (includeAttachments) {
+                    const atts = await getPageAttachments({ ...confAuth, pageId: targetId, limit: 30 }).catch(() => []);
+                    atts.forEach(a => loadedAttachments.push({ ...a, pageId: pObj.id, pageTitle: pObj.title }));
+                  }
+                  if (includeComments) {
+                    const coms = await getPageComments({ ...confAuth, pageId: targetId, limit: 30 }).catch(() => []);
+                    coms.forEach(c => loadedComments.push({ ...c, pageId: pObj.id, pageTitle: pObj.title }));
+                  }
+                  if (includeChildren) {
+                    const children = await getChildPages({ ...confAuth, pageId: targetId, limit: 10 }).catch(() => []);
+                    for (const ch of children) {
+                      try {
+                        const chPage = await getPageById({ ...confAuth, pageId: ch.id, includeBody: true });
+                        loadedPages.push(chPage);
+                      } catch {}
+                    }
+                  }
+                } catch {}
+              }
+            } else if (explicitSpace) {
+              const spacePages = await listSpacePages({ ...confAuth, spaceKey: explicitSpace, limit: maxPages });
+              for (const sp of spacePages) {
+                try {
+                  const full = await getPageById({ ...confAuth, pageId: sp.id, includeBody: true });
+                  loadedPages.push(full);
+                } catch {}
+              }
+            }
+
+            if (loadedPages.length > 0) {
+              addConfluenceContext({
+                mode: pageInputs.length ? 'page' : 'space',
+                spaceKey: loadedPages[0]?.spaceKey || explicitSpace,
+                spaceName: loadedPages[0]?.spaceName || explicitSpace,
+                rootPageId: loadedPages[0]?.id || '',
+                rootPageTitle: loadedPages[0]?.title || '',
+                pages: loadedPages,
+                attachments: loadedAttachments,
+                comments: loadedComments,
+                append: false
+              });
+              steps.push({ source: 'confluence', status: 'ok', summary: `Loaded ${loadedPages.length} Confluence page(s)` });
+            } else {
+              steps.push({ source: 'confluence', status: 'error', summary: 'No matching Confluence pages loaded' });
+            }
+          } catch (err) {
+            steps.push({ source: 'confluence', status: 'error', summary: err.message || 'Confluence load failed' });
+          }
+        }
+      } else {
+        steps.push({ source: 'confluence', status: 'skipped', summary: 'Not configured in profile' });
+      }
+
+      return send(res, 200, {
+        success: true,
+        profile,
+        steps
+      });
+    }
+
+    // ======================================================
+    // New Joiner Onboarding / KT Pack Generator APIs
+    // ======================================================
+    if (req.method === 'POST' && req.url === '/api/onboarding/generate') {
+      const body = await readJson(req);
+      const result = await generateOnboardingPack({
+        role: body?.role || 'general',
+        focus: body?.focus || '',
+        callInternalLlm,
+        jiraContextState,
+        programStatus: getProgramProjectStatus(),
+        programAnalyticsState,
+        searchProgramProjectChunks,
+        bitbucketStatus: getBitbucketStatus(session),
+        searchBitbucketChunks,
+        confluenceStatus: getConfluenceStatus(session),
+        searchConfluenceChunks,
+        documentStatus: getMultiDocumentStatus(),
+        getBalancedChunksAcrossDocs
+      });
+      return send(res, 200, result);
+    }
+
+    if (req.method === 'POST' && req.url === '/api/onboarding/quiz') {
+      const body = await readJson(req);
+      const result = await generateOnboardingQuiz({
+        role: body?.role || 'general',
+        callInternalLlm,
+        jiraContextState,
+        programStatus: getProgramProjectStatus(),
+        programAnalyticsState,
+        searchProgramProjectChunks,
+        bitbucketStatus: getBitbucketStatus(session),
+        searchBitbucketChunks,
+        confluenceStatus: getConfluenceStatus(session),
+        searchConfluenceChunks,
+        documentStatus: getMultiDocumentStatus(),
+        getBalancedChunksAcrossDocs
+      });
+      return send(res, 200, result);
     }
 
     // ======================================================

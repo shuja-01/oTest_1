@@ -1,0 +1,37 @@
+{
+  "profiles": [
+    {
+      "id": "sample-payments-app",
+      "name": "Sample Payments Application",
+      "domain": "Digital Banking",
+      "application": "Payments Gateway",
+      "description": "One-click onboarding workspace combining Jira Program KB, Bitbucket repo, and Confluence architecture pages.",
+      "jira": {
+        "enabled": true,
+        "mode": "program",
+        "programProject": "YOUR_PROGRAM_PROJECT_NAME",
+        "jql": "",
+        "maxResults": "all"
+      },
+      "bitbucket": {
+        "enabled": true,
+        "projectKey": "YOUR_BB_PROJECT",
+        "repoSlug": "your-service-repo",
+        "branch": "",
+        "maxFiles": 30
+      },
+      "confluence": {
+        "enabled": true,
+        "pageInputs": [
+          "https://confluence.your-company.com/pages/viewpage.action?spaceKey=SPACE&title=Architecture+Overview",
+          "123456789"
+        ],
+        "spaceKey": "",
+        "includeChildren": true,
+        "includeComments": true,
+        "includeAttachments": true,
+        "maxPages": 10
+      }
+    }
+  ]
+}
