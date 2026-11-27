@@ -790,8 +790,8 @@
 
     /* ==================== CONTEXT OUTPUT CALLOUT ==================== */
     .context-box {
-      margin-bottom: 16px;
-      padding: 15px 18px;
+      margin-bottom: 14px;
+      padding: 12px 16px;
     }
 
     .context-toolbar {
@@ -803,15 +803,41 @@
     }
 
     .context-output {
-      margin-top: 10px;
-      padding: 12px 14px;
+      margin-top: 9px;
+      padding: 10px 12px;
       border: 1px dashed var(--border-strong);
       border-radius: var(--radius-sm);
       background: var(--surface-soft);
       font-size: 12px;
-      line-height: 1.6;
+      line-height: 1.5;
       color: var(--text-secondary);
       white-space: pre-wrap;
+    }
+
+    .context-output.chips-mode {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      white-space: normal;
+      padding: 9px 12px;
+    }
+
+    .ctx-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(6, 95, 70, 0.16);
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .ctx-chip strong {
+      font-weight: 700;
+      color: #065f46;
     }
 
     .context-output.success {
@@ -926,13 +952,14 @@
     .workspace {
       display: grid;
       grid-template-columns: minmax(0, 1.58fr) minmax(320px, 0.78fr);
-      gap: 18px;
-      align-items: start;
-      margin-bottom: 18px;
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 16px;
     }
 
     .chat {
-      min-height: 640px;
+      height: 100%;
+      min-height: 600px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -1073,10 +1100,11 @@
 
     .messages {
       flex: 1;
-      padding: 20px;
+      padding: 18px 20px;
       background: linear-gradient(180deg, #f8fafd 0%, #ffffff 100%);
       overflow-y: auto;
-      max-height: 490px;
+      min-height: 300px;
+      max-height: 620px;
     }
 
     .message-row {
@@ -1280,11 +1308,36 @@
     .rightcol {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     .side-card {
-      padding: 17px 18px;
+      padding: 15px 16px;
+    }
+
+    #snapshotPills {
+      max-height: 86px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    #sourceList {
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    #sourceList::-webkit-scrollbar,
+    #snapshotPills::-webkit-scrollbar,
+    .messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #sourceList::-webkit-scrollbar-thumb,
+    #snapshotPills::-webkit-scrollbar-thumb,
+    .messages::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
     }
 
     .side-title {
@@ -1492,8 +1545,8 @@
     }
 
     .type-cards-row {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 10px;
       margin-top: 13px;
     }
@@ -1501,14 +1554,25 @@
     .type-card {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
+      gap: 11px;
+      padding: 11px 14px;
       border-radius: 13px;
       background: #ffffff;
       border: 1px solid var(--border);
-      min-width: 155px;
+      min-width: 0;
       cursor: pointer;
       transition: all 0.16s ease;
+    }
+
+    .type-card.stat-card {
+      cursor: default;
+      background: var(--surface-soft);
+    }
+
+    .type-card.stat-card:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: var(--border);
     }
 
     .type-card:hover {
@@ -3179,7 +3243,7 @@
         cardsRow.innerHTML = `<div class="muted" style="font-size:12px">No tickets match the selected Domain/Application filter.</div>`;
       } else {
         const denom = Math.max(totalCount, 1);
-        cardsRow.innerHTML = typeEntries
+        const typeCardsHtml = typeEntries
           .map(([typeName, count]) => {
             const st = getIssueTypeStyle(typeName);
             const pct = Math.round((count / denom) * 100);
@@ -3194,6 +3258,48 @@
             `;
           })
           .join("");
+
+        // Fill remaining grid slots with rich summary stat tiles when fewer than 4 issue types are loaded
+        const extraTiles = [];
+        if (typeEntries.length < 4) {
+          const appCount = (healthRows || []).filter(r => r.application && r.application !== "Unspecified Application").length;
+          const scenarioCount = (analytics.scenarios || []).length;
+          const statusCount = Object.keys(analytics.statusDistribution || {}).length;
+
+          extraTiles.push(`
+            <div class="type-card stat-card t-task" data-tip="Total tickets matching this Jira query / Program scope.">
+              <div class="type-card-icon">🎯</div>
+              <div>
+                <div class="type-card-name">Total Matching</div>
+                <div class="type-card-count">${(totalMatching || totalCount).toLocaleString()}<span class="type-card-pct">${totalCount} loaded</span></div>
+              </div>
+            </div>
+          `);
+          if (typeEntries.length + extraTiles.length < 4) {
+            extraTiles.push(`
+              <div class="type-card stat-card t-story" data-tip="Distinct Applications detected across the loaded Jira tickets.">
+                <div class="type-card-icon">🧩</div>
+                <div>
+                  <div class="type-card-name">Applications</div>
+                  <div class="type-card-count">${appCount || 1}<span class="type-card-pct">detected</span></div>
+                </div>
+              </div>
+            `);
+          }
+          if (typeEntries.length + extraTiles.length < 4) {
+            extraTiles.push(`
+              <div class="type-card stat-card t-epic" data-tip="Unique Scenarios found in the loaded tickets (click any scenario below to ask AI).">
+                <div class="type-card-icon">⚡</div>
+                <div>
+                  <div class="type-card-name">Scenarios</div>
+                  <div class="type-card-count">${scenarioCount}<span class="type-card-pct">${statusCount} status${statusCount === 1 ? "" : "es"}</span></div>
+                </div>
+              </div>
+            `);
+          }
+        }
+
+        cardsRow.innerHTML = typeCardsHtml + extraTiles.join("");
 
         cardsRow.querySelectorAll("[data-issue-type]").forEach(card => {
           card.onclick = () => {
@@ -3636,6 +3742,16 @@
       }
     }
 
+    function renderContextSummaryChips(items) {
+      const box = $("contextOutput");
+      if (!box) return;
+      box.className = "context-output success chips-mode";
+      box.innerHTML = (items || [])
+        .filter(item => item && item.value)
+        .map(item => `<span class="ctx-chip"><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.value)}</span>`)
+        .join("");
+    }
+
     async function refreshDashboardSummary() {
       try {
         const summary = await api("/api/dashboard/summary");
@@ -3654,14 +3770,12 @@
           $("contextCard").classList.remove("hidden");
           $("issueCount").textContent = `${summary.jira.count} test cases`;
           $("contextSubtitle").textContent = `${summary.jira.domain || ""} / ${summary.jira.application || ""} • ${summary.jira.jql || ""}`;
-          $("contextOutput").className = "context-output success";
-          $("contextOutput").textContent =
-            `Context loaded successfully.\n` +
-            `Domain: ${summary.jira.domain || "—"}\n` +
-            `Application: ${summary.jira.application || "—"}\n` +
-            `Test Cases Loaded: ${summary.jira.count}\n` +
-            `Total Matching Test Cases: ${summary.jira.total}\n` +
-            `Knowledge Assistant is ready.`;
+          renderContextSummaryChips([
+            { label: "Status", value: "✓ Ready" },
+            { label: "Domain", value: summary.jira.domain || "—" },
+            { label: "Application", value: summary.jira.application || "—" },
+            { label: "Loaded", value: `${summary.jira.count} of ${summary.jira.total ?? summary.jira.count} matching` }
+          ]);
         }
 
         if (summary.connected) {
@@ -4167,18 +4281,17 @@
 
         $("issueCount").textContent = `${data.count} issues`;
         $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${data.domain} / ${data.application} • ${data.jql}`;
-        box.classList.add("success");
         const typeSummary = Object.entries(data.analytics?.issueTypeDistribution || {})
           .map(([t, c]) => `${t}: ${c}`)
           .join(", ");
-        box.textContent =
-          `Context loaded successfully.\n` +
-          (data.programProject ? `Program/Project: ${data.programProject}\n` : "") +
-          `Domain: ${data.domain}\n` +
-          `Application: ${data.application}\n` +
-          `Issues Loaded: ${data.count} of ${data.total} matching\n` +
-          (typeSummary ? `Issue Types: ${typeSummary}\n` : "") +
-          `Knowledge Assistant is ready.`;
+        renderContextSummaryChips([
+          { label: "Status", value: "✓ Ready" },
+          data.programProject ? { label: "Program", value: data.programProject } : null,
+          { label: "Domain", value: data.domain || "—" },
+          { label: "Application", value: data.application || "—" },
+          { label: "Loaded", value: `${data.count} of ${data.total} matching` },
+          typeSummary ? { label: "Types", value: typeSummary } : null
+        ]);
 
         updateDynamicDashboard();
         renderStarters();
@@ -4230,13 +4343,12 @@
         const progTypeSummary = formatIssueTypeSummaryLine(data.analytics?.issueTypeDistribution);
         $("issueCount").textContent = `${data.totalIssues} program issues`;
         $("contextSubtitle").textContent = `Program/Project: ${data.projectName}`;
-        output.innerHTML =
-          `Program Knowledge loaded successfully.<br>` +
-          `Program/Project: ${escapeHtml(data.projectName)}<br>` +
-          `Total Issues Loaded: ${data.totalIssues}<br>` +
-          (progTypeSummary ? `Issue Types: <strong>${escapeHtml(progTypeSummary)}</strong><br>` : "") +
-          `Knowledge Assistant is ready.`;
-        output.classList.add("success");
+        renderContextSummaryChips([
+          { label: "Status", value: "✓ Program KB Ready" },
+          { label: "Program", value: data.projectName },
+          { label: "Total Loaded", value: `${data.totalIssues} issues` },
+          progTypeSummary ? { label: "Types", value: progTypeSummary } : null
+        ]);
 
         activeAnalyticsSource = "program";
         programFilter = { domain: "", application: "", filteredResult: null };
