@@ -543,16 +543,88 @@ main{min-width:0;flex:1;padding:24px 28px;max-width:1520px;margin:0 auto;width:1
   border:1px solid var(--slate200);
   font-size:11px;
   color:var(--slate600);
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.unified-bar{
+  padding:9px 16px;
+  background:linear-gradient(90deg,#eef2ff 0%,#f0f9ff 50%,#ecfdf5 100%);
+  border-bottom:1px solid var(--slate200);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:11.5px;
+}
+.unified-bar-label{
+  font-weight:700;
+  color:#3730a3;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  margin-right:2px;
+}
+.u-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+  border:1px solid var(--slate200);
+  background:#fff;
+  color:var(--slate500);
+  cursor:pointer;
+  transition:all .15s ease;
+}
+.u-chip.loaded.checked{
+  background:#4f46e5;
+  border-color:#4f46e5;
+  color:#fff;
+  box-shadow:0 2px 6px rgba(79,70,229,.22);
+}
+.u-chip.loaded:not(.checked){
+  background:#fff;
+  border-color:#cbd5e1;
+  color:#64748b;
+  text-decoration:line-through;
+  opacity:.75;
+}
+.u-chip.unloaded{
+  border-style:dashed;
+  color:#94a3b8;
+  background:rgba(255,255,255,.65);
+}
+.u-chip.unloaded:hover{
+  border-color:#818cf8;
+  color:#4f46e5;
+  background:#fff;
+}
+.queried-sources-row{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.queried-badge{
+  font-size:10px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:999px;
+  background:#eef2ff;
+  color:#3730a3;
+  border:1px solid #c7d2fe;
 }
 
 .composer{padding:14px 16px;border-top:1px solid var(--slate100);background:#fff}
-.starters{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.starters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .starter{
-  white-space:nowrap;
   border:1px solid var(--slate200);
   background:var(--slate50);
   border-radius:999px;
-  padding:7px 12px;
+  padding:6px 11px;
   font-size:11px;
   font-weight:600;
   color:var(--slate600);
@@ -1006,18 +1078,21 @@ textarea{
             <select
               id="knowledgeSource"
               class="control"
-              style="min-width:170px;height:34px;font-size:12px"
+              style="min-width:205px;height:34px;font-size:12px"
             >
+              <option value="all" selected>✦ All Loaded Sources (Unified)</option>
               <option value="jira">Jira Context</option>
               <option value="program">Program Knowledge</option>
               <option value="bitbucket">Bitbucket Repository</option>
               <option value="confluence">Confluence Pages</option>
-              <option value="document">Uploaded Document</option>
+              <option value="document">Uploaded Documents</option>
             </select>
 
             <span id="assistantOnlineStatus" class="status">● Online</span>
           </div>
         </div>
+
+        <div id="unifiedSourcesBar" class="unified-bar"></div>
 
         <div class="messages" id="messages">
           <div class="message-row assistant">
@@ -1116,6 +1191,13 @@ let application = "";
 let showAllSources = false;
 let metadataLoaded = false;
 let activeAnalyticsSource = "jira";
+let unifiedEnabledSources = {
+  jira: true,
+  program: true,
+  bitbucket: true,
+  confluence: true,
+  document: true
+};
 
 let jiraMetadata = {
   domains: [],
@@ -1144,6 +1226,14 @@ function escapeHtml(text) {
 }
 
 function getStartersForSource(src) {
+  if (src === "all") {
+    return [
+      "Give a unified summary combining all currently loaded knowledge sources",
+      "Cross-check requirements/docs, code, and Jira tickets — what gaps or mismatches exist?",
+      "Identify key risks, open defects, and missing test coverage across all loaded sources",
+      "Create a concise onboarding brief for a new joiner from all loaded sources"
+    ];
+  }
   if (src === "program") {
     const pName = liveState.programStatus?.projectName || "this Program/Project";
     return [
@@ -1685,8 +1775,93 @@ function updateDynamicDashboard() {
     $("healthDesc").innerHTML = `Connect to Jira or load a Bitbucket/Confluence/Document source. Last synced: <span id="lastSync">${escapeHtml($("lastSync")?.textContent || "Not synced yet")}</span>.`;
   }
 
-  // 6. Connected knowledge list
+  // 6. Connected knowledge list & Unified Ask-All bar
   renderSources();
+  renderUnifiedSourcesBar();
+}
+
+function getLoadedSourceMap() {
+  return {
+    jira: {
+      loaded: Boolean(liveState.jiraContext && liveState.jiraContext.count > 0),
+      label: "Jira",
+      detail: liveState.jiraContext?.count ? `${liveState.jiraContext.count} issues` : "",
+      href: null
+    },
+    program: {
+      loaded: Boolean(liveState.programStatus?.loaded),
+      label: "Program KB",
+      detail: liveState.programStatus?.totalIssues ? `${liveState.programStatus.totalIssues} issues` : "",
+      href: null
+    },
+    bitbucket: {
+      loaded: Boolean(liveState.bitbucketStatus?.loaded),
+      label: "Bitbucket",
+      detail: liveState.bitbucketStatus?.totalFiles ? `${liveState.bitbucketStatus.totalFiles} files` : "",
+      href: "/bitbucket-hub.html"
+    },
+    confluence: {
+      loaded: Boolean(liveState.confluenceStatus?.loaded),
+      label: "Confluence",
+      detail: liveState.confluenceStatus?.totalPages ? `${liveState.confluenceStatus.totalPages} pages` : "",
+      href: "/confluence-hub.html"
+    },
+    document: {
+      loaded: Boolean(liveState.documentStatus?.loaded && liveState.documentStatus?.hasActiveDocuments !== false),
+      label: "Documents",
+      detail: liveState.documentStatus?.totalDocuments
+        ? `${liveState.documentStatus.activeDocuments ?? liveState.documentStatus.totalDocuments} doc(s)`
+        : "",
+      href: "/document-hub.html"
+    }
+  };
+}
+
+function renderUnifiedSourcesBar() {
+  const bar = $("unifiedSourcesBar");
+  if (!bar) return;
+
+  const isUnified = $("knowledgeSource").value === "all";
+  bar.classList.toggle("hidden", !isUnified);
+
+  const map = getLoadedSourceMap();
+  const activeNames = [];
+
+  const chipsHtml = Object.entries(map).map(([key, info]) => {
+    const isChecked = info.loaded && unifiedEnabledSources[key] !== false;
+    if (isChecked) activeNames.push(info.label);
+    if (info.loaded) {
+      return `<button type="button" class="u-chip loaded ${isChecked ? "checked" : ""}" data-unified-key="${key}" title="Click to ${isChecked ? "exclude" : "include"} ${info.label} in unified answers">${isChecked ? "✓" : "○"} ${escapeHtml(info.label)}${info.detail ? ` (${escapeHtml(info.detail)})` : ""}</button>`;
+    }
+    return `<button type="button" class="u-chip unloaded" data-unified-open="${info.href || ""}" title="${info.href ? `Open ${info.label} Hub to load` : `Load ${info.label} above`}">+ ${escapeHtml(info.label)}</button>`;
+  }).join("");
+
+  bar.innerHTML = `<span class="unified-bar-label">✦ Querying:</span>${chipsHtml}`;
+
+  bar.querySelectorAll("[data-unified-key]").forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.unifiedKey;
+      unifiedEnabledSources[k] = !unifiedEnabledSources[k];
+      renderUnifiedSourcesBar();
+    };
+  });
+
+  bar.querySelectorAll("[data-unified-open]").forEach(btn => {
+    btn.onclick = () => {
+      const href = btn.dataset.unifiedOpen;
+      if (href) {
+        window.location.href = href;
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    };
+  });
+
+  if (isUnified) {
+    $("chatGroundSubtitle").textContent = activeNames.length
+      ? `✓ Unified mode across ${activeNames.length} source${activeNames.length === 1 ? "" : "s"}: ${activeNames.join(", ")}`
+      : "Load any source (Jira, Program KB, Bitbucket, Confluence, or Documents) to ask unified questions";
+  }
 }
 
 async function refreshDashboardSummary() {
@@ -1752,13 +1927,17 @@ function formatMessage(text) {
   return html;
 }
 
-function addMessage(role, text, sources = []) {
+function addMessage(role, text, sources = [], queriedSources = []) {
   const row = document.createElement("div");
   row.className = `message-row ${role}`;
   const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
+  const queriedHtml = role === "assistant" && Array.isArray(queriedSources) && queriedSources.length > 0
+    ? `<div class="queried-sources-row">${queriedSources.map(s => `<span class="queried-badge">✦ ${escapeHtml(s.label)}${s.detail ? `: ${escapeHtml(s.detail)}` : ""}</span>`).join("")}</div>`
+    : "";
+
   const sourcesHtml = Array.isArray(sources) && sources.length > 0
-    ? `<div style="margin-top:10px">${sources.slice(0, 4).map((s, i) => `
+    ? `<div style="margin-top:10px">${sources.slice(0, 6).map((s, i) => `
         <div class="source-citation">
           <strong>Source ${s.sourceId || s.chunkId || i + 1}${s.title ? `: ${escapeHtml(s.title)}` : ""}</strong><br>
           ${escapeHtml(s.preview || "")}
@@ -1772,6 +1951,7 @@ function addMessage(role, text, sources = []) {
 
   row.innerHTML = `
     <div class="message">
+      ${queriedHtml}
       <div>${formatMessage(text)}</div>
       ${sourcesHtml}
       <div class="msg-meta">
@@ -1813,7 +1993,34 @@ async function ask(text) {
     const selectedSource = $("knowledgeSource").value;
     let result;
 
-    if (selectedSource === "program") {
+    if (selectedSource === "all") {
+      const map = getLoadedSourceMap();
+      const selectedKeys = Object.entries(map)
+        .filter(([k, info]) => info.loaded && unifiedEnabledSources[k] !== false)
+        .map(([k]) => k);
+
+      if (selectedKeys.length === 0) {
+        loading.remove();
+        addMessage(
+          "assistant",
+          "No active knowledge sources are selected. Load at least one source (Jira Context, Program KB, Bitbucket, Confluence, or Documents) and ensure its pill is checked above."
+        );
+        return;
+      }
+
+      result = await api("/api/unified/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          question: q,
+          sources: selectedKeys
+        })
+      });
+
+      if (result.model) {
+        $("aiProviderText").dataset.custom = "1";
+        $("aiProviderText").textContent = `Model: ${result.model}${result.processingTimeMs ? ` • Last reply ${result.processingTimeMs} ms` : ""}`;
+      }
+    } else if (selectedSource === "program") {
       const programStatus = await api("/api/program-project/status");
       if (!programStatus.loaded) {
         loading.remove();
@@ -1872,7 +2079,7 @@ async function ask(text) {
     }
 
     loading.remove();
-    addMessage("assistant", result.content || result.answer, result.sources || []);
+    addMessage("assistant", result.content || result.answer, result.sources || [], result.activeSources || []);
   } catch (err) {
     loading.remove();
     addMessage("assistant", "Unable to contact AI service: " + err.message);
@@ -1880,6 +2087,12 @@ async function ask(text) {
 }
 
 $("knowledgeSource").onchange = () => {
+  const src = $("knowledgeSource").value;
+  if (src === "all") {
+    renderUnifiedSourcesBar();
+    renderStarters();
+    return;
+  }
   const labels = {
     jira: "✓ Grounded in loaded Jira test cases",
     program: "✓ Grounded in loaded Program/Project issues",
@@ -1887,7 +2100,8 @@ $("knowledgeSource").onchange = () => {
     confluence: "✓ Grounded in loaded Confluence pages",
     document: "✓ Grounded in uploaded document chunks"
   };
-  $("chatGroundSubtitle").textContent = labels[$("knowledgeSource").value] || "✓ Answers grounded in approved sources";
+  $("chatGroundSubtitle").textContent = labels[src] || "✓ Answers grounded in approved sources";
+  renderUnifiedSourcesBar();
   renderStarters();
 };
 

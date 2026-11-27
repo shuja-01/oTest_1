@@ -101,6 +101,11 @@ const {
 } = require('./lib/multi-document-store');
 
 const {
+  buildUnifiedContext,
+  buildUnifiedSystemPrompt
+} = require('./lib/unified-search-service');
+
+const {
   getProgramProjectContext,
   setProgramProjectContext,
   getProgramProjectStatus,
@@ -1916,6 +1921,74 @@ Cite exact document filenames where applicable. Only use information present in 
       );
 
       return send(res, 200, metadata);
+    }
+
+    // ======================================================
+    // Unified Cross-Source Chat API ("Ask All Sources" Mode)
+    // ======================================================
+    if (
+      req.method === 'POST' &&
+      req.url === '/api/unified/chat'
+    ) {
+      const body = await readJson(req);
+      const question = String(body?.question || '').trim();
+      const requestedSources = Array.isArray(body?.sources) ? body.sources : null;
+
+      if (!question) {
+        return send(res, 400, {
+          error: 'Question is required.'
+        });
+      }
+
+      const unified = buildUnifiedContext({
+        question,
+        requestedSources,
+        jiraContextState,
+        programStatus: getProgramProjectStatus(),
+        programAnalyticsState,
+        searchProgramProjectChunks,
+        bitbucketStatus: getBitbucketStatus(session),
+        searchBitbucketChunks,
+        confluenceStatus: getConfluenceStatus(session),
+        searchConfluenceChunks,
+        documentStatus: getMultiDocumentStatus(),
+        searchMultiDocumentChunks
+      });
+
+      if (unified.activeSources.length === 0 || unified.excerpts.length === 0) {
+        return send(res, 400, {
+          error: 'No active knowledge sources are loaded yet. Load at least one source (Jira Context, Program KB, Bitbucket, Confluence, or Documents) first.'
+        });
+      }
+
+      const aiResponse = await callInternalLlm({
+        messages: [
+          {
+            role: 'system',
+            content: buildUnifiedSystemPrompt(unified.activeSources)
+          },
+          {
+            role: 'user',
+            content: `CURRENT USER: ${session?.displayName || session?.username || 'Local User'}
+
+QUESTION:
+${question}
+
+COMBINED KNOWLEDGE EXCERPTS:
+${unified.promptContext}`
+          }
+        ],
+        temperature: 0
+      });
+
+      return send(res, 200, {
+        answer: aiResponse.content,
+        content: aiResponse.content,
+        model: aiResponse.model,
+        processingTimeMs: aiResponse.processingTimeMs,
+        activeSources: unified.activeSources,
+        sources: unified.sources
+      });
     }
 
     // AI Chat API
