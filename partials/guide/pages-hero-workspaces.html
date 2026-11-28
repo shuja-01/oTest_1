@@ -1,0 +1,164 @@
+<!-- ==================== HERO & FILTER BAR ==================== -->
+<section class="card hero-card">
+  <div class="hero-badge">🗂️ Complete Page-by-Page Directory</div>
+  <h2>What Every Page in Application Knowledge Hub Does</h2>
+  <p class="hero-sub">
+    Application Knowledge Hub is organized into focused pages — <strong>2 main workspaces</strong>,
+    <strong>3 knowledge ingestion hubs</strong>, <strong>2 visual &amp; onboarding studios</strong>, and
+    <strong>3 documentation guides</strong>. Every page shares the same local server memory, so data you load in one page is immediately available everywhere else.
+  </p>
+
+  <div class="search-bar-wrap">
+    <input id="pagesSearch" class="guide-search" type="text"
+      placeholder="Search pages, features, or tasks (e.g. diagram, coverage, JQL, quiz, profile, Confluence)..." />
+    <button id="clearPagesSearchBtn" class="btn" type="button" style="display:none">✕ Clear</button>
+    <span id="pagesCountBadge" class="count-pill">Showing 8 of 8 pages</span>
+  </div>
+
+  <div class="filter-bar" id="pageCategoryBar" style="margin-top:16px">
+    <button class="filter-pill active" type="button" data-cat="all">✦ All Pages (8)</button>
+    <button class="filter-pill" type="button" data-cat="workspace">🏠 Main Workspaces (2)</button>
+    <button class="filter-pill" type="button" data-cat="hub">🧩 Knowledge Hubs (3)</button>
+    <button class="filter-pill" type="button" data-cat="studio">✨ Studios &amp; Onboarding (2)</button>
+    <button class="filter-pill" type="button" data-cat="guide">📖 Guides (1)</button>
+  </div>
+
+  <div class="toc-pills">
+    <a class="toc-pill" href="#page-newui">1. Modern UI</a>
+    <a class="toc-pill" href="#page-classic">2. Classic UI</a>
+    <a class="toc-pill" href="#page-document">3. Document Hub</a>
+    <a class="toc-pill" href="#page-bitbucket">4. Bitbucket Hub</a>
+    <a class="toc-pill" href="#page-diagram">5. Flow Diagram Studio</a>
+    <a class="toc-pill" href="#page-confluence">6. Confluence Hub</a>
+    <a class="toc-pill" href="#page-onboarding">7. New Joiner KT Pack</a>
+    <a class="toc-pill" href="#page-guides">8. Guides Suite</a>
+    <a class="toc-pill" href="#decision-matrix">🎯 Which Page Should I Use?</a>
+  </div>
+</section>
+
+<!-- ==================== PAGE 1: MODERN UI ==================== -->
+<article class="card page-detail" id="page-newui" data-page-cat="workspace">
+  <div class="page-detail-head indigo-bar">
+    <div>
+      <div class="page-meta-row">
+        <span class="mini-badge indigo">Page 1 • Main Workspace (Recommended)</span>
+        <code>/newUI.html</code>
+      </div>
+      <h3>✦ Modern Workspace UI</h3>
+      <p>The primary, polished light-mode command center for connecting Jira, loading tickets, exploring live analytics, managing Workspace Profiles, and chatting across all loaded sources.</p>
+    </div>
+    <a class="btn primary" href="/newUI.html">✦ Open Modern UI →</a>
+  </div>
+
+  <div class="page-detail-body">
+    <div class="detail-col">
+      <h4>What You Will Find On This Page</h4>
+      <ul class="detail-list">
+        <li><strong>Collapsible Jira Connection &amp; Context Loader:</strong> Sign in read-only (Basic, PAT/Bearer, or Cloud), pick Domain / Application / Program / JQL, and choose <em>Get Context</em> or <em>Load Program KB</em>.</li>
+        <li><strong>One-Click Workspace Profiles Bar:</strong> Save your current Jira + Bitbucket + Confluence setup to local gitignored <code>workspace-profiles.json</code> and reload everything together next time.</li>
+        <li><strong>KPI Metric Cards &amp; Sidebar Live Counters:</strong> Instant counts for Jira Work Items, Program Knowledge, Bitbucket Files, Confluence Pages, Document Chunks, and overall Knowledge Readiness %.</li>
+        <li><strong>2-Tier Unified Knowledge Assistant:</strong> Defaults to <em>All Loaded Sources (Unified)</em> with clickable source toggle pills, suggested starter prompts, citations, and one-click Copy.</li>
+        <li><strong>Live Ticket Breakdown &amp; Application Health Table:</strong> Interactive Issue Type cards, Status/Test Phase bars, clickable Scenarios, <em>⚡ Instant 0-API Filter</em>, and Defect % risk table.</li>
+        <li><strong>Built-In Help UX:</strong> Smart floating hover tooltips on every button plus a Quick Guide modal.</li>
+      </ul>
+    </div>
+
+    <div class="detail-col side-panel">
+      <h4>Best Used For</h4>
+      <div class="tag-list">
+        <span class="use-tag">Daily Jira + AI Q&amp;A</span>
+        <span class="use-tag">Program-Wide Analytics</span>
+        <span class="use-tag">0-API App Comparison</span>
+        <span class="use-tag">1-Click Workspace Profiles</span>
+      </div>
+
+      <h4 style="margin-top:14px">Typical Flow</h4>
+      <ol class="mini-steps">
+        <li>Click <strong>🔐 Configure Jira</strong> and connect once (credentials stay in RAM only).</li>
+        <li>Select a Program and click <strong>🗂️ Load Program KB</strong> (or use JQL + <strong>📥 Get Context</strong>).</li>
+        <li>Ask unified AI questions or click any Issue Type card / Application Health row to drill down.</li>
+      </ol>
+    </div>
+  </div>
+</article>
+
+<!-- ==================== PAGE 2: CLASSIC UI ==================== -->
+<article class="card page-detail" id="page-classic" data-page-cat="workspace">
+  <div class="page-detail-head indigo-bar">
+    <div>
+      <div class="page-meta-row">
+        <span class="mini-badge indigo">Page 2 • Main Workspace</span>
+        <code>/index.html</code>
+      </div>
+      <h3>🏠 Classic Workspace UI</h3>
+      <p>The original full-parity workspace layout sharing 100% of the same backend session, loaded tickets, metadata cache, analytics, profiles, and unified AI engine as Modern UI.</p>
+    </div>
+    <a class="btn primary" href="/index.html">🏠 Open Classic UI →</a>
+  </div>
+
+  <div class="page-detail-body">
+    <div class="detail-col">
+      <h4>What You Will Find On This Page</h4>
+      <ul class="detail-list">
+        <li><strong>100% Feature Parity:</strong> Every Jira action, Program KB loader, Zero-API filter, Application Health table, Workspace Profile manager, and Unified AI chat works identically to Modern UI.</li>
+        <li><strong>Shared Live Session State:</strong> Switch between <code>/index.html</code> and <code>/newUI.html</code> at any time — your Jira connection, selected Domain/Application/Program dropdowns, and all loaded hubs stay intact.</li>
+        <li><strong>Compact Classic Layout:</strong> Ideal for users who prefer the original always-visible top control strip and classic visual density.</li>
+      </ul>
+    </div>
+
+    <div class="detail-col side-panel">
+      <h4>Best Used For</h4>
+      <div class="tag-list">
+        <span class="use-tag">Classic Layout Preference</span>
+        <span class="use-tag">Direct Default URL (<code>/</code>)</span>
+        <span class="use-tag">Full Feature Parity</span>
+      </div>
+
+      <h4 style="margin-top:14px">Good To Know</h4>
+      <p class="side-note">
+        Visiting <code>http://localhost:8080/</code> opens Classic UI by default. Use the sidebar links to jump to Modern UI, any Knowledge Hub, or these Guide pages anytime without losing session data.
+      </p>
+    </div>
+  </div>
+</article>
+
+<!-- ==================== PAGE 3: DOCUMENT HUB ==================== -->
+<article class="card page-detail" id="page-document" data-page-cat="hub">
+  <div class="page-detail-head amber-bar">
+    <div>
+      <div class="page-meta-row">
+        <span class="mini-badge amber">Page 3 • Knowledge Hub</span>
+        <code>/document-hub.html</code>
+      </div>
+      <h3>📄 Document Processing Hub</h3>
+      <p>Upload, index, manage, and analyze multiple local project documents (BRDs, FSDs, test plans, runbooks, spreadsheets) and compare them directly against your loaded Jira Test Cases.</p>
+    </div>
+    <a class="btn primary" href="/document-hub.html">📄 Open Document Hub →</a>
+  </div>
+
+  <div class="page-detail-body">
+    <div class="detail-col">
+      <h4>What You Will Find On This Page</h4>
+      <ul class="detail-list">
+        <li><strong>Multi-File Binary Upload (Up to 100 MB):</strong> Upload multiple <code>.pdf</code>, <code>.docx</code>, <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.txt</code>, or <code>.md</code> files together via fast raw streaming.</li>
+        <li><strong>Interactive Multi-Document Library:</strong> Each uploaded file appears as a card with chunk count, character count, an include/exclude toggle switch, chunk preview, and delete button.</li>
+        <li><strong>Dedicated Document AI Chat:</strong> Ask grounded questions across all enabled documents — compare two BRD versions, list business rules, or extract error codes.</li>
+        <li><strong>Requirement-vs-Jira Coverage Gap Analysis:</strong> Cross-check uploaded specifications against loaded Jira Test Cases to uncover untested requirements and missing edge cases.</li>
+      </ul>
+    </div>
+
+    <div class="detail-col side-panel">
+      <h4>Best Used For</h4>
+      <div class="tag-list">
+        <span class="use-tag">BRD / FSD Analysis</span>
+        <span class="use-tag">Spec Version Diff</span>
+        <span class="use-tag">Jira Coverage Gaps</span>
+        <span class="use-tag">Large PDFs &amp; Excel</span>
+      </div>
+
+      <h4 style="margin-top:14px">Example Questions</h4>
+      <div class="prompt-chip">"List all validation rules and negative scenarios defined in this BRD."</div>
+      <div class="prompt-chip">"Which requirements in the spec are missing from our loaded Jira Test Cases?"</div>
+    </div>
+  </div>
+</article>

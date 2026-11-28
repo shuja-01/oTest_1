@@ -55,7 +55,7 @@ document.addEventListener("keydown", e => {
 });
 
 document.querySelectorAll(".nav button").forEach(b => {
-  if (b.id === "documentHubBtn" || b.id === "bitbucketHubBtn" || b.id === "confluenceHubBtn" || b.id === "onboardingHubBtn" || b.id === "howItWorksBtn") return;
+  if (!b.dataset.section) return;
   b.onclick = () => {
     document.querySelectorAll(".nav button").forEach(x => x.classList.remove("active"));
     b.classList.add("active");

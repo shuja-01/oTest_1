@@ -1,0 +1,285 @@
+/* ==================== GUIDE PORTAL NAVIGATION ==================== */
+.nav-pill.active {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary-hover);
+  font-weight: 700;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.kpi-tile {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--border);
+}
+
+.kpi-tile b {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.kpi-tile span {
+  display: block;
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* ==================== PROBLEM VS SOLUTION ==================== */
+.compare-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.problem-card,
+.solution-card {
+  padding: 22px 24px;
+}
+
+.problem-card { border-top: 4px solid var(--rose); }
+.solution-card { border-top: 4px solid var(--emerald); }
+
+.card-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.card-pill.rose { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+.card-pill.emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+
+.problem-card h4,
+.solution-card h4 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.clean-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.clean-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.ico-bad { color: var(--rose); font-weight: 800; flex: none; }
+.ico-ok { color: var(--emerald); font-weight: 800; flex: none; }
+
+/* ==================== FILTER PILLS & ROLE CARDS ==================== */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.filter-pill:hover {
+  border-color: #a5b4fc;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.filter-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.count-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  border: 1px solid var(--primary-border);
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.role-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.role-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.role-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.role-icon,
+.cap-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex: none;
+}
+
+.violet { background: var(--violet-soft); color: var(--violet); }
+.teal { background: var(--teal-soft); color: var(--teal); }
+.sky { background: var(--sky-soft); color: var(--sky); }
+.emerald { background: var(--emerald-soft); color: var(--emerald); }
+.amber { background: var(--amber-soft); color: var(--amber); }
+.indigo { background: var(--primary-soft); color: var(--primary); }
+
+.role-top h4 { margin: 0; font-size: 15px; font-weight: 800; }
+.role-top small { font-size: 11.5px; color: var(--text-muted); }
+
+.role-card ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.role-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.role-links a {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary-hover);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+}
+
+.role-links a:hover { background: #e0e7ff; }
+
+/* ==================== CAPABILITIES & PAGE MAP ==================== */
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.cap-card { padding: 20px; }
+.cap-card h4 { margin: 12px 0 6px; font-size: 15px; font-weight: 800; }
+.cap-card p { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
+
+.page-map-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.page-mini {
+  padding: 18px;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.page-mini:hover {
+  transform: translateY(-2px);
+  border-color: #a5b4fc;
+  box-shadow: var(--shadow-md);
+}
+
+.page-mini-head,
+.page-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-meta-row { justify-content: flex-start; margin-bottom: 6px; }
+
+.mini-badge {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.page-mini code,
+.page-meta-row code,
+.matrix-table code {
+  font-size: 11px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+
+.page-mini h4 { margin: 2px 0 0; font-size: 14.5px; font-weight: 800; }
+.page-mini p { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
