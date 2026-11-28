@@ -1,0 +1,218 @@
+      <section class="card connect-panel">
+        <div class="connect-head">
+          <div class="connect-title">
+            <span id="jiraDot" class="connect-dot"></span>
+            <div>
+              <b style="font-size:14px">Jira connection and application context</b>
+              <div class="muted" id="connectionText" style="font-size:11px;margin-top:3px">Not connected</div>
+            </div>
+          </div>
+          <button id="toggleConfig" class="btn">Configure Jira</button>
+        </div>
+
+        <div id="jiraConfig" class="hidden">
+          <div class="config-grid">
+            <div class="field"><label>JIRA BASE URL</label><input id="jiraUrl"
+                placeholder="https://jira.your-company.com" /></div>
+            <div class="field"><label>LOGIN ID / USERNAME</label><input id="jiraUser" autocomplete="username"
+                placeholder="Your Jira login ID" /></div>
+            <div class="field"><label>PASSWORD / API TOKEN</label><input id="jiraSecret" type="password"
+                autocomplete="current-password" placeholder="Not stored" /></div>
+            <div class="field"><label>AUTHENTICATION TYPE</label>
+              <select id="authType">
+                <option value="basic">Basic (Data Center)</option>
+                <option value="bearer">PAT / Bearer token</option>
+                <option value="cloud">Cloud email + API token</option>
+              </select>
+            </div>
+            <button id="connectJira" class="btn primary" style="align-self:end">Connect</button>
+          </div>
+        </div>
+
+        <div class="mapping">
+          <div class="field"><label>DOMAIN</label><select id="contextDomain" disabled>
+              <option value="">Connect to Jira first</option>
+            </select></div>
+          <div class="field"><label>APPLICATION</label>
+            <select id="contextApp" disabled>
+              <option value="">Connect to Jira first</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>PROGRAM / PROJECT</label>
+            <select id="contextProgramProject" disabled>
+              <option value="">Connect to Jira first</option>
+            </select>
+          </div>
+          <div class="field"><label>JQL FILTER (LEAVE EMPTY FOR ALL TYPES IN PROGRAM)</label><input id="contextJql"
+              value='issuetype = "Test Cases"' placeholder="Leave empty for all Jira ticket types" /></div>
+          <div class="field"><label>MAX ISSUES</label>
+            <select id="maxIssues">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+              <option value="500">500</option>
+              <option value="1000">1000</option>
+              <option value="all">All issues</option>
+            </select>
+          </div>
+          <button id="loadContext" class="btn primary" style="align-self:end">Get context</button>
+          <button id="loadProgramKnowledge" class="btn" style="align-self:end">Load Program KB</button>
+        </div>
+
+        <div class="security-note">Credentials remain in server memory only for the current local session. They are not
+          written to this HTML file or configuration files.</div>
+      </section>
+
+      <section id="workspaceProfilesBar" class="card" style="padding:14px 18px;margin-bottom:16px;background:linear-gradient(90deg,#ffffff 0%,#f5f7ff 65%,#ecfdf5 100%)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <b style="font-size:13.5px;color:#1e1b4b">🚀 One-Click Application Workspace Profiles</b>
+            <div class="muted" style="font-size:11px;margin-top:2px">Save &amp; reload Jira + Bitbucket + Confluence together for instant onboarding (stored locally in gitignored <code>workspace-profiles.json</code>).</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select id="workspaceProfileSelect" class="control" style="min-width:210px;height:36px;font-size:12px">
+              <option value="">No saved profiles yet</option>
+            </select>
+            <button id="loadWorkspaceProfileBtn" class="btn primary" type="button" style="height:36px;font-size:12px">🚀 Load Full Workspace</button>
+            <button id="saveCurrentProfileBtn" class="btn" type="button" style="height:36px;font-size:12px" title="Snapshot your currently loaded Jira, Bitbucket &amp; Confluence sources as a reusable profile">💾 Save Current</button>
+            <button id="manageProfilesBtn" class="btn" type="button" style="height:36px;font-size:12px">⚙️ Manage</button>
+            <button class="btn" type="button" style="height:36px;font-size:12px;border-color:#a7f3d0;background:#ecfdf5;color:#047857" onclick="window.location.href='/onboarding-hub.html'">🎓 KT Pack</button>
+          </div>
+        </div>
+        <div id="profileLoadStatusBar" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px"></div>
+      </section>
+
+      <section id="contextCard" class="card context-box hidden">
+        <div class="context-toolbar">
+          <div>
+            <b id="contextBoxTitle">Jira testcase-derived context</b>
+            <div class="muted" style="font-size:11px;margin-top:3px" id="contextSubtitle"></div>
+          </div>
+          <span id="issueCount" class="count-badge">0 test cases</span>
+        </div>
+        <div id="contextOutput" class="context-output">Select a domain and application, then click Get context.</div>
+      </section>
+
+      <section class="hero">
+        <div>
+          <div class="crumb">
+            <span id="domainCrumb">No domain selected</span>
+            / Application workspace
+          </div>
+          <h2 id="appTitle">Connect to Jira to load workspace</h2>
+          <div id="heroSubtitle" class="muted">Connect Jira and load test cases, Program Knowledge, Bitbucket
+            repositories, or documents to populate this workspace dynamically.</div>
+        </div>
+        <div class="actions">
+          <select id="appSelect" class="control" disabled>
+            <option value="">No application loaded</option>
+          </select>
+          <button id="syncBtn" class="btn">↻ Sync sources</button>
+        </div>
+      </section>
+
+      <section class="metrics" id="metricsSection">
+        <div class="card metric m-violet" id="metricCardJira" title="Click to focus Jira context">
+          <div class="metric-head">
+            <div>
+              <label>Jira work items</label>
+              <b id="metricJiraCount">0</b>
+            </div>
+            <div class="iconbox violet">📋</div>
+          </div>
+          <small id="metricJiraSub">Load Jira context to populate</small>
+        </div>
+
+        <div class="card metric m-blue" id="metricCardProgram" title="Click to switch chat to Program Knowledge">
+          <div class="metric-head">
+            <div>
+              <label>Program knowledge</label>
+              <b id="metricProgramCount">0</b>
+            </div>
+            <div class="iconbox blue">🗂️</div>
+          </div>
+          <small id="metricProgramSub">Not loaded yet</small>
+        </div>
+
+        <div class="card metric m-cyan" id="metricCardBitbucket" title="Click to open Bitbucket Hub">
+          <div class="metric-head">
+            <div>
+              <label>Bitbucket files</label>
+              <b id="metricBitbucketCount">0</b>
+            </div>
+            <div class="iconbox cyan">📦</div>
+          </div>
+          <small id="metricBitbucketSub">No repository indexed</small>
+        </div>
+
+        <div class="card metric m-amber" id="metricCardDoc" title="Click to open Document Hub">
+          <div class="metric-head">
+            <div>
+              <label>Document chunks</label>
+              <b id="metricDocCount">0</b>
+            </div>
+            <div class="iconbox amber">📄</div>
+          </div>
+          <small id="metricDocSub">No document uploaded</small>
+        </div>
+      </section>
+
+      <section id="jiraAnalyticsStrip" class="card analytics-strip hidden">
+        <div class="side-title">
+          <h3 id="analyticsHeading" style="margin:0;font-size:15px">Live Jira Ticket Breakdown</h3>
+          <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
+        </div>
+        <div id="programFilterBar" class="analytics-filter-bar hidden">
+          <label for="analyticsDomainFilter">Domain:</label>
+          <select id="analyticsDomainFilter"><option value="">All Domains</option></select>
+          <label for="analyticsAppFilter">Application:</label>
+          <select id="analyticsAppFilter"><option value="">All Applications</option></select>
+          <button id="clearAnalyticsFilterBtn" class="btn hidden" type="button" style="height:30px;padding:0 10px;font-size:11px">✕ Clear Filter</button>
+          <span class="zero-api-badge" title="Filters loaded Program KB issues in memory without calling Jira">⚡ Instant 0-API Filter</span>
+        </div>
+        <div id="issueTypeCardsRow" class="type-cards-row"></div>
+        <div class="analytics-grid">
+          <div class="analytics-panel">
+            <h4>All issue types</h4>
+            <div id="issueTypeDistList"></div>
+          </div>
+          <div class="analytics-panel">
+            <h4>Status distribution</h4>
+            <div id="statusDistList"></div>
+          </div>
+          <div class="analytics-panel">
+            <h4>Test phases</h4>
+            <div id="phaseDistList"></div>
+          </div>
+          <div class="analytics-panel">
+            <h4>Scenarios (click to ask AI)</h4>
+            <div id="scenarioChips" class="pills"></div>
+          </div>
+        </div>
+
+        <div id="appHealthSection" class="app-health-wrap hidden">
+          <div class="app-health-head">
+            <h4>📊 Application Health Comparison <span id="appHealthCount" class="muted" style="font-weight:500;font-size:11.5px"></span></h4>
+            <input id="appHealthSearch" class="app-health-search" type="text" placeholder="Filter applications..." />
+          </div>
+          <div class="app-health-scroll">
+            <table class="app-health-table">
+              <thead>
+                <tr>
+                  <th>Application</th>
+                  <th>Domain</th>
+                  <th>Total</th>
+                  <th>Test Cases</th>
+                  <th>Defects (Open)</th>
+                  <th>Stories / UST</th>
+                  <th>Defect %</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="appHealthTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>

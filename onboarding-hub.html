@@ -4,360 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Joiner Onboarding &amp; KT Hub</title>
-<style>
-:root{
-  --indigo:#4f46e5;
-  --indigo2:#4338ca;
-  --indigoSoft:#eef2ff;
-  --emerald:#059669;
-  --amber:#d97706;
-  --cyan:#0891b2;
-  --slate900:#0f172a;
-  --slate800:#1e293b;
-  --slate700:#334155;
-  --slate600:#475569;
-  --slate500:#64748b;
-  --slate400:#94a3b8;
-  --slate200:#e2e8f0;
-  --slate100:#f1f5f9;
-  --slate50:#f8fafc;
-}
-*{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Inter,'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
-  background:radial-gradient(circle at top right,#eef2ff 0%,#f8fafc 45%,#f8fafc 100%);
-  color:var(--slate900);
-  -webkit-font-smoothing:antialiased;
-  min-height:100vh;
-  display:flex;
-  flex-direction:column;
-}
-button,input,select{font:inherit}
-button{cursor:pointer;transition:all .16s ease}
-button:disabled{opacity:.55;cursor:not-allowed}
-.hidden{display:none !important}
-
-.topbar{
-  height:68px;
-  position:sticky;
-  top:0;
-  z-index:40;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 28px;
-  background:rgba(255,255,255,.94);
-  border-bottom:1px solid var(--slate200);
-  backdrop-filter:blur(14px);
-}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{
-  width:42px;
-  height:42px;
-  border-radius:14px;
-  display:grid;
-  place-items:center;
-  background:linear-gradient(135deg,#4f46e5,#10b981);
-  color:#fff;
-  font-size:21px;
-  box-shadow:0 8px 20px rgba(79,70,229,.22);
-}
-.brand h1{font-size:18px;margin:0}
-.brand p{font-size:12px;color:var(--slate500);margin:2px 0 0}
-.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-
-.btn{
-  height:38px;
-  padding:0 14px;
-  border-radius:12px;
-  border:1px solid var(--slate200);
-  background:#fff;
-  color:var(--slate700);
-  font-size:12.5px;
-  font-weight:600;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  white-space:nowrap;
-}
-.btn:hover:not(:disabled){border-color:#a5b4fc;background:var(--indigoSoft);color:var(--indigo2)}
-.btn.primary{
-  background:linear-gradient(135deg,#4f46e5,#059669);
-  border-color:#4f46e5;
-  color:#fff;
-  box-shadow:0 4px 12px rgba(79,70,229,.22);
-}
-.btn.primary:hover:not(:disabled){filter:brightness(1.06);color:#fff;transform:translateY(-1px)}
-.btn.sm{height:32px;padding:0 11px;font-size:11.5px;border-radius:9px}
-
-main{
-  flex:1;
-  max-width:1360px;
-  width:100%;
-  margin:0 auto;
-  padding:24px 28px 40px;
-}
-
-.hero{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-end;
-  gap:16px;
-  flex-wrap:wrap;
-  margin-bottom:20px;
-}
-.crumb{font-size:12px;color:var(--indigo);font-weight:700;margin-bottom:4px}
-.hero h2{margin:0;font-size:28px;letter-spacing:-.02em}
-.muted{color:var(--slate500);font-size:13px;margin-top:4px}
-
-.card{
-  background:#fff;
-  border:1px solid var(--slate200);
-  border-radius:20px;
-  padding:20px;
-  box-shadow:0 4px 14px rgba(15,23,42,.035);
-  margin-bottom:18px;
-}
-
-.source-strip{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
-}
-.source-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.s-pill{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  padding:6px 12px;
-  border-radius:999px;
-  font-size:12px;
-  font-weight:600;
-  border:1px solid var(--slate200);
-  background:var(--slate50);
-  color:var(--slate500);
-}
-.s-pill.on{
-  background:#ecfdf5;
-  border-color:#a7f3d0;
-  color:#047857;
-}
-.profile-quick-bar{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-}
-.control{
-  height:38px;
-  padding:0 12px;
-  border-radius:11px;
-  border:1px solid var(--slate200);
-  background:var(--slate50);
-  font-size:13px;
-  color:var(--slate900);
-  outline:none;
-}
-.control:focus{border-color:#818cf8;background:#fff;box-shadow:0 0 0 3px #e0e7ff}
-
-.persona-grid{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:12px;
-  margin-bottom:14px;
-}
-.persona-card{
-  padding:14px;
-  border-radius:15px;
-  border:2px solid var(--slate200);
-  background:var(--slate50);
-  cursor:pointer;
-  transition:all .16s ease;
-  text-align:left;
-}
-.persona-card:hover{border-color:#a5b4fc;background:#fff}
-.persona-card.active{
-  border-color:var(--indigo);
-  background:var(--indigoSoft);
-  box-shadow:0 4px 12px rgba(79,70,229,.14);
-}
-.persona-icon{font-size:22px;margin-bottom:6px}
-.persona-title{font-size:13.5px;font-weight:700;color:var(--slate900)}
-.persona-desc{font-size:11.5px;color:var(--slate600);margin-top:4px;line-height:1.45}
-
-.gen-row{display:flex;gap:10px;flex-wrap:wrap}
-.gen-row input{flex:1;min-width:240px}
-
-.studio-tabs{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
-  padding-bottom:14px;
-  border-bottom:1px solid var(--slate200);
-  margin-bottom:18px;
-}
-.tab-group{
-  display:inline-flex;
-  background:var(--slate100);
-  padding:4px;
-  border-radius:12px;
-  gap:4px;
-  flex-wrap:wrap;
-}
-.tab-group button{
-  height:34px;
-  padding:0 14px;
-  border:0;
-  border-radius:9px;
-  background:transparent;
-  color:var(--slate600);
-  font-size:12.5px;
-  font-weight:600;
-}
-.tab-group button.active{
-  background:#fff;
-  color:var(--indigo2);
-  box-shadow:0 2px 6px rgba(15,23,42,.08);
-}
-
-.summary-banner{
-  padding:18px 20px;
-  border-radius:16px;
-  background:linear-gradient(135deg,#eef2ff 0%,#ecfdf5 100%);
-  border:1px solid #c7d2fe;
-  margin-bottom:18px;
-}
-.summary-banner h3{margin:0 0 6px;font-size:20px;color:#1e1b4b}
-.summary-banner p{margin:0;font-size:14px;line-height:1.65;color:#334155}
-
-.kt-section{
-  padding:18px 20px;
-  border-radius:16px;
-  border:1px solid var(--slate200);
-  background:#fff;
-  margin-bottom:14px;
-}
-.kt-section h4{
-  margin:0 0 10px;
-  font-size:16px;
-  color:var(--indigo2);
-  border-bottom:1px solid var(--slate100);
-  padding-bottom:8px;
-}
-.kt-body{font-size:13.5px;line-height:1.7;color:var(--slate700);overflow-wrap:anywhere}
-
-.glossary-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
-  gap:12px;
-  margin-top:12px;
-}
-.glossary-card{
-  padding:14px;
-  border-radius:14px;
-  border:1px solid var(--slate200);
-  background:var(--slate50);
-}
-.glossary-term{font-size:14px;font-weight:800;color:var(--indigo2)}
-.glossary-source{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:#e0e7ff;color:#3730a3;float:right}
-.glossary-meaning{font-size:12.5px;color:var(--slate700);margin-top:6px;line-height:1.55}
-
-.sme-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
-  gap:12px;
-}
-.sme-card{
-  padding:15px;
-  border-radius:14px;
-  border:1px solid var(--slate200);
-  background:#fff;
-}
-.sme-name{font-size:14.5px;font-weight:700;color:var(--slate900)}
-.sme-tags{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
-.sme-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#ecfeff;color:#0e7490;border:1px solid #a5f3fc}
-
-.check-item{
-  display:flex;
-  align-items:flex-start;
-  gap:12px;
-  padding:13px 15px;
-  border-radius:14px;
-  border:1px solid var(--slate200);
-  background:#fff;
-  margin-bottom:9px;
-  transition:all .15s ease;
-}
-.check-item.done{background:#f0fdf4;border-color:#a7f3d0;opacity:.85}
-.check-item input[type="checkbox"]{margin-top:3px;width:17px;height:17px;accent-color:#059669;cursor:pointer}
-.day-pill{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--indigoSoft);color:var(--indigo2);margin-right:6px}
-
-.quiz-card{
-  padding:16px 18px;
-  border-radius:15px;
-  border:1px solid var(--slate200);
-  background:#fff;
-  margin-bottom:14px;
-}
-.quiz-opt{
-  display:block;
-  width:100%;
-  text-align:left;
-  padding:10px 13px;
-  margin-top:7px;
-  border-radius:10px;
-  border:1px solid var(--slate200);
-  background:var(--slate50);
-  font-size:13px;
-  color:var(--slate800);
-}
-.quiz-opt:hover:not(:disabled){border-color:#818cf8;background:var(--indigoSoft)}
-.quiz-opt.correct{background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700}
-.quiz-opt.wrong{background:#fef2f2;border-color:#ef4444;color:#991b1b}
-.quiz-explain{margin-top:9px;padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid var(--slate200);font-size:12px;color:#334155}
-
-.spin{display:inline-block;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-.toast{
-  position:fixed;
-  bottom:22px;
-  right:22px;
-  z-index:100;
-  padding:11px 16px;
-  border-radius:13px;
-  background:var(--slate900);
-  color:#fff;
-  font-size:12.5px;
-  font-weight:600;
-  box-shadow:0 12px 28px rgba(15,23,42,.24);
-  opacity:0;
-  transform:translateY(10px);
-  pointer-events:none;
-  transition:all .2s ease;
-}
-.toast.show{opacity:1;transform:translateY(0)}
-.toast.success{background:#065f46}
-.toast.error{background:#991b1b}
-
-@media print{
-  .topbar,.no-print{display:none !important}
-  body{background:#fff}
-  .card{box-shadow:none;border:0;padding:0}
-}
-@media(max-width:920px){
-  .persona-grid{grid-template-columns:1fr 1fr}
-}
-@media(max-width:560px){
-  .persona-grid{grid-template-columns:1fr}
-}
-</style>
+<link rel="stylesheet" href="/public/css/onboarding-hub/base.css">
+<link rel="stylesheet" href="/public/css/onboarding-hub/studio.css">
 </head>
 <body>
 
@@ -388,7 +36,6 @@ main{
     </div>
   </div>
 
-  <!-- Active Sources & One-Click Profile Loader -->
   <section class="card no-print">
     <div class="source-strip">
       <div>
@@ -408,7 +55,6 @@ main{
     <div id="profileLoadSteps" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div>
   </section>
 
-  <!-- Role Persona & Generator Controls -->
   <section class="card no-print">
     <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#4338ca;margin-bottom:10px">1. Choose Your Role Persona</div>
     <div class="persona-grid" id="personaGrid">
@@ -440,7 +86,6 @@ main{
     </div>
   </section>
 
-  <!-- Generated KT Studio Output -->
   <section id="packOutputCard" class="card hidden">
     <div class="studio-tabs no-print">
       <div class="tab-group" id="studioTabGroup">
@@ -459,7 +104,6 @@ main{
       </div>
     </div>
 
-    <!-- Tab 1: Complete KT Guide -->
     <div id="tabGuide">
       <div class="summary-banner">
         <h3 id="ktTitle">Onboarding &amp; KT Guide</h3>
@@ -469,19 +113,16 @@ main{
       <div id="ktSectionsContainer"></div>
     </div>
 
-    <!-- Tab 2: Glossary -->
     <div id="tabGlossary" class="hidden">
       <input id="glossarySearch" class="control" style="width:100%;max-width:360px" placeholder="Search acronyms or domain terms..." />
       <div id="glossaryGrid" class="glossary-grid"></div>
     </div>
 
-    <!-- Tab 3: SMEs & Contributors -->
     <div id="tabSmes" class="hidden">
       <p class="muted" style="margin-top:0">Automatically discovered from loaded Bitbucket commit/PR authors and Confluence page editors/commenters (zero extra API calls).</p>
       <div id="smeGrid" class="sme-grid"></div>
     </div>
 
-    <!-- Tab 4: Day 1-5 Checklist -->
     <div id="tabChecklist" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
         <div class="muted" style="margin:0">Track your progress — checked items are saved automatically in your browser.</div>
@@ -490,7 +131,6 @@ main{
       <div id="checklistContainer"></div>
     </div>
 
-    <!-- Tab 5: Self-Check Quiz -->
     <div id="tabQuiz" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
         <div>
@@ -508,6 +148,7 @@ main{
 </main>
 
 <div id="toast" class="toast"></div>
+<script src="/public/js/onboarding-hub/renderers.js"></script>
 <script src="/onboarding-hub.js"></script>
 </body>
 </html>

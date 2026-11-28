@@ -1,0 +1,90 @@
+<!-- ==================== SIDEBAR ==================== -->
+<aside class="sidebar">
+  <div class="selector-wrap">
+    <button class="selector" id="domainSelector" type="button"
+      data-tip="Quickly view or switch the active Domain. Auto-fills automatically when Jira tickets or a Program KB are loaded.">
+      <small>Current Domain</small>
+      <strong>
+        <span id="domainSide">Not selected</span>
+        <span>▾</span>
+      </strong>
+    </button>
+
+    <div id="domainMenu" class="card hidden"></div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-group-label">Workspace</div>
+    <button class="active" type="button" data-section="chatCard"
+      data-tip="Jump to the AI Knowledge Assistant to ask grounded questions across all loaded sources.">
+      <span class="nav-left"><span class="nav-icon">✦</span> Knowledge Assistant</span>
+    </button>
+    <button type="button" data-section="setupSection"
+      data-tip="Jump to Jira Connection, Domain/Application filters, JQL loader, and Workspace Profiles.">
+      <span class="nav-left"><span class="nav-icon">🔌</span> Setup &amp; Data Loader</span>
+    </button>
+    <button type="button" data-section="metricsSection"
+      data-tip="Jump to live KPI counts, ticket breakdown charts, Zero-API filter, and Application Health table.">
+      <span class="nav-left"><span class="nav-icon">📊</span> Live Metrics &amp; Analytics</span>
+    </button>
+    <button type="button" data-section="snapshotCard"
+      data-tip="Jump to the Application Snapshot card showing Domain, App, Program, and active signals.">
+      <span class="nav-left"><span class="nav-icon">📋</span> Application Snapshot</span>
+    </button>
+    <button type="button" data-section="sourcesCard"
+      data-tip="Jump to Connected Knowledge to search and open individual loaded Jira items, repos, pages, or docs.">
+      <span class="nav-left"><span class="nav-icon">📚</span> Connected Sources</span>
+    </button>
+
+    <div class="nav-group-label">Knowledge Hubs</div>
+    <button id="documentHubBtn" class="hub-link" type="button"
+      data-tip="Upload and index multiple PDF, Word (.docx), Excel, or text documents (up to 100 MB) and run gap/coverage analysis.">
+      <span class="nav-left"><span class="nav-icon">📄</span> Document Processing</span>
+      <span class="nav-count" id="navCountDoc">0</span>
+    </button>
+    <button id="bitbucketHubBtn" class="hub-link" type="button"
+      data-tip="Index Bitbucket repositories, inspect code/commits/PRs, ask codebase questions, and generate interactive flow diagrams.">
+      <span class="nav-left"><span class="nav-icon">📦</span> Bitbucket Hub</span>
+      <span class="nav-count" id="navCountBB">0</span>
+    </button>
+    <button id="confluenceHubBtn" class="hub-link" type="button"
+      data-tip="Load one or multiple Confluence pages (with child pages, comments &amp; attachments) into the AI knowledge base.">
+      <span class="nav-left"><span class="nav-icon">📘</span> Confluence Hub</span>
+      <span class="nav-count" id="navCountConf">0</span>
+    </button>
+    <button id="onboardingHubBtn" class="hub-link hub-kt" type="button"
+      data-tip="Generate a structured Day-1 New Joiner KT &amp; Onboarding Pack + interactive knowledge quiz from all loaded hubs.">
+      <span class="nav-left"><span class="nav-icon">🎓</span> New Joiner KT Pack</span>
+    </button>
+    <button id="howItWorksBtn" class="hub-link" type="button" onclick="window.location.href='/how-it-works.html'"
+      data-tip="Open the complete interactive How It Works page (architecture diagram, workflow steps, button cheat sheet, security &amp; FAQ).">
+      <span class="nav-left"><span class="nav-icon">📖</span> How It Works Guide</span>
+    </button>
+  </nav>
+
+  <div class="readiness" data-tip="Tracks how many knowledge sources are currently loaded in server memory (Jira, Program KB, Bitbucket, Confluence, Documents).">
+    <div class="readiness-head">
+      <span>Knowledge Readiness</span>
+      <b id="readinessPercent" style="color:#047857">0%</b>
+    </div>
+    <div class="bar"><span id="readinessBar"></span></div>
+    <div class="readiness-dots" id="readinessDots">
+      <span class="r-chip" id="chipJira" data-tip="Jira Context (Test Cases / JQL issues) load status.">Jira</span>
+      <span class="r-chip" id="chipProgram" data-tip="Program / Project Knowledge Base load status.">Program</span>
+      <span class="r-chip" id="chipBitbucket" data-tip="Bitbucket repository indexing status.">Bitbucket</span>
+      <span class="r-chip" id="chipConfluence" data-tip="Confluence pages load status.">Confluence</span>
+      <span class="r-chip" id="chipDoc" data-tip="Uploaded document library status.">Document</span>
+    </div>
+    <p id="readinessDesc" class="muted" style="font-size:10.5px;line-height:1.45;margin:8px 0 0">
+      Connect Jira and load context to build knowledge readiness.
+    </p>
+  </div>
+
+  <div class="ai-card" data-tip="Displays the enterprise internal LLM engine connection status and response timing.">
+    <div class="ai-card-head">
+      <span>✦ AI Engine</span>
+      <span id="aiStatusBadge" style="color:#059669;font-size:11px">● Checking...</span>
+    </div>
+    <small id="aiProviderText">Loading model configuration...</small>
+  </div>
+</aside>

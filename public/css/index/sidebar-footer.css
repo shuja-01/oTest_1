@@ -1,0 +1,139 @@
+.rightcol { display: flex; flex-direction: column; gap: 18px; }
+.side-card { padding: 18px; }
+.side-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.ai-label {
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid #c7d2fe;
+  background: var(--indigoSoft);
+  color: var(--indigo2);
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+.summary { font-size: 12.5px; line-height: 1.6; color: var(--slate600); margin: 10px 0 12px; }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.fact {
+  padding: 11px;
+  background: var(--slate50);
+  border: 1px solid var(--slate100);
+  border-radius: 13px;
+}
+.fact small { display: block; font-size: 10px; color: var(--slate500); font-weight: 600; }
+.fact b { font-size: 12px; display: block; margin-top: 4px; word-break: break-word; color: var(--slate900); }
+
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--slate100);
+  color: var(--slate700);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.pill.clickable { cursor: pointer; border: 1px solid var(--slate200); background: #fff; }
+.pill.clickable:hover { background: var(--indigoSoft); border-color: #a5b4fc; color: var(--indigo2); }
+
+.search {
+  width: 100%;
+  margin: 12px 0 8px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--slate200);
+  padding: 0 11px;
+  background: var(--slate50);
+  font-size: 12px;
+  outline: none;
+}
+.search:focus { border-color: #818cf8; background: #fff; }
+
+.source {
+  display: flex;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.source:hover { background: var(--slate50); border-color: var(--slate200); }
+.source-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+.source-title { font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--slate800); }
+.source-meta { font-size: 10px; color: var(--slate500); margin-top: 3px; }
+
+.healthy {
+  padding: 15px 16px;
+  border: 1px solid #a7f3d0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+  color: #065f46;
+}
+.healthy.warn {
+  border-color: #fde68a;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  color: #92400e;
+}
+.healthy b { font-size: 13px; }
+.healthy p { font-size: 11px; line-height: 1.5; margin: 5px 0 0; }
+
+.hidden { display: none !important; }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.footer {
+  margin-top: 24px;
+  padding: 18px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 12px;
+}
+.footer-brand { display: flex; flex-direction: column; }
+.footer-title { font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+.footer-copy { color: #64748b; }
+.footer-team { text-align: left; min-width: 240px; }
+.footer-team-title { font-weight: 700; color: #334155; margin-bottom: 6px; }
+.team-member { margin-top: 4px; color: #64748b; }
+.team-member span:hover { color: #4338ca; }
+
+@media(max-width:1180px) {
+  .workspace { grid-template-columns: 1fr; }
+  .analytics-grid { grid-template-columns: 1fr; }
+  .rightcol { display: grid; grid-template-columns: 1fr 1fr; }
+  .healthy { grid-column: 1/-1; }
+}
+
+@media(max-width:1000px) {
+  .config-grid, .mapping { grid-template-columns: 1fr 1fr; }
+  .config-grid .btn, .mapping .btn { width: 100%; }
+}
+
+@media(max-width:860px) {
+  .sidebar { display: none; }
+  main { padding: 18px; }
+  .metrics { grid-template-columns: 1fr 1fr; }
+  .hero { align-items: flex-start; flex-direction: column; }
+  .topbar { padding: 0 15px; }
+  .profile-name, .profile-role { display: none; }
+  .rightcol { display: flex; }
+}
+
+@media(max-width:560px) {
+  .metrics, .config-grid, .mapping { grid-template-columns: 1fr; }
+  .brand p, .tag { display: none; }
+  .hero h2 { font-size: 23px; }
+  .control, .actions { width: 100%; }
+  .actions .btn { flex: 1; }
+}

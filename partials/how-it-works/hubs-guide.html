@@ -1,0 +1,272 @@
+<!-- ==================== 4. HUB-BY-HUB DEEP DIVE ==================== -->
+<section class="section searchable" id="hubs-guide">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">4. Interactive Hub Explorer</div>
+      <h3>How Each Hub Works</h3>
+      <p>Click a tab below to see what each specialized page does and example questions you can ask.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs-bar" id="hubTabs">
+      <button class="tab-btn active" type="button" data-tab="tab-main">🏠 Main Workspace</button>
+      <button class="tab-btn" type="button" data-tab="tab-doc">📄 Document Hub</button>
+      <button class="tab-btn" type="button" data-tab="tab-bb">📦 Bitbucket &amp; Diagrams</button>
+      <button class="tab-btn" type="button" data-tab="tab-conf">📘 Confluence Hub</button>
+      <button class="tab-btn" type="button" data-tab="tab-profiles">🚀 Workspace Profiles</button>
+      <button class="tab-btn" type="button" data-tab="tab-kt">🎓 New Joiner KT Pack</button>
+    </div>
+
+    <!-- Tab 1: Main Workspace -->
+    <div class="tab-panel active" id="tab-main">
+      <div class="hub-detail-grid">
+        <div>
+          <h4 style="margin:0 0 6px;font-size:16px">Main Workspace &amp; Live Analytics</h4>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
+            Available in both <a href="/newUI.html">Modern UI (<code>newUI.html</code>)</a> and <a href="/index.html">Classic UI (<code>index.html</code>)</a> — both share the exact same backend state.
+          </p>
+          <div class="feature-bullets">
+            <div class="feature-row">
+              <div class="feature-ico">🎯</div>
+              <div>
+                <b>Auto-Filled Domain &amp; Count-Sorted Applications</b>
+                <span>Loading Jira/Program tickets automatically fills the Domain dropdown and groups loaded Applications by ticket count.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">⚡</div>
+              <div>
+                <b>Instant Zero-API Filtering &amp; Health Table</b>
+                <span>Click any row in Application Health Comparison or pick an app in the top dropdown to filter charts and AI chat instantaneously in RAM.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">✦</div>
+              <div>
+                <b>Unified "Ask All Sources" Chat</b>
+                <span>Default mode queries every checked source pill together (Jira + Program + Bitbucket + Confluence + Docs) with cross-source citations.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="example-box">
+          <h5>Try Asking in Unified Mode</h5>
+          <div class="prompt-chip">"Cross-check our BRD document, Bitbucket code, and Jira test cases — what coverage gaps exist?"</div>
+          <div class="prompt-chip">"Which application has the highest open defect ratio and what are its top recurring issues?"</div>
+          <div class="prompt-chip">"Summarize all loaded Defects and group them by scenario and status."</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Document Hub -->
+    <div class="tab-panel" id="tab-doc">
+      <div class="hub-detail-grid">
+        <div>
+          <h4 style="margin:0 0 6px;font-size:16px">Document Processing Hub (<code>/document-hub.html</code>)</h4>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
+            Build a multi-document library in local memory from specs, BRDs, FSDs, test plans, runbooks, and spreadsheets.
+          </p>
+          <div class="feature-bullets">
+            <div class="feature-row">
+              <div class="feature-ico">📤</div>
+              <div>
+                <b>Large Multi-File Streaming (Up to 100 MB)</b>
+                <span>Select multiple PDF, Word (<code>.docx</code>), Excel, or text files at once. Files upload as raw binary streams (no Base64 bloat).</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">☑️</div>
+              <div>
+                <b>Toggleable Library Cards</b>
+                <span>Enable or exclude individual uploaded documents on the fly without re-uploading, and inspect extracted chunks per file.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">🔍</div>
+              <div>
+                <b>Requirement Coverage Gap Analysis</b>
+                <span>Compare uploaded requirement specs directly against your loaded Jira Test Cases to spot missing validations.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="example-box">
+          <h5>Try Asking in Document Hub</h5>
+          <div class="prompt-chip">"Compare the two uploaded BRD versions and list every changed validation rule."</div>
+          <div class="prompt-chip">"Extract all business rules, edge cases, and error codes from the spec."</div>
+          <div class="prompt-chip">"Run Coverage Analysis against our loaded Jira Test Cases."</div>
+          <a class="btn primary" href="/document-hub.html" style="margin-top:12px">📄 Open Document Hub →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Bitbucket Hub -->
+    <div class="tab-panel" id="tab-bb">
+      <div class="hub-detail-grid">
+        <div>
+          <h4 style="margin:0 0 6px;font-size:16px">Bitbucket Hub &amp; Flow Diagram Studio (<code>/bitbucket-hub.html</code>)</h4>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
+            Explore enterprise Bitbucket Data Center repositories without cloning them locally.
+          </p>
+          <div class="feature-bullets">
+            <div class="feature-row">
+              <div class="feature-ico">📦</div>
+              <div>
+                <b>Smart Code Indexing (Read-Only)</b>
+                <span>Indexes key source files, configs, READMEs, recent commits, and open/merged Pull Requests from your chosen branch.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">🔀</div>
+              <div>
+                <b>Interactive Flow Diagram Studio</b>
+                <span>Click <strong>View Flow Diagram</strong> to auto-generate an interactive architecture/flow diagram using the internal LLM — click any node to preview the real source file, pan/zoom, or export SVG/PNG.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">💬</div>
+              <div>
+                <b>Codebase Q&amp;A</b>
+                <span>Ask about entry points, API endpoints, service dependencies, recent PR changes, or error handling logic.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="example-box">
+          <h5>Try Asking in Bitbucket Hub</h5>
+          <div class="prompt-chip">"Trace how an incoming payment request flows from controller to database."</div>
+          <div class="prompt-chip">"What changed in the last 10 commits and open pull requests?"</div>
+          <div class="prompt-chip">"Which files handle authentication and retry logic?"</div>
+          <a class="btn primary" href="/bitbucket-hub.html" style="margin-top:12px">📦 Open Bitbucket Hub →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Confluence Hub -->
+    <div class="tab-panel" id="tab-conf">
+      <div class="hub-detail-grid">
+        <div>
+          <h4 style="margin:0 0 6px;font-size:16px">Confluence Knowledge Base (<code>/confluence-hub.html</code>)</h4>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
+            Load one or many Confluence wiki pages from multiple spaces into a unified in-memory library.
+          </p>
+          <div class="feature-bullets">
+            <div class="feature-row">
+              <div class="feature-ico">➕</div>
+              <div>
+                <b>Easy Multi-Page URL Queue</b>
+                <span>Paste any Confluence browser URL (<code>pageId=...</code>, <code>/pages/123</code>, <code>/display/SPACE/Title</code>, or <code>viewpage.action?spaceKey=...&amp;title=...</code>) and click <strong>+ Add</strong> to queue multiple pages cleanly.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">🌳</div>
+              <div>
+                <b>Deep Context Extraction</b>
+                <span>Optionally fetches child pages, page comments, attachment metadata, and labels — and appends new pages without wiping existing ones.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">🎚️</div>
+              <div>
+                <b>Per-Page Toggle &amp; Removal</b>
+                <span>Include/exclude specific loaded pages from AI answers or remove individual pages anytime.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="example-box">
+          <h5>Try Asking in Confluence Hub</h5>
+          <div class="prompt-chip">"Summarize all architecture decisions, owners, and open action items across loaded pages."</div>
+          <div class="prompt-chip">"Which Jira keys or downstream services are referenced in these runbooks?"</div>
+          <div class="prompt-chip">"What questions or concerns were raised in page comments?"</div>
+          <a class="btn primary" href="/confluence-hub.html" style="margin-top:12px">📘 Open Confluence Hub →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Workspace Profiles -->
+    <div class="tab-panel" id="tab-profiles">
+      <div class="hub-detail-grid">
+        <div>
+          <h4 style="margin:0 0 6px;font-size:16px">One-Click Application Workspace Profiles</h4>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
+            Eliminate repetitive morning setup by saving an entire application's linked hubs as a named profile.
+          </p>
+          <div class="feature-bullets">
+            <div class="feature-row">
+              <div class="feature-ico">💾</div>
+              <div>
+                <b>Save Current in 1 Click</b>
+                <span>Once you've loaded Jira/Program + Bitbucket + Confluence for an app, click <strong>💾 Save Current</strong> and give it a name (e.g. <em>Payments Onboarding</em>).</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">🚀</div>
+              <div>
+                <b>Reload Everything Together</b>
+                <span>Next session, connect Jira, pick your profile from the dropdown, and click <strong>🚀 Load Full Workspace</strong> — all 3 hubs load automatically and switch chat to Unified mode!</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">🔒</div>
+              <div>
+                <b>100% Local &amp; Gitignored</b>
+                <span>Saved only to local <code>workspace-profiles.json</code> (gitignored). <code>workspace-profiles.example.json</code> in the repo is only a clean reference template.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="example-box">
+          <h5>What a Profile Stores</h5>
+          <div class="prompt-chip"><strong>Jira:</strong> Mode (Program KB or Context), Program/Project, Domain, Application, optional JQL.</div>
+          <div class="prompt-chip"><strong>Bitbucket:</strong> Project Key, Repo Slug, optional Branch, max files to index.</div>
+          <div class="prompt-chip"><strong>Confluence:</strong> One or more Page URLs / IDs + child/comments flags.</div>
+          <div class="prompt-chip" style="background:var(--emerald-soft);border-color:var(--emerald-border);color:#065f46"><strong>Never stored:</strong> Passwords, PATs, or tokens!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 6: New Joiner KT Pack -->
+    <div class="tab-panel" id="tab-kt">
+      <div class="hub-detail-grid">
+        <div>
+          <h4 style="margin:0 0 6px;font-size:16px">New Joiner KT / Onboarding Pack Generator (<code>/onboarding-hub.html</code>)</h4>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
+            Turn raw Jira tickets, code repos, Confluence wikis, and specs into a structured Day-1 onboarding handbook.
+          </p>
+          <div class="feature-bullets">
+            <div class="feature-row">
+              <div class="feature-ico">🎯</div>
+              <div>
+                <b>Role-Tailored KT Handbook</b>
+                <span>Pick the joiner's role (<strong>QA / Tester</strong>, <strong>Developer</strong>, <strong>Business Analyst</strong>, or <strong>All Roles</strong>) to emphasize what matters most to them.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">📑</div>
+              <div>
+                <b>Structured Multi-Section Output</b>
+                <span>Generates Executive Summary, System Architecture, Key User Flows, Test &amp; Defect Hotspots, Glossary, and a Day-1 Checklist — exportable to Markdown.</span>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-ico">🧠</div>
+              <div>
+                <b>Interactive Knowledge-Check Quiz</b>
+                <span>Auto-generates grounded multiple-choice questions from your real app context so new joiners can test their understanding immediately.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="example-box">
+          <h5>Recommended KT Pack Flow</h5>
+          <div class="prompt-chip">1. Load your Application's <strong>Workspace Profile</strong> (or load Jira + Bitbucket + Confluence + Docs).</div>
+          <div class="prompt-chip">2. Click <strong>🎓 KT Pack</strong> in the toolbar or sidebar.</div>
+          <div class="prompt-chip">3. Choose the target role and click <strong>Generate KT Pack</strong> &amp; <strong>Generate Quiz</strong>.</div>
+          <a class="btn primary" href="/onboarding-hub.html" style="margin-top:12px">🎓 Open Onboarding Hub →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

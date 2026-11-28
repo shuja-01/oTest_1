@@ -1,0 +1,75 @@
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">✦</div>
+      <div>
+        <h1>Application Knowledge Hub</h1>
+        <p>AI-assisted project onboarding &amp; engineering intelligence</p>
+      </div>
+      <span class="tag">POC</span>
+    </div>
+
+    <div class="profile">
+      <div class="avatar" id="userAvatar">?</div>
+      <div id="userProfileInfo" style="display:none">
+        <div class="profile-name" id="profileName"></div>
+        <div class="profile-role" id="profileRole">Connected via Jira</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <button class="selector" id="domainSelector">
+        <small>Current domain</small>
+        <strong>
+          <span id="domainSide">Not selected</span>
+          <span>▾</span>
+        </strong>
+      </button>
+
+      <div id="domainMenu" class="card hidden"
+        style="position:absolute;z-index:20;padding:8px;margin-top:6px;width:234px;max-height:260px;overflow:auto">
+      </div>
+
+      <nav class="nav">
+        <div class="nav-group-label">Workspace</div>
+        <button class="active" type="button" data-section="chatCard">✦ Knowledge Assistant</button>
+        <button type="button" data-section="metricsSection">📊 Live Metrics</button>
+        <button type="button" data-section="snapshotCard">📋 Application Snapshot</button>
+        <button type="button" data-section="sourcesCard">📚 Knowledge Sources</button>
+
+        <div class="nav-group-label">Knowledge Hubs</div>
+        <button id="documentHubBtn" class="hub-link" type="button" title="Open Document Knowledge Base">📄 Document
+          Processing</button>
+        <button id="bitbucketHubBtn" class="hub-link" type="button" title="Open Bitbucket Knowledge Base">📦 Bitbucket
+          Knowledge Base</button>
+        <button id="confluenceHubBtn" class="hub-link" type="button" title="Open Confluence Knowledge Base">📘
+          Confluence Knowledge Base</button>
+        <button id="onboardingHubBtn" class="hub-link" type="button"
+          style="background:linear-gradient(135deg,#eef2ff,#ecfdf5);border-color:#a5b4fc;color:#3730a3;font-weight:700"
+          title="Generate a Day-1 New Joiner KT &amp; Onboarding Pack">🎓 New Joiner KT / Onboarding</button>
+      </nav>
+
+      <div class="ai-card">
+        <div>✦ <span id="aiStatusBadge" style="float:right;color:#86efac;font-size:11px">● Checking...</span></div>
+        <p><b>AI Engine</b></p>
+        <small id="aiProviderText">Loading model configuration...</small>
+      </div>
+
+      <div class="readiness">
+        <div class="readiness-head">
+          <span>Knowledge readiness</span>
+          <b id="readinessPercent" style="color:#047857">0%</b>
+        </div>
+        <div class="bar"><span id="readinessBar"></span></div>
+        <div class="readiness-dots" id="readinessDots">
+          <span class="r-chip" id="chipJira">Jira</span>
+          <span class="r-chip" id="chipProgram">Program</span>
+          <span class="r-chip" id="chipBitbucket">Bitbucket</span>
+          <span class="r-chip" id="chipConfluence">Confluence</span>
+          <span class="r-chip" id="chipDoc">Document</span>
+        </div>
+        <p id="readinessDesc" class="muted" style="font-size:10px;line-height:1.5;margin:8px 0 0">Connect Jira and load
+          context to build knowledge readiness.</p>
+      </div>
+    </aside>

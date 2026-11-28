@@ -1,0 +1,85 @@
+<!-- ==================== FOOTER ==================== -->
+<footer class="footer">
+  <div>
+    <div class="footer-title">Application Knowledge Hub</div>
+    <div>© 2026 Capgemini. All rights reserved.</div>
+  </div>
+  <div class="footer-team">
+    <div class="footer-team-title">Development Team</div>
+    <div class="team-member"><span>Pranav Kumar</span></div>
+    <div class="team-member"><span>Mohammad Shuja Rizvi</span></div>
+  </div>
+</footer>
+
+<!-- ==================== PROFILE MANAGER MODAL ==================== -->
+<div id="profileManagerModal" class="modal-backdrop hidden">
+  <div class="card modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="margin:0;font-size:16px">⚙️ Manage Application Workspace Profiles</h3>
+      <button id="closeProfileModalBtn" class="btn sm" type="button"
+        data-tip="Close the Workspace Profile Manager modal.">
+        ✕ Close
+      </button>
+    </div>
+
+    <div id="profileModalList" style="margin-bottom:16px"></div>
+
+    <div style="border-top:1px solid var(--border);padding-top:14px">
+      <div style="font-size:12.5px;font-weight:700;color:var(--primary-hover);margin-bottom:10px">
+        Create / Update Profile
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="field"><label>Profile Name *</label><input id="pmName" placeholder="e.g. Payments Onboarding" /></div>
+        <div class="field"><label>Program / Project (Jira)</label><input id="pmProgram" placeholder="Optional Jira Program/Project" /></div>
+        <div class="field"><label>Domain (Optional)</label><input id="pmDomain" placeholder="Optional Domain" /></div>
+        <div class="field"><label>Application (Optional)</label><input id="pmApp" placeholder="Optional Application" /></div>
+        <div class="field"><label>Bitbucket Project Key</label><input id="pmBbProject" placeholder="e.g. PROJ" /></div>
+        <div class="field"><label>Bitbucket Repo Slug</label><input id="pmBbSlug" placeholder="e.g. payments-api" /></div>
+        <div class="field"><label>Bitbucket Branch (Opt)</label><input id="pmBbBranch" placeholder="Leave blank for default" /></div>
+        <div class="field"><label>Jira JQL (Optional)</label><input id="pmJql" placeholder="Leave blank for all program issues" /></div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Confluence Page URL(s) or ID(s) (One per line)</label>
+        <textarea id="pmConfUrls" rows="2"
+          style="width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:10px;font-size:12px;background:#fff"
+          placeholder="Paste Confluence page URLs or IDs (optional)"></textarea>
+      </div>
+      <button id="createProfileFormBtn" class="btn primary" type="button" style="margin-top:12px;width:100%"
+        data-tip="Save this profile to your local workspace-profiles.json file (gitignored, never pushed to GitHub).">
+        💾 Save Workspace Profile
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== QUICK GUIDE MODAL ==================== -->
+<div id="quickGuideModal" class="modal-backdrop hidden">
+  <div class="card modal-box" style="max-width:580px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 style="margin:0;font-size:16px">❓ How to Use Application Knowledge Hub</h3>
+      <button id="closeQuickGuideBtn" class="btn sm" type="button" data-tip="Close this quick guide.">✕ Close</button>
+    </div>
+    <p class="muted" style="margin:0">Hover over any button or dropdown in the app at any time to see its tooltip.</p>
+    <div class="guide-grid">
+      <div class="guide-step">
+        <b>1. Connect Jira (Read-Only)</b>
+        <p>Click <strong>🔐 Configure Jira</strong>, enter your Jira URL and credentials, and click <strong>Connect</strong>. Your single session also unlocks Bitbucket &amp; Confluence.</p>
+      </div>
+      <div class="guide-step">
+        <b>2. Get Context vs Load Program KB</b>
+        <p><strong>Get Context</strong> loads filtered tickets using your JQL. <strong>Load Program KB</strong> loads the entire Program/Project and unlocks instant Zero-API filtering &amp; App Health comparison.</p>
+      </div>
+      <div class="guide-step">
+        <b>3. Add Code, Wiki &amp; Docs</b>
+        <p>Use the sidebar hubs to index <strong>Bitbucket</strong> repos, multiple <strong>Confluence</strong> pages, and <strong>Documents</strong> — or load all of them in one click with a <strong>Workspace Profile</strong>.</p>
+      </div>
+      <div class="guide-step">
+        <b>4. Ask Unified AI &amp; Build KT Pack</b>
+        <p>Keep chat in <strong>✦ All Loaded Sources</strong> to cross-check specs, code, and Jira tickets together, or click <strong>🎓 New Joiner KT Pack</strong> to generate a Day-1 onboarding guide.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Smart Tooltip Element -->
+<div id="smartTooltip" role="tooltip"></div>

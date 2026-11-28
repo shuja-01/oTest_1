@@ -1,0 +1,231 @@
+<!-- Main Workspace: AI Chat + Right Inspector -->
+<section class="workspace">
+  <div class="card chat" id="chatCard">
+    <!-- Tier 1: Identity & Knowledge Source Switcher -->
+    <div class="chat-head-top">
+      <div class="assistant-title">
+        <div class="bot">✦</div>
+        <div>
+          <h3>Knowledge Assistant</h3>
+          <p id="chatGroundSubtitle">✓ Answers grounded in approved sources</p>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <select id="knowledgeSource" class="control" style="min-width:215px;height:36px;font-size:12px"
+          data-tip="Choose which knowledge source(s) the AI should search. 'All Loaded Sources (Unified)' cross-checks Jira, Program KB, Bitbucket, Confluence, and Documents together.">
+          <option value="all" selected>✦ All Loaded Sources (Unified)</option>
+          <option value="jira">Jira Context</option>
+          <option value="program">Program Knowledge</option>
+          <option value="bitbucket">Bitbucket Repository</option>
+          <option value="confluence">Confluence Pages</option>
+          <option value="document">Uploaded Documents</option>
+        </select>
+        <span id="assistantOnlineStatus" class="status"
+          data-tip="AI Knowledge Assistant is ready to answer questions grounded in your loaded sources.">● Online</span>
+      </div>
+    </div>
+
+    <!-- Tier 2: Quick Hub & Chat Utility Toolbar -->
+    <div class="chat-head-tools">
+      <div class="tool-group">
+        <button class="btn sm" type="button" onclick="window.location.href='/bitbucket-hub.html'"
+          data-tip="Open Bitbucket Hub to index source code repositories and inspect architecture diagrams.">
+          📦 Bitbucket Hub
+        </button>
+        <button class="btn sm" type="button" onclick="window.location.href='/confluence-hub.html'"
+          data-tip="Open Confluence Hub to add one or multiple Confluence pages to your AI knowledge base.">
+          📘 Confluence Hub
+        </button>
+        <button class="btn sm" type="button" onclick="window.location.href='/document-hub.html'"
+          data-tip="Open Document Processing Hub to upload specs, BRDs, test plans, or PDFs.">
+          📄 Document Hub
+        </button>
+      </div>
+
+      <div class="tool-group">
+        <button id="clearChatBtn" class="btn sm" type="button"
+          data-tip="Clear the chat messages on screen while keeping all loaded Jira, Program, Bitbucket, Confluence, and Document data intact.">
+          🧹 Clear Chat
+        </button>
+        <button id="newContextBtn" class="btn sm danger-soft" type="button"
+          data-tip="Reset the loaded Jira Context from server memory and clear the chat history so you can load a fresh Jira scope.">
+          🔄 Reset Context
+        </button>
+      </div>
+    </div>
+
+    <!-- Unified Sources Interactive Toggle Bar -->
+    <div id="unifiedSourcesBar" class="unified-bar"></div>
+
+    <!-- Messages Feed -->
+    <div class="messages" id="messages">
+      <div class="message-row assistant">
+        <div class="message" id="welcome">
+          Hello. Connect to Jira and load context (or switch Knowledge Source to Program, Bitbucket, Confluence, or Document) to start asking grounded questions.
+        </div>
+      </div>
+    </div>
+
+    <!-- Composer -->
+    <div class="composer">
+      <div class="starters" id="starters"></div>
+      <div class="input-wrap">
+        <textarea id="question" placeholder="Connect to Jira and load context to ask questions..."></textarea>
+        <button class="send" id="sendBtn" type="button"
+          data-tip="Send your question to the Knowledge Assistant (Shortcut: press Enter; Shift+Enter adds a new line).">
+          ➤
+        </button>
+      </div>
+      <div class="composer-foot">
+        <span>AI responses are grounded in your loaded sources with citations.</span>
+        <span><strong>Enter</strong> to send • <strong>Shift + Enter</strong> for new line</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Inspector Column -->
+  <div class="rightcol">
+    <div class="card side-card" id="snapshotCard">
+      <div class="side-title">
+        <h3>Application Snapshot</h3>
+        <span id="snapshotBadge" class="ai-label">Live context</span>
+      </div>
+      <p id="snapshotSummary" class="summary">
+        No Jira context loaded yet. Connect to Jira, pick a Domain &amp; Application, and click "Get Context" to populate this snapshot dynamically.
+      </p>
+      <div class="facts">
+        <div class="fact">
+          <small>Domain</small>
+          <b id="factDomain">—</b>
+        </div>
+        <div class="fact">
+          <small>Application</small>
+          <b id="factApplication">—</b>
+        </div>
+        <div class="fact">
+          <small>Program / Project</small>
+          <b id="factProgram">—</b>
+        </div>
+        <div class="fact">
+          <small>Loaded Issues</small>
+          <b id="factJiraStatus">0 loaded</b>
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);font-weight:700;margin:13px 0 6px;text-transform:uppercase;letter-spacing:0.04em">
+        Active Signals &amp; Components
+      </p>
+      <div id="snapshotPills" class="pills">
+        <span class="pill">No context loaded</span>
+      </div>
+    </div>
+
+    <div class="card side-card" id="sourcesCard">
+      <div class="side-title">
+        <h3>Connected Knowledge</h3>
+        <select id="sourceFilter"
+          style="border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:11px;background:var(--surface-soft);color:var(--text)"
+          data-tip="Filter the list of connected knowledge items below by source type.">
+          <option value="All">All</option>
+          <option value="Jira">Jira</option>
+          <option value="Program">Program</option>
+          <option value="Bitbucket">Bitbucket</option>
+          <option value="Confluence">Confluence</option>
+          <option value="Document">Document</option>
+        </select>
+      </div>
+      <input id="sourceSearch" class="search" placeholder="Search loaded issues, repos, pages &amp; docs..."
+        data-tip="Type a keyword or Jira key to filter loaded knowledge sources instantly." />
+      <div id="sourceList"></div>
+      <button id="toggleAllSourcesBtn" class="btn sm hidden" type="button" style="width:100%;margin-top:8px"
+        data-tip="Expand or collapse the full list of loaded knowledge items.">
+        Show all loaded sources
+      </button>
+    </div>
+
+    <div id="healthBanner" class="healthy warn">
+      <b id="healthTitle">Waiting for connection</b>
+      <p id="healthDesc">
+        Connect to Jira or load a Bitbucket/Confluence/Document source. Last synced: <span id="lastSync">Not synced yet</span>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Live Jira / Program Analytics + Zero-API Filter + App Health Table -->
+<section id="jiraAnalyticsStrip" class="card analytics-strip hidden">
+  <div class="side-title">
+    <h3 id="analyticsHeading" style="margin:0;font-size:15.5px">Live Jira Ticket Breakdown</h3>
+    <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
+  </div>
+
+  <div id="programFilterBar" class="analytics-filter-bar hidden">
+    <label for="analyticsDomainFilter">Domain:</label>
+    <select id="analyticsDomainFilter"
+      data-tip="Instantly slice loaded Program KB charts, counts, and AI chat by Domain with zero Jira API calls.">
+      <option value="">All Domains</option>
+    </select>
+    <label for="analyticsAppFilter">Application:</label>
+    <select id="analyticsAppFilter"
+      data-tip="Instantly slice loaded Program KB charts, counts, and AI chat by Application with zero Jira API calls.">
+      <option value="">All Applications</option>
+    </select>
+    <button id="clearAnalyticsFilterBtn" class="btn sm hidden" type="button"
+      data-tip="Clear the active Domain/Application filter and restore full Program KB analytics.">
+      ✕ Clear Filter
+    </button>
+    <span class="zero-api-badge"
+      data-tip="All filtering happens in local server memory — zero extra Jira API calls and zero rate-limit delay.">
+      ⚡ Instant 0-API Filter
+    </span>
+  </div>
+
+  <div id="issueTypeCardsRow" class="type-cards-row"></div>
+
+  <div class="analytics-grid">
+    <div class="analytics-panel">
+      <h4>All Issue Types</h4>
+      <div id="issueTypeDistList"></div>
+    </div>
+    <div class="analytics-panel">
+      <h4>Status Distribution</h4>
+      <div id="statusDistList"></div>
+    </div>
+    <div class="analytics-panel">
+      <h4>Test Phases</h4>
+      <div id="phaseDistList"></div>
+    </div>
+    <div class="analytics-panel">
+      <h4>Scenarios (Click to Ask AI)</h4>
+      <div id="scenarioChips" class="pills"></div>
+    </div>
+  </div>
+
+  <div id="appHealthSection" class="app-health-wrap hidden">
+    <div class="app-health-head">
+      <h4>
+        📊 Application Health Comparison
+        <span id="appHealthCount" class="muted" style="font-weight:500;font-size:11.5px"></span>
+      </h4>
+      <input id="appHealthSearch" class="app-health-search" type="text" placeholder="Filter applications..."
+        data-tip="Search applications or domains inside the health comparison table below." />
+    </div>
+    <div class="app-health-scroll">
+      <table class="app-health-table">
+        <thead>
+          <tr>
+            <th>Application</th>
+            <th>Domain</th>
+            <th>Total</th>
+            <th>Test Cases</th>
+            <th>Defects (Open)</th>
+            <th>Stories / UST</th>
+            <th>Defect %</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="appHealthTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>

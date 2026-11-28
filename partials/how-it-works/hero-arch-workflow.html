@@ -1,0 +1,228 @@
+<!-- ==================== HERO ==================== -->
+<section class="card hero-card">
+  <div class="hero-badge">✦ Complete User &amp; Onboarding Guide</div>
+  <h2>Understand how everything connects &amp; works — in 3 minutes.</h2>
+  <p class="hero-sub">
+    <strong>Application Knowledge Hub</strong> runs locally on your machine, connects <strong>read-only</strong> to
+    Jira, Bitbucket, Confluence, and your uploaded documents, keeps everything in fast local memory, and lets your
+    enterprise internal AI answer questions with verified source citations.
+  </p>
+
+  <div class="search-bar-wrap">
+    <input id="guideSearch" class="guide-search" type="text"
+      placeholder="Search this guide (e.g. Program KB, Zero-API, Confluence, Profile, 429, Security)..." />
+    <button id="clearSearchBtn" class="btn" type="button" style="display:none">✕ Clear</button>
+  </div>
+
+  <div class="toc-pills">
+    <a class="toc-pill" href="#architecture">🗺️ Architecture</a>
+    <a class="toc-pill" href="#workflow">🧭 5-Step Workflow</a>
+    <a class="toc-pill" href="#jira-modes">⚖️ Get Context vs Program KB</a>
+    <a class="toc-pill" href="#hubs-guide">🧩 Hub-by-Hub Guide</a>
+    <a class="toc-pill" href="#button-cheatsheet">🎛️ Button Cheat Sheet</a>
+    <a class="toc-pill" href="#security">🔒 Security &amp; Read-Only</a>
+    <a class="toc-pill" href="#faq">❓ FAQ &amp; Troubleshooting</a>
+  </div>
+</section>
+
+<!-- ==================== 1. ARCHITECTURE DIAGRAM ==================== -->
+<section class="section searchable" id="architecture">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">1. Big Picture</div>
+      <h3>How Data Flows Through the Hub</h3>
+      <p>Everything runs locally on <code>localhost:8080</code>. External ALM systems are strictly Read-Only (<code>GET</code>).</p>
+    </div>
+  </div>
+
+  <div class="card arch-card">
+    <div class="arch-svg-wrap">
+      <svg viewBox="0 0 1060 330" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="display:block">
+        <defs>
+          <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+          </marker>
+          <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488" />
+          </marker>
+          <marker id="arrowSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+          </marker>
+        </defs>
+
+        <!-- Column 1: Data Sources -->
+        <text x="20" y="22" font-size="11" font-weight="800" fill="#64748b" letter-spacing="0.08em">ENTERPRISE SOURCES (READ-ONLY)</text>
+
+        <rect x="20" y="36" width="235" height="58" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5" />
+        <text x="36" y="61" font-size="13" font-weight="700" fill="#4c1d95">📋 Jira Data Center</text>
+        <text x="36" y="79" font-size="11" fill="#5b21b6">Test Cases, Defects, Stories, Programs</text>
+
+        <rect x="20" y="106" width="235" height="58" rx="12" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.5" />
+        <text x="36" y="131" font-size="13" font-weight="700" fill="#115e59">📦 Bitbucket Data Center</text>
+        <text x="36" y="149" font-size="11" fill="#0f766e">Repos, Code Files, Commits, PRs</text>
+
+        <rect x="20" y="176" width="235" height="58" rx="12" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5" />
+        <text x="36" y="201" font-size="13" font-weight="700" fill="#075985">📘 Confluence Data Center</text>
+        <text x="36" y="219" font-size="11" fill="#0369a1">Multi-Pages, Child Pages, Comments</text>
+
+        <rect x="20" y="246" width="235" height="58" rx="12" fill="#fffbeb" stroke="#fde68a" stroke-width="1.5" />
+        <text x="36" y="271" font-size="13" font-weight="700" fill="#92400e">📄 Local Documents (100 MB)</text>
+        <text x="36" y="289" font-size="11" fill="#b45309">PDF, Word (.docx), Excel, Text Specs</text>
+
+        <!-- Arrows Col 1 -> Col 2 -->
+        <path d="M 255 65 L 335 120" stroke="#0284c7" stroke-width="2" fill="none" marker-end="url(#arrowSky)" />
+        <path d="M 255 135 L 335 152" stroke="#0284c7" stroke-width="2" fill="none" marker-end="url(#arrowSky)" />
+        <path d="M 255 205 L 335 186" stroke="#0284c7" stroke-width="2" fill="none" marker-end="url(#arrowSky)" />
+        <path d="M 255 275 L 335 220" stroke="#0284c7" stroke-width="2" fill="none" marker-end="url(#arrowSky)" />
+
+        <rect x="268" y="156" width="60" height="22" rx="99" fill="#e0f2fe" stroke="#7dd3fc" />
+        <text x="298" y="171" text-anchor="middle" font-size="10" font-weight="800" fill="#0369a1">GET ONLY</text>
+
+        <!-- Column 2: Local Node.js Server -->
+        <text x="342" y="22" font-size="11" font-weight="800" fill="#64748b" letter-spacing="0.08em">LOCAL SERVER (RAM ENGINE)</text>
+
+        <rect x="342" y="36" width="320" height="268" rx="16" fill="#eef2ff" stroke="#818cf8" stroke-width="2" />
+        <text x="362" y="64" font-size="14.5" font-weight="800" fill="#312e81">⚡ Node.js Knowledge Hub Server</text>
+        <text x="362" y="82" font-size="11" fill="#4338ca">Runs on localhost:8080 • Zero external DB required</text>
+
+        <rect x="360" y="96" width="284" height="44" rx="10" fill="#ffffff" stroke="#c7d2fe" />
+        <text x="374" y="115" font-size="12" font-weight="700" fill="#1e293b">🔐 Single Session in RAM</text>
+        <text x="374" y="131" font-size="10.5" fill="#64748b">Shared auth for Jira, Bitbucket &amp; Confluence</text>
+
+        <rect x="360" y="148" width="284" height="44" rx="10" fill="#ffffff" stroke="#c7d2fe" />
+        <text x="374" y="167" font-size="12" font-weight="700" fill="#1e293b">🧩 Chunking, Unified Search &amp; 0-API Filter</text>
+        <text x="374" y="183" font-size="10.5" fill="#64748b">Indexes all hubs + instant in-memory analytics</text>
+
+        <rect x="360" y="200" width="284" height="44" rx="10" fill="#ffffff" stroke="#c7d2fe" />
+        <text x="374" y="219" font-size="12" font-weight="700" fill="#1e293b">🚀 Workspace Profiles &amp; Daily Log Rotation</text>
+        <text x="374" y="235" font-size="10.5" fill="#64748b">Local gitignored profiles + auto-redacted logs</text>
+
+        <rect x="360" y="252" width="284" height="38" rx="10" fill="#ecfdf5" stroke="#a7f3d0" />
+        <text x="374" y="275" font-size="11.5" font-weight="700" fill="#065f46">🛡️ 429 Rate-Limit Backoff + 5-Min Cache Reuse</text>
+
+        <!-- Arrows Col 2 -> Col 3 -->
+        <path d="M 662 110 L 748 110" stroke="#4f46e5" stroke-width="2" fill="none" marker-end="url(#arrowIndigo)" />
+        <path d="M 662 230 L 748 230" stroke="#0d9488" stroke-width="2" fill="none" marker-end="url(#arrowTeal)" />
+
+        <rect x="668" y="84" width="74" height="20" rx="99" fill="#eef2ff" stroke="#c7d2fe" />
+        <text x="705" y="98" text-anchor="middle" font-size="9.5" font-weight="800" fill="#4338ca">POST LLM</text>
+
+        <rect x="668" y="204" width="74" height="20" rx="99" fill="#f0fdfa" stroke="#99f6e4" />
+        <text x="705" y="218" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f766e">LOCAL UI</text>
+
+        <!-- Column 3: Internal LLM + Browser Hubs -->
+        <text x="756" y="22" font-size="11" font-weight="800" fill="#64748b" letter-spacing="0.08em">AI &amp; INTERACTIVE HUBS</text>
+
+        <rect x="756" y="36" width="284" height="120" rx="14" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.8" />
+        <text x="774" y="64" font-size="14" font-weight="800" fill="#4c1d95">✦ Internal Enterprise LLM</text>
+        <text x="774" y="84" font-size="11.5" fill="#5b21b6">Receives only relevant chunks &amp; prompts</text>
+        <text x="774" y="103" font-size="11.5" fill="#5b21b6">Returns grounded answers + citations</text>
+        <text x="774" y="122" font-size="11.5" fill="#5b21b6">Powers KT Pack, Diagrams &amp; Gap Checks</text>
+        <text x="774" y="142" font-size="10.5" font-weight="700" fill="#6d28d9">No public/external AI APIs used</text>
+
+        <rect x="756" y="172" width="284" height="132" rx="14" fill="#ffffff" stroke="#99f6e4" stroke-width="1.8" />
+        <text x="774" y="198" font-size="14" font-weight="800" fill="#0f172a">🖥️ Browser Workspace Hubs</text>
+        <text x="774" y="219" font-size="11.5" fill="#334155">• Main Hub (newUI.html / index.html)</text>
+        <text x="774" y="237" font-size="11.5" fill="#334155">• Document Processing Hub</text>
+        <text x="774" y="255" font-size="11.5" fill="#334155">• Bitbucket Hub + Flow Diagram Studio</text>
+        <text x="774" y="273" font-size="11.5" fill="#334155">• Confluence Hub &amp; 🎓 Onboarding KT Hub</text>
+        <text x="774" y="292" font-size="10.5" font-weight="700" fill="#0d9488">All hubs share the same live server state</text>
+      </svg>
+    </div>
+
+    <div class="arch-legend">
+      <span class="legend-item"><span class="dot" style="background:#0284c7"></span> Strictly Read-Only GET from Jira / Bitbucket / Confluence</span>
+      <span class="legend-item"><span class="dot" style="background:#4f46e5"></span> Grounded AI Q&amp;A via Internal LLM Gateway</span>
+      <span class="legend-item"><span class="dot" style="background:#059669"></span> Fast Zero-API Filtering inside Local RAM</span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. 5-STEP WORKFLOW ==================== -->
+<section class="section searchable" id="workflow">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">2. Getting Started</div>
+      <h3>5-Step Daily Workflow</h3>
+      <p>Follow these 5 simple steps the first time you open the workspace.</p>
+    </div>
+  </div>
+
+  <div class="steps-grid">
+    <div class="card step-card">
+      <div class="step-num">1</div>
+      <h4>Connect Jira Once</h4>
+      <p>Click <strong>🔐 Configure Jira</strong>, enter your Jira Base URL, Login ID, and Password/PAT, then click <strong>Connect</strong>. This single RAM session also unlocks Bitbucket and Confluence.</p>
+      <span class="step-tag">~10 seconds</span>
+    </div>
+
+    <div class="card step-card">
+      <div class="step-num">2</div>
+      <h4>Load Jira or Program KB</h4>
+      <p>Select a <strong>Program / Project</strong> and click <strong>🗂️ Load Program KB</strong> (recommended for full visibility) — or filter by Domain/App/JQL and click <strong>📥 Get Context</strong>.</p>
+      <span class="step-tag">Auto-fills Domain &amp; Apps</span>
+    </div>
+
+    <div class="card step-card">
+      <div class="step-num">3</div>
+      <h4>Add Code, Wiki &amp; Docs</h4>
+      <p>Optional: open <strong>Bitbucket Hub</strong> to index a repo, <strong>Confluence Hub</strong> to queue wiki pages, or <strong>Document Hub</strong> to upload specs/PDFs (up to 100 MB).</p>
+      <span class="step-tag">Multi-Source Ready</span>
+    </div>
+
+    <div class="card step-card">
+      <div class="step-num">4</div>
+      <h4>Ask Unified AI</h4>
+      <p>Keep chat in <strong>✦ All Loaded Sources (Unified)</strong>. Click source pills above the chat to include/exclude hubs, and click any starter prompt, ticket card, or app row to analyze.</p>
+      <span class="step-tag">Cited Answers</span>
+    </div>
+
+    <div class="card step-card">
+      <div class="step-num">5</div>
+      <h4>Save Profile &amp; KT Pack</h4>
+      <p>Click <strong>💾 Save Current</strong> to bundle your Jira + Bitbucket + Confluence setup for 1-click reload tomorrow, or open <strong>🎓 KT Pack</strong> to generate a Day-1 onboarding guide.</p>
+      <span class="step-tag">1-Click Reuse</span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. GET CONTEXT VS LOAD PROGRAM KB ==================== -->
+<section class="section searchable" id="jira-modes">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">3. Key Concept</div>
+      <h3>When to Use "Get Context" vs "Load Program KB"</h3>
+      <p>Both auto-fill your top Domain and count-sorted Application dropdowns — here is how they differ.</p>
+    </div>
+  </div>
+
+  <div class="compare-grid">
+    <div class="card compare-card violet-top">
+      <h4>
+        <span>📥 Get Context (Targeted Jira Scope)</span>
+        <span class="api-pill api-get">Custom JQL</span>
+      </h4>
+      <p style="margin:0;font-size:12.5px;color:var(--text-muted)">Best when you want a focused slice of tickets (for example, only your assigned Test Cases or a custom JQL query).</p>
+      <ul class="compare-list">
+        <li><span class="ck">✓</span> Uses your exact <strong>Domain</strong>, <strong>Application</strong>, <strong>Program</strong>, <strong>JQL</strong>, and <strong>Max Issues</strong> cap (25 to All).</li>
+        <li><span class="ck">✓</span> Fast loading for small/medium ticket batches (e.g., 50–200 test cases).</li>
+        <li><span class="ck">✓</span> Reuses cached Program KB data for 5 minutes if you already loaded the same Program — avoiding extra Jira calls.</li>
+        <li><span class="ck">✓</span> Populates the <strong>Jira Context</strong> chat mode and Live Jira Ticket Breakdown charts.</li>
+      </ul>
+    </div>
+
+    <div class="card compare-card sky-top">
+      <h4>
+        <span>🗂️ Load Program KB (Full Program Intelligence)</span>
+        <span class="api-pill api-zero">Zero-API Filter</span>
+      </h4>
+      <p style="margin:0;font-size:12.5px;color:var(--text-muted)">Best when onboarding onto a Program/Project or analyzing multiple applications across all ticket types.</p>
+      <ul class="compare-list">
+        <li><span class="ck">✓</span> Loads <strong>ALL Jira ticket types</strong> (Test Cases, Defects, Stories/USTs, Tasks, Epics) for the chosen Program/Project.</li>
+        <li><span class="ck">✓</span> Unlocks the <strong>⚡ Instant 0-API Filter</strong> — switch Domain or Application in dropdowns with <strong>zero extra Jira calls</strong>.</li>
+        <li><span class="ck">✓</span> Unlocks the <strong>📊 Application Health Comparison Table</strong> showing open defects &amp; defect % risk per app.</li>
+        <li><span class="ck">✓</span> If multiple apps exist, top dropdown shows <code>All Loaded Applications (N apps)</code> sorted by ticket count.</li>
+      </ul>
+    </div>
+  </div>
+</section>

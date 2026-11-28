@@ -1,0 +1,252 @@
+<!-- Workspace Header / Hero -->
+<section class="hero">
+  <div>
+    <div class="crumb">
+      <span>✦</span>
+      <span id="domainCrumb">No domain selected</span>
+      <span>/</span>
+      <span>Application Workspace</span>
+    </div>
+    <h2 id="appTitle">Connect to Jira to load workspace</h2>
+    <div id="heroSubtitle" class="muted">
+      Connect Jira and load Test Cases, Program Knowledge, Bitbucket repos, Confluence pages, or documents to start asking AI.
+    </div>
+  </div>
+
+  <div class="hero-actions">
+    <select id="appSelect" class="control" disabled
+      data-tip="Switch the active Application. When Program KB is loaded with multiple apps, changing this instantly filters analytics &amp; AI chat with zero Jira API calls.">
+      <option value="">No application loaded</option>
+    </select>
+    <button id="syncBtn" class="btn" type="button"
+      data-tip="Refresh live status across Jira, Program KB, Bitbucket, Confluence, and Documents from the local server without calling Jira.">
+      ↻ Sync Sources
+    </button>
+  </div>
+</section>
+
+<!-- Step 1 & 2: Jira Connection + Data Loader -->
+<section class="card setup-card" id="setupSection">
+  <div class="setup-header">
+    <div class="setup-title-wrap">
+      <div class="step-badge">1</div>
+      <div>
+        <b style="font-size:14px;color:var(--text)">Jira Connection &amp; Context Loader</b>
+        <div class="muted" style="font-size:11.5px">
+          Sign in to Jira, pick your Program/Project or Application, and load tickets into memory.
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <button id="toggleConfig" class="btn sm primary" type="button"
+        data-tip="Show or hide the Jira login form (Base URL, Username, Password/PAT, Auth Type). Credentials stay in local RAM only.">
+        🔐 Configure Jira
+      </button>
+      <button id="toggleSetupBodyBtn" class="btn sm" type="button"
+        data-tip="Collapse or expand the Domain/Application/JQL loader controls to give more screen space to the chat and analytics.">
+        ▾ Hide Loader
+      </button>
+    </div>
+  </div>
+
+  <div id="setupBody" class="setup-body">
+    <!-- Credentials Panel -->
+    <div id="jiraConfig" class="config-box hidden">
+      <div class="config-grid">
+        <div class="field">
+          <label>Jira Base URL</label>
+          <input id="jiraUrl" placeholder="https://jira.your-company.com"
+            data-tip="Your company's Jira Server / Data Center base URL (e.g., https://jira.company.com)." />
+        </div>
+        <div class="field">
+          <label>Login ID / Username</label>
+          <input id="jiraUser" autocomplete="username" placeholder="Your Jira login ID"
+            data-tip="Your Jira username or enterprise login ID." />
+        </div>
+        <div class="field">
+          <label>Password / API Token</label>
+          <input id="jiraSecret" type="password" autocomplete="current-password" placeholder="Stored in RAM only"
+            data-tip="Your Jira password or Personal Access Token (PAT). Never saved to disk or files." />
+        </div>
+        <div class="field">
+          <label>Auth Type</label>
+          <select id="authType" data-tip="Choose Basic for Jira Data Center username/password, Bearer for PAT, or Cloud for email + API token.">
+            <option value="basic">Basic (Data Center)</option>
+            <option value="bearer">PAT / Bearer token</option>
+            <option value="cloud">Cloud email + API token</option>
+          </select>
+        </div>
+        <button id="connectJira" class="btn primary" type="button"
+          data-tip="Verify your credentials against Jira (read-only) and fetch available Domains, Applications, and Programs.">
+          ⚡ Connect
+        </button>
+      </div>
+    </div>
+
+    <!-- Context Mapping & Load Actions -->
+    <div class="mapping-grid">
+      <div class="field">
+        <label>Domain</label>
+        <select id="contextDomain" disabled
+          data-tip="Select Jira Domain (customfield_10130). Auto-fills automatically when tickets are loaded.">
+          <option value="">Connect to Jira first</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Application</label>
+        <select id="contextApp" disabled
+          data-tip="Select target Application (customfield_11002). Auto-populates with count-sorted loaded apps after loading.">
+          <option value="">Connect to Jira first</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Program / Project</label>
+        <select id="contextProgramProject" disabled
+          data-tip="Select a Program/Project (customfield_15309) to load all related Test Cases, Defects, and User Stories together.">
+          <option value="">Connect to Jira first</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>JQL Filter (Optional)</label>
+        <input id="contextJql" value='issuetype = "Test Cases"' placeholder="Leave empty for all Jira ticket types"
+          data-tip="Optional JQL query for 'Get context'. Leave blank when loading a Program/Project to include all issue types." />
+      </div>
+
+      <div class="field">
+        <label>Max Issues</label>
+        <select id="maxIssues" data-tip="Maximum Jira issues to fetch for 'Get context'. Pick 'All issues' for full pagination.">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+          <option value="all">All issues</option>
+        </select>
+      </div>
+
+      <button id="loadContext" class="btn primary" type="button"
+        data-tip="Fetch Jira tickets matching the selected Domain, Application, Program, and JQL into the Jira Context assistant.">
+        📥 Get Context
+      </button>
+
+      <button id="loadProgramKnowledge" class="btn" type="button"
+        data-tip="Load ALL ticket types for the selected Program/Project into Program KB — unlocks Zero-API Domain/App filtering and Application Health Comparison.">
+        🗂️ Load Program KB
+      </button>
+    </div>
+
+    <div class="security-strip">
+      <span>🔒 <strong>Read-Only &amp; Local Session:</strong> Credentials stay in local server memory only and are never saved to disk.</span>
+      <span>💡 <strong>Tip:</strong> Hover over any button to see what it does.</span>
+    </div>
+  </div>
+</section>
+
+<!-- One-Click Workspace Profiles -->
+<section id="workspaceProfilesBar" class="card profiles-bar">
+  <div class="profiles-row">
+    <div>
+      <b style="font-size:13.5px;color:#1e1b4b">🚀 One-Click Application Workspace Profiles</b>
+      <div class="muted" style="font-size:11.5px;margin-top:2px">
+        Bundle Jira + Bitbucket + Confluence into a saved profile for instant team onboarding (stored locally in gitignored <code>workspace-profiles.json</code>).
+      </div>
+    </div>
+    <div class="profiles-controls">
+      <select id="workspaceProfileSelect" class="control" style="min-width:215px;height:36px;font-size:12px"
+        data-tip="Choose a saved Application Workspace Profile to reload its linked Jira, Bitbucket, and Confluence sources together.">
+        <option value="">No saved profiles yet</option>
+      </select>
+      <button id="loadWorkspaceProfileBtn" class="btn primary sm" type="button" style="height:36px;padding:0 13px"
+        data-tip="Automatically load all Jira, Bitbucket, and Confluence sources saved inside the selected profile in one click.">
+        🚀 Load Full Workspace
+      </button>
+      <button id="saveCurrentProfileBtn" class="btn sm" type="button" style="height:36px;padding:0 12px"
+        data-tip="Save your currently loaded Jira/Program, Bitbucket repo, and Confluence pages as a reusable local workspace profile.">
+        💾 Save Current
+      </button>
+      <button id="manageProfilesBtn" class="btn sm" type="button" style="height:36px;padding:0 12px"
+        data-tip="Open the Profile Manager modal to manually create, inspect, or delete saved workspace profiles.">
+        ⚙️ Manage
+      </button>
+      <button class="btn emerald sm" type="button" style="height:36px;padding:0 12px" onclick="window.location.href='/onboarding-hub.html'"
+        data-tip="Open the New Joiner KT Pack Generator to build a Day-1 onboarding handbook and interactive quiz from your loaded sources.">
+        🎓 KT Pack
+      </button>
+    </div>
+  </div>
+  <div id="profileLoadStatusBar" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px"></div>
+</section>
+
+<!-- Load Result Summary Callout -->
+<section id="contextCard" class="card context-box hidden">
+  <div class="context-toolbar">
+    <div>
+      <b id="contextBoxTitle" style="font-size:13.5px">Jira testcase-derived context</b>
+      <div class="muted" style="font-size:11.5px;margin-top:2px" id="contextSubtitle"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span id="issueCount" class="count-badge">0 test cases</span>
+      <button id="hideContextCardBtn" class="btn sm ghost" type="button"
+        data-tip="Hide this load summary banner (your loaded Jira/Program context remains active in memory).">
+        ✕
+      </button>
+    </div>
+  </div>
+  <div id="contextOutput" class="context-output">Select a domain and application, then click Get Context.</div>
+</section>
+
+<!-- KPI Metric Cards -->
+<section class="metrics" id="metricsSection">
+  <div class="card metric m-violet" id="metricCardJira"
+    data-tip="Click to focus Live Analytics and Knowledge Assistant chat on loaded Jira Context tickets.">
+    <div class="metric-head">
+      <div>
+        <label>Jira Work Items</label>
+        <b id="metricJiraCount">0</b>
+      </div>
+      <div class="iconbox violet">📋</div>
+    </div>
+    <small id="metricJiraSub">Load Jira context to populate</small>
+  </div>
+
+  <div class="card metric m-blue" id="metricCardProgram"
+    data-tip="Click to focus Live Analytics (with Zero-API filter &amp; App Health Table) and chat on Program Knowledge.">
+    <div class="metric-head">
+      <div>
+        <label>Program Knowledge</label>
+        <b id="metricProgramCount">0</b>
+      </div>
+      <div class="iconbox blue">🗂️</div>
+    </div>
+    <small id="metricProgramSub">Not loaded yet</small>
+  </div>
+
+  <div class="card metric m-cyan" id="metricCardBitbucket"
+    data-tip="Click to open the Bitbucket Knowledge Base to index repositories, review PRs/commits, and view flow diagrams.">
+    <div class="metric-head">
+      <div>
+        <label>Bitbucket Files</label>
+        <b id="metricBitbucketCount">0</b>
+      </div>
+      <div class="iconbox cyan">📦</div>
+    </div>
+    <small id="metricBitbucketSub">No repository indexed</small>
+  </div>
+
+  <div class="card metric m-amber" id="metricCardDoc"
+    data-tip="Click to open Document Processing to upload PDFs, Word docs, or spreadsheets and run requirement coverage analysis.">
+    <div class="metric-head">
+      <div>
+        <label>Document Chunks</label>
+        <b id="metricDocCount">0</b>
+      </div>
+      <div class="iconbox amber">📄</div>
+    </div>
+    <small id="metricDocSub">No document uploaded</small>
+  </div>
+</section>

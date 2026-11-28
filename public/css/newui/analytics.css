@@ -1,0 +1,294 @@
+/* ==================== ANALYTICS & APP HEALTH ==================== */
+.analytics-strip {
+  margin-bottom: 18px;
+  padding: 18px 20px;
+}
+
+.analytics-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f8fafd, #eef2ff);
+  border: 1px solid #dbe4ff;
+}
+
+.analytics-filter-bar label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #3730a3;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.analytics-filter-bar select {
+  height: 33px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  font-size: 12px;
+  color: var(--text);
+  max-width: 240px;
+}
+
+.zero-api-badge {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #047857;
+  background: var(--emerald-soft);
+  border: 1px solid var(--emerald-border);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.type-cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.type-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  min-width: 0;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.type-card.stat-card {
+  cursor: default;
+  background: var(--surface-soft);
+}
+
+.type-card.stat-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--border);
+}
+
+.type-card:hover {
+  transform: translateY(-2px);
+  border-color: #a5b4fc;
+  box-shadow: var(--shadow-sm);
+}
+
+.type-card-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex: none;
+}
+
+.type-card.t-defect .type-card-icon { background: var(--rose-soft); color: var(--rose); }
+.type-card.t-test .type-card-icon { background: var(--violet-soft); color: var(--violet); }
+.type-card.t-story .type-card-icon { background: var(--emerald-soft); color: var(--emerald); }
+.type-card.t-task .type-card-icon { background: var(--sky-soft); color: var(--sky); }
+.type-card.t-epic .type-card-icon { background: var(--amber-soft); color: var(--amber); }
+
+.type-card-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.type-card-count {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.type-card-pct {
+  font-size: 10.5px;
+  color: var(--text-subtle);
+  font-weight: 600;
+  margin-left: 5px;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.analytics-panel {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 14px;
+}
+
+.analytics-panel h4 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.dist-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+.dist-row:last-child { margin-bottom: 0; }
+
+.dist-label {
+  width: 105px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.dist-bar-bg {
+  flex: 1;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.dist-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+}
+
+.dist-val {
+  width: 34px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.app-health-wrap {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.app-health-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.app-health-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.app-health-search {
+  height: 33px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  font-size: 12px;
+  width: 230px;
+  outline: none;
+}
+
+.app-health-search:focus {
+  border-color: var(--primary);
+  background: #ffffff;
+}
+
+.app-health-scroll {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.app-health-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.app-health-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-health-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.app-health-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.app-health-table tbody tr:hover { background: var(--surface-tint); }
+.app-health-table tbody tr.selected-row { background: var(--primary-soft); font-weight: 600; }
+
+.risk-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.risk-pill.low { background: var(--emerald-soft); color: #047857; border: 1px solid var(--emerald-border); }
+.risk-pill.med { background: var(--amber-soft); color: #b45309; border: 1px solid var(--amber-border); }
+.risk-pill.high { background: var(--rose-soft); color: #b91c1c; border: 1px solid var(--rose-border); }
+
+.row-ask-btn {
+  border: 1px solid #c7d2fe;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.row-ask-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
