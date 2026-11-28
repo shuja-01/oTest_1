@@ -7,7 +7,6 @@
   let dragStartX = 0;
   let dragStartY = 0;
   let toastTimer = null;
-  let preferredRenderer = 'auto';
   let selectedRepoId = new URLSearchParams(window.location.search).get('repo') || '';
 
   const $ = id => document.getElementById(id);
@@ -97,42 +96,14 @@
   async function renderDiagramVisual(diagram) {
     const stage = $('diagramStage');
     const badge = $('engineBadge');
-    const toggleBtn = $('toggleRendererBtn');
-    let usedMermaid = false;
 
-    const wantBuiltIn = preferredRenderer === 'cards' && diagram.diagramType !== 'sequence';
-    if (!wantBuiltIn) {
-      const canUseMermaid = await BD.ensureMermaidLoaded();
-      if (canUseMermaid && window.mermaid && diagram.mermaidCode) {
-        try {
-          const renderId = `repoFlow_${Date.now()}`;
-          const rendered = await window.mermaid.render(renderId, diagram.mermaidCode);
-          if (rendered?.svg) {
-            stage.innerHTML = rendered.svg;
-            usedMermaid = true;
-          }
-        } catch (err) {
-          console.warn('[Diagram] Mermaid render failed, switching to built-in SVG renderer:', err.message);
-        }
-      }
-    }
-
-    if (!usedMermaid) {
-      stage.innerHTML = BD.renderBuiltInSvg(diagram);
-    }
-
+    stage.innerHTML = BD.renderBuiltInSvg(diagram);
     BD.normalizeRenderedSvg(stage.querySelector('svg'));
 
-    badge.textContent = usedMermaid
-      ? (diagram.source === 'ai-generated' ? '✦ AI + Mermaid' : '⚙ Static + Mermaid')
-      : (diagram.source === 'ai-generated' ? '✦ AI + Card View' : '⚙ Static + Card View');
-    badge.className = `engine-badge${usedMermaid ? '' : ' fallback'}`;
-
-    if (toggleBtn) {
-      const hideToggle = diagram.diagramType === 'sequence';
-      toggleBtn.classList.toggle('hidden', hideToggle);
-      toggleBtn.textContent = usedMermaid ? '▤ Card View' : '🔀 Mermaid View';
-    }
+    badge.textContent = diagram.source === 'ai-generated'
+      ? '✦ AI Interactive SVG (Local)'
+      : '⚙ Static Interactive SVG (Local)';
+    badge.className = 'engine-badge';
 
     BD.renderLegend(diagram.layers || []);
     bindNodeClickHandlers();
@@ -236,15 +207,6 @@
         generateDiagram(true);
       }
     });
-
-    const toggleBtn = $('toggleRendererBtn');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => {
-        if (!BD.currentDiagram) return;
-        preferredRenderer = preferredRenderer === 'cards' ? 'auto' : 'cards';
-        renderDiagramVisual(BD.currentDiagram);
-      });
-    }
 
     $('zoomInBtn').addEventListener('click', () => {
       const rect = $('diagramViewport').getBoundingClientRect();

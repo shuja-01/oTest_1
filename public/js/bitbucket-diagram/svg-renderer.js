@@ -12,9 +12,6 @@ window.BitbucketDiagram = window.BitbucketDiagram || {};
     config: { fill: '#f8fafc', stroke: '#64748b', text: '#0f172a', bg: '#f8fafc' }
   };
 
-  let mermaidReady = false;
-  let mermaidLoadAttempted = false;
-
   BD.escapeHtml = function escapeHtml(text) {
     return String(text || '')
       .replace(/&/g, '&amp;')
@@ -35,86 +32,8 @@ window.BitbucketDiagram = window.BitbucketDiagram || {};
     return html;
   };
 
-  function loadScriptWithTimeout(src, timeoutMs = 4500) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = src;
-      script.async = true;
-      const timer = setTimeout(() => {
-        script.remove();
-        reject(new Error('Script load timeout'));
-      }, timeoutMs);
-      script.onload = () => {
-        clearTimeout(timer);
-        resolve();
-      };
-      script.onerror = () => {
-        clearTimeout(timer);
-        script.remove();
-        reject(new Error('Script load failed'));
-      };
-      document.head.appendChild(script);
-    });
-  }
-
+  // Offline-only mode: no external CDN requests are made.
   BD.ensureMermaidLoaded = async function ensureMermaidLoaded() {
-    if (mermaidReady && window.mermaid) return true;
-    if (mermaidLoadAttempted) return Boolean(window.mermaid);
-    mermaidLoadAttempted = true;
-
-    const cdns = [
-      'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js',
-      'https://unpkg.com/mermaid@11/dist/mermaid.min.js'
-    ];
-
-    for (const url of cdns) {
-      try {
-        await loadScriptWithTimeout(url, 4500);
-        if (window.mermaid) {
-          window.mermaid.initialize({
-            startOnLoad: false,
-            theme: 'base',
-            securityLevel: 'loose',
-            flowchart: {
-              curve: 'basis',
-              nodeSpacing: 56,
-              rankSpacing: 76,
-              padding: 22,
-              htmlLabels: true,
-              useMaxWidth: false,
-              wrappingWidth: 260
-            },
-            sequence: {
-              useMaxWidth: false,
-              diagramMarginX: 40,
-              diagramMarginY: 20,
-              actorMargin: 60,
-              boxMargin: 12,
-              messageMargin: 42
-            },
-            themeVariables: {
-              fontFamily: "Inter, 'Segoe UI', system-ui, sans-serif",
-              fontSize: '14px',
-              primaryColor: '#eef2ff',
-              primaryBorderColor: '#4f46e5',
-              primaryTextColor: '#0f172a',
-              lineColor: '#64748b',
-              edgeLabelBackground: '#ffffff',
-              clusterBkg: '#f8fafc',
-              clusterBorder: '#cbd5e1',
-              actorBkg: '#eef2ff',
-              actorBorder: '#4f46e5',
-              actorTextColor: '#1e1b4b',
-              signalColor: '#475569'
-            }
-          });
-          mermaidReady = true;
-          return true;
-        }
-      } catch {
-        // Try next CDN or fall back to built-in SVG renderer
-      }
-    }
     return false;
   };
 
