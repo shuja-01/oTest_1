@@ -1,14 +1,163 @@
+const repoCardCallbacks = {
+  onToggle: async (repository, enabled) => {
+    try {
+      const res = await fetch('/api/bitbucket/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repository, enabled })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Toggle failed.');
+      renderStatus(data, repoCardCallbacks);
+    } catch (err) {
+      alert(err.message || 'Failed to toggle repository.');
+    }
+  },
+  onRemove: async (repository) => {
+    try {
+      const res = await fetch('/api/bitbucket/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repository })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Remove failed.');
+      renderStatus(data, repoCardCallbacks);
+    } catch (err) {
+      alert(err.message || 'Failed to remove repository.');
+    }
+  }
+};
+
 async function loadBitbucketStatus() {
   try {
     const response = await fetch('/api/bitbucket/status');
     const data = await response.json();
-    renderStatus(data);
+    renderStatus(data, repoCardCallbacks);
   } catch {
     const status = document.getElementById('repositoryStatus');
     status.className = 'status error';
     status.textContent = 'Unable to load repository status.';
   }
 }
+
+async function parseAndQueueUrlInput() {
+  const inputEl = document.getElementById('repoUrlInput');
+  const raw = inputEl.value.trim();
+  const status = document.getElementById('repositoryStatus');
+  if (!raw) return { added: 0, errors: [] };
+
+  const res = await fetch('/api/bitbucket/parse-url', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ repoUrls: raw })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Could not parse Bitbucket URL.');
+
+  let added = 0;
+  for (const r of data.repos || []) {
+    const key = `${r.projectKey.toLowerCase()}/${r.repoSlug.toLowerCase()}`;
+    const exists = queuedRepoUrls.some(q => `${q.projectKey.toLowerCase()}/${q.repoSlug.toLowerCase()}` === key);
+    if (!exists) {
+      queuedRepoUrls.push(r);
+      added += 1;
+    }
+  }
+
+  renderUrlQueue();
+  if ((data.errors || []).length > 0) {
+    status.className = 'status error';
+    status.textContent = data.errors.map(e => e.error).join(' | ');
+  } else if (added > 0) {
+    inputEl.value = '';
+    status.className = 'status';
+    status.textContent = `Queued ${queuedRepoUrls.length} repository URL(s). Click "Load URL(s) into Library" to index them.`;
+  }
+  return { added, errors: data.errors || [] };
+}
+
+document.getElementById('addRepoUrlBtn').addEventListener('click', async () => {
+  try {
+    const raw = document.getElementById('repoUrlInput').value.trim();
+    if (!raw) {
+      const status = document.getElementById('repositoryStatus');
+      status.className = 'status error';
+      status.textContent = 'Paste a Bitbucket repository URL first.';
+      return;
+    }
+    await parseAndQueueUrlInput();
+  } catch (err) {
+    const status = document.getElementById('repositoryStatus');
+    status.className = 'status error';
+    status.textContent = err.message || 'Invalid Bitbucket URL.';
+  }
+});
+
+document.getElementById('clearQueueBtn').addEventListener('click', () => {
+  queuedRepoUrls = [];
+  renderUrlQueue();
+});
+
+document.getElementById('loadRepoUrlsBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('loadRepoUrlsBtn');
+  const status = document.getElementById('repositoryStatus');
+  const maxFiles = Number(document.getElementById('maxFilesSelect').value) || 30;
+
+  try {
+    if (document.getElementById('repoUrlInput').value.trim()) {
+      await parseAndQueueUrlInput();
+    }
+    if (queuedRepoUrls.length === 0) {
+      status.className = 'status error';
+      status.textContent = 'Paste one or more valid Bitbucket repository URLs first.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spin"></span> Loading ${queuedRepoUrls.length} Repo(s)...`;
+    status.className = 'status';
+    status.textContent = `Indexing ${queuedRepoUrls.length} Bitbucket repository(ies) from URL...`;
+
+    const res = await fetch('/api/bitbucket/load', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        repos: queuedRepoUrls,
+        maxFiles,
+        append: true
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to load repositories from URL.');
+
+    queuedRepoUrls = [];
+    renderUrlQueue();
+    renderStatus(data, repoCardCallbacks);
+
+    const loadedSummary = (data.loadedRepos || [])
+      .map(r => `<strong>${escapeHtml(r.repository)}</strong> (${escapeHtml(r.branch || 'default')}, ${r.totalFiles} files)`)
+      .join(', ');
+    const errNote = (data.errors || []).length
+      ? `<br><span style="color:#b91c1c">Skipped ${data.errors.length}: ${escapeHtml(data.errors.map(e => `${e.repository || e.input}: ${e.error}`).join('; '))}</span>`
+      : '';
+
+    const messages = document.getElementById('chatMessages');
+    messages.innerHTML += `
+      <div class="msg-assistant">
+        <strong>Assistant:</strong><br>
+        Added ${loadedSummary} to your Bitbucket library. Total active repositories: <strong>${data.activeRepositories}</strong> (${data.totalFiles} indexed files).${errNote}
+      </div>
+    `;
+    messages.scrollTop = messages.scrollHeight;
+  } catch (err) {
+    status.className = 'status error';
+    status.textContent = err.message || 'Failed to load repository URL(s).';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔗 Load URL(s) into Library';
+  }
+});
 
 async function loadBranchesForSelection() {
   const { projectKey, repoSlug } = getSelectedRepoCoords();
@@ -27,18 +176,12 @@ async function loadBranchesForSelection() {
       `/api/bitbucket/branches?projectKey=${encodeURIComponent(projectKey)}&repoSlug=${encodeURIComponent(repoSlug)}`
     );
     const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to load branches.');
-    }
+    if (!response.ok) throw new Error(data.error || 'Failed to load branches.');
 
     const branches = data.branches || [];
-    if (branches.length === 0) {
-      branchSelect.innerHTML = '<option value="">Default branch</option>';
-    } else {
-      branchSelect.innerHTML = branches
-        .map(b => `<option value="${escapeHtml(b.name)}"${b.name === data.defaultBranch ? ' selected' : ''}>${escapeHtml(b.name)}${b.isDefault ? ' (default)' : ''}</option>`)
-        .join('');
-    }
+    branchSelect.innerHTML = branches.length === 0
+      ? '<option value="">Default branch</option>'
+      : branches.map(b => `<option value="${escapeHtml(b.name)}"${b.name === data.defaultBranch ? ' selected' : ''}>${escapeHtml(b.name)}${b.isDefault ? ' (default)' : ''}</option>`).join('');
     branchSelect.disabled = false;
   } catch {
     branchSelect.innerHTML = '<option value="">Default branch</option>';
@@ -62,25 +205,23 @@ document.getElementById('loadRepositoriesBtn').addEventListener('click', async (
       select.innerHTML = '<option value="">No repositories visible</option>';
       select.disabled = true;
       status.className = 'status';
-      status.textContent = 'No repositories returned. You can enter Project Key and Repository Slug directly above.';
+      status.textContent = 'No repositories returned. Paste a Bitbucket URL or enter Project Key & Slug directly above.';
       return;
     }
 
     select.innerHTML = data.repositories
       .map(repo => `<option value="${escapeHtml(repo.project)}::${escapeHtml(repo.slug)}">${escapeHtml(repo.project)} - ${escapeHtml(repo.name)}</option>`)
       .join('');
-
     select.disabled = false;
     status.className = 'status';
-    status.textContent = `${data.count} repositories loaded. Select a repository and click "Load Repository Knowledge".`;
-
+    status.textContent = `${data.count} repositories available. Pick any repository and click "Add & Index Selected Repo" (you can add multiple).`;
     await loadBranchesForSelection();
   } catch (err) {
     status.className = 'status error';
     status.textContent = err.message || 'Unable to load repositories.';
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Load Repositories';
+    btn.textContent = '📂 Load Repositories List';
   }
 });
 
@@ -95,12 +236,12 @@ document.getElementById('loadRepositoryKnowledgeBtn').addEventListener('click', 
 
   if (!projectKey || !repoSlug) {
     status.className = 'status error';
-    status.textContent = 'Please select a repository from the dropdown or enter Project Key and Repository Slug.';
+    status.textContent = 'Select a repository, enter Project Key & Slug, or paste a Bitbucket URL above.';
     return;
   }
 
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span> Indexing Repository...';
+  btn.innerHTML = '<span class="spin"></span> Indexing Repo...';
   status.className = 'status';
   status.textContent = `Fetching files, branches, commits, and pull requests for ${projectKey}/${repoSlug}...`;
 
@@ -108,119 +249,45 @@ document.getElementById('loadRepositoryKnowledgeBtn').addEventListener('click', 
     const response = await fetch('/api/bitbucket/load', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ projectKey, repoSlug, branch, maxFiles })
+      body: JSON.stringify({ projectKey, repoSlug, branch, maxFiles, append: true })
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Failed to load repository knowledge.');
 
-    renderStatus(data);
-
+    renderStatus(data, repoCardCallbacks);
+    const addedInfo = data.loadedRepos?.[0];
     const messages = document.getElementById('chatMessages');
-    messages.innerHTML = `
+    messages.innerHTML += `
       <div class="msg-assistant">
         <strong>Assistant:</strong><br>
-        Loaded repository <strong>${escapeHtml(data.repository)}</strong> (branch: <strong>${escapeHtml(data.branch || 'default')}</strong>) with
-        <strong>${data.totalFiles}</strong> source files, <strong>${data.totalCommits}</strong> recent commits, and <strong>${data.totalPullRequests}</strong> pull requests.
-        Ask me anything about its code, architecture, commits, or PRs!
+        Added repository <strong>${escapeHtml(addedInfo?.repository || `${projectKey}/${repoSlug}`)}</strong> (branch: <strong>${escapeHtml(addedInfo?.branch || branch || 'default')}</strong>, <strong>${addedInfo?.totalFiles ?? data.totalFiles}</strong> files).
+        Active library now has <strong>${data.activeRepositories}</strong> repo(s) and <strong>${data.totalFiles}</strong> indexed files.
       </div>
     `;
+    messages.scrollTop = messages.scrollHeight;
   } catch (err) {
     status.className = 'status error';
     status.textContent = err.message || 'Failed to load repository knowledge.';
   } finally {
     btn.disabled = false;
-    btn.textContent = '🧠 Load Repository Knowledge';
+    btn.textContent = '➕ Add & Index Selected Repo';
   }
 });
 
 document.getElementById('resetBitbucketBtn').addEventListener('click', async () => {
   try {
     await fetch('/api/bitbucket/reset', { method: 'POST' });
+    inspectedRepoId = '';
     document.getElementById('chatMessages').innerHTML =
-      '<div style="color:#64748b">Repository context cleared. Load a repository to start a new session.</div>';
+      '<div style="color:#64748b">All repositories cleared. Load one or more repositories via URL or dropdown to start a new session.</div>';
     await loadBitbucketStatus();
   } catch {
     alert('Failed to reset repository context.');
   }
 });
 
-async function askRepositoryQuestion(prefill) {
-  const input = document.getElementById('repositoryQuestion');
-  const question = (prefill || input.value).trim();
-  if (!question) return;
-
-  const messages = document.getElementById('chatMessages');
-  const askBtn = document.getElementById('askRepositoryBtn');
-
-  messages.innerHTML += `<div class="msg-user">${escapeHtml(question)}</div>`;
-  input.value = '';
-
-  const loadingEl = document.createElement('div');
-  loadingEl.className = 'msg-assistant';
-  loadingEl.innerHTML = '<span class="spin"></span> Analyzing repository knowledge...';
-  messages.appendChild(loadingEl);
-  messages.scrollTop = messages.scrollHeight;
-  askBtn.disabled = true;
-
-  try {
-    const response = await fetch('/api/bitbucket/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question })
-    });
-    const data = await response.json();
-    loadingEl.remove();
-
-    if (!response.ok) throw new Error(data.error || 'Failed to answer question.');
-
-    const sourcesHtml = (data.sources || [])
-      .map(s => `
-        <div class="source-box">
-          <strong>Source ${s.sourceId}: ${escapeHtml(s.title || s.sourceType || 'Excerpt')}</strong><br>
-          ${escapeHtml(s.preview)}
-        </div>
-      `)
-      .join('');
-
-    messages.innerHTML += `
-      <div class="msg-assistant">
-        <strong>Assistant:</strong><br>
-        ${formatMarkdown(data.answer)}
-        ${sourcesHtml}
-      </div>
-    `;
-    messages.scrollTop = messages.scrollHeight;
-  } catch (err) {
-    loadingEl.remove();
-    messages.innerHTML += `<div class="msg-error">${escapeHtml(err.message || 'Error contacting Bitbucket assistant.')}</div>`;
-    messages.scrollTop = messages.scrollHeight;
-  } finally {
-    askBtn.disabled = false;
-  }
-}
-
-document.getElementById('askRepositoryBtn').addEventListener('click', () => askRepositoryQuestion());
-
-document.getElementById('repositoryQuestion').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    askRepositoryQuestion();
-  }
+document.getElementById('inspectRepoFilter').addEventListener('change', (e) => {
+  inspectedRepoId = e.target.value;
+  renderLoadedReposList(currentRepoStatus?.repositories || [], repoCardCallbacks);
+  renderInsightTab();
 });
-
-document.getElementById('starterPrompts').addEventListener('click', (e) => {
-  if (e.target.classList.contains('starter')) {
-    askRepositoryQuestion(e.target.textContent);
-  }
-});
-
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activeInsightTab = btn.dataset.tab;
-    renderInsightTab();
-  });
-});
-
-loadBitbucketStatus();

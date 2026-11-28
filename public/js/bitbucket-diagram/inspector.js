@@ -54,7 +54,8 @@ window.BitbucketDiagram = window.BitbucketDiagram || {};
     pre.textContent = 'Loading indexed file excerpt...';
 
     try {
-      const res = await fetch(`/api/bitbucket/file-preview?path=${encodeURIComponent(filePath)}`);
+      const repoParam = BD.activeRepository ? `&repository=${encodeURIComponent(BD.activeRepository)}` : '';
+      const res = await fetch(`/api/bitbucket/file-preview?path=${encodeURIComponent(filePath)}${repoParam}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'File not indexed in current context.');
       BD.currentFilePreviewText = data.preview || '';

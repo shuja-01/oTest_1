@@ -8,6 +8,7 @@
   let dragStartY = 0;
   let toastTimer = null;
   let preferredRenderer = 'auto';
+  let selectedRepoId = new URLSearchParams(window.location.search).get('repo') || '';
 
   const $ = id => document.getElementById(id);
 
@@ -157,13 +158,15 @@
       const res = await fetch('/api/bitbucket/diagram', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ diagramType, customInstructions, forceRefresh })
+        body: JSON.stringify({ repository: selectedRepoId, diagramType, customInstructions, forceRefresh })
       });
 
       const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
       if (!res.ok) throw new Error(data.error || 'Failed to generate diagram.');
 
       BD.currentDiagram = data;
+      BD.activeRepository = data.repository || selectedRepoId;
+      selectedRepoId = BD.activeRepository;
       $('repoDot').classList.add('ok');
       $('repoNameText').textContent = `${data.repository} (${data.branch || 'default'})`;
       $('repoPill').title = `${data.repository} • branch: ${data.branch || 'default'} • ${data.totalFiles || 0} indexed files`;
@@ -220,6 +223,13 @@
     $('generateDiagramBtn').addEventListener('click', () => generateDiagram(true));
     $('retryDiagramBtn').addEventListener('click', () => generateDiagram(true));
     $('diagramTypeSelect').addEventListener('change', () => generateDiagram(false));
+    const repoSel = $('diagramRepoSelect');
+    if (repoSel) {
+      repoSel.addEventListener('change', () => {
+        selectedRepoId = repoSel.value;
+        generateDiagram(false);
+      });
+    }
     $('customInstructionsInput').addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -307,8 +317,23 @@
         return;
       }
 
+      const repos = Array.isArray(status.repositories) ? status.repositories : [];
+      const repoSel = $('diagramRepoSelect');
+      if (repoSel && repos.length > 1) {
+        repoSel.innerHTML = repos
+          .map(r => `<option value="${BD.escapeHtml(r.id)}">📦 ${BD.escapeHtml(r.repository)} (${BD.escapeHtml(r.branch || 'default')})</option>`)
+          .join('');
+        if (!selectedRepoId || !repos.some(r => r.id === selectedRepoId)) {
+          selectedRepoId = (repos.find(r => r.enabled) || repos[0]).id;
+        }
+        repoSel.value = selectedRepoId;
+        repoSel.classList.remove('hidden');
+      } else if (repos.length === 1 && !selectedRepoId) {
+        selectedRepoId = repos[0].id;
+      }
+
       $('repoDot').classList.add('ok');
-      $('repoNameText').textContent = `${status.repository} (${status.branch || 'default'})`;
+      $('repoNameText').textContent = `${selectedRepoId || status.repository} (${status.branch || 'default'})`;
       await generateDiagram(false);
     } catch (err) {
       setOverlay({

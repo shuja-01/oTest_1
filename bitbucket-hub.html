@@ -15,12 +15,12 @@
     <div class="logo">📦</div>
     <div>
       <h1>Bitbucket Knowledge Base</h1>
-      <p>AI-assisted repository analysis</p>
+      <p>Multi-repository AI analysis &amp; flow diagrams</p>
     </div>
-    <span class="tag">POC</span>
+    <span class="tag">Multi-Repo</span>
   </div>
 
-  <div style="display:flex;align-items:center;gap:10px">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <div class="conn-pill">
       <span class="dot" id="sessionDot"></span>
       <span id="sessionText">Checking session...</span>
@@ -31,6 +31,9 @@
     <button class="btn" onclick="window.location.href='/document-hub.html'">
       📄 Document Hub
     </button>
+    <button class="btn" onclick="window.location.href='/newUI.html'">
+      ✦ Modern UI
+    </button>
     <button class="btn" onclick="window.location.href='/'">
       ← Jira Hub
     </button>
@@ -40,16 +43,55 @@
 <main>
   <div class="hero">
     <div>
-      <h2>Bitbucket Repository Assistant</h2>
+      <h2>Bitbucket Multi-Repository Assistant</h2>
       <div class="muted">
-        Uses your active Jira login session to browse Bitbucket repositories, index source files, commits, and pull requests, and answer questions.
+        Add one or multiple Bitbucket repositories via URL, dropdown, or Project Key &amp; Slug. Toggle repos on/off, compare architectures across repos, and generate interactive flow diagrams.
       </div>
     </div>
   </div>
 
+  <!-- Card 1: Load by URL (Single or Multiple) -->
   <div class="card">
-    <h3>Repository Selection</h3>
-    <div class="muted">Load repositories using your active session, or specify a Project Key &amp; Repository Slug directly.</div>
+    <div class="card-head-row">
+      <div>
+        <h3 style="margin:0">🔗 Add Repository by URL (Single or Multiple)</h3>
+        <div class="muted" style="margin-top:3px">
+          Paste any Bitbucket repository URL (browse URL with optional <code>?at=branch</code>, <code>/users/name/repos/slug</code>, <code>/scm/proj/repo.git</code>, or <code>PROJ/repo</code>) — one per line for bulk load.
+        </div>
+      </div>
+      <div class="field" style="margin:0;min-width:130px">
+        <label>MAX FILES / REPO</label>
+        <select id="maxFilesSelect" class="control">
+          <option value="20">20 files</option>
+          <option value="30" selected>30 files</option>
+          <option value="50">50 files</option>
+          <option value="80">80 files</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="url-loader-box">
+      <textarea
+        id="repoUrlInput"
+        class="url-textarea"
+        rows="2"
+        placeholder="Paste Bitbucket URL(s) here — one per line&#10;e.g. https://bitbucket.company.com/projects/PROJ/repos/my-service/browse?at=refs%2Fheads%2Fdevelop"
+      ></textarea>
+      <div class="url-actions-row">
+        <button id="addRepoUrlBtn" class="btn" type="button">
+          ➕ Add to Queue
+        </button>
+        <button id="loadRepoUrlsBtn" class="btn primary" type="button">
+          🔗 Load URL(s) into Library
+        </button>
+        <button id="clearQueueBtn" class="btn hidden" type="button">
+          Clear Queue
+        </button>
+      </div>
+      <div id="urlQueueList" class="queue-chips hidden"></div>
+    </div>
+
+    <div class="section-divider"><span>OR BROWSE / PICK FROM BITBUCKET</span></div>
 
     <div class="grid-3">
       <div class="field">
@@ -67,34 +109,21 @@
       </div>
 
       <div class="field">
-        <label>MAX FILES</label>
-        <select id="maxFilesSelect" class="control">
-          <option value="20">20 files</option>
-          <option value="30" selected>30 files</option>
-          <option value="50">50 files</option>
-          <option value="80">80 files</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="field">
-        <label>DIRECT PROJECT KEY (OPTIONAL OVERRIDE)</label>
-        <input id="manualProjectKey" class="control" placeholder="e.g. PROJ or ~USERNAME">
-      </div>
-      <div class="field">
-        <label>DIRECT REPOSITORY SLUG (OPTIONAL OVERRIDE)</label>
-        <input id="manualRepoSlug" class="control" placeholder="e.g. my-service-repo">
+        <label>DIRECT PROJECT KEY / SLUG OVERRIDE</label>
+        <div style="display:flex;gap:8px">
+          <input id="manualProjectKey" class="control" placeholder="PROJ / ~USER">
+          <input id="manualRepoSlug" class="control" placeholder="repo-slug">
+        </div>
       </div>
     </div>
 
     <div style="display:flex;gap:10px;margin-top:15px;flex-wrap:wrap">
-      <button id="loadRepositoriesBtn" class="btn primary">
-        Load Repositories
+      <button id="loadRepositoriesBtn" class="btn" type="button">
+        📂 Load Repositories List
       </button>
 
-      <button id="loadRepositoryKnowledgeBtn" class="btn primary">
-        🧠 Load Repository Knowledge
+      <button id="loadRepositoryKnowledgeBtn" class="btn primary" type="button">
+        ➕ Add &amp; Index Selected Repo
       </button>
 
       <button
@@ -102,37 +131,54 @@
         class="btn hidden"
         type="button"
         style="background:linear-gradient(135deg,#0891b2,#4f46e5);color:#fff;border-color:#0891b2"
-        title="Open interactive GitDiagram-style architecture flow diagram for the loaded repository"
+        title="Open interactive GitDiagram-style architecture flow diagram"
         onclick="window.location.href='/bitbucket-diagram.html'"
       >
         🔀 View Flow Diagram
       </button>
 
-      <button id="resetBitbucketBtn" class="btn">
-        🔄 Reset Context
+      <button id="resetBitbucketBtn" class="btn" type="button">
+        🔄 Clear All Repos
       </button>
     </div>
   </div>
 
+  <!-- Card 2: Loaded Repositories Library & Insights -->
   <div class="card">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <h3 style="margin:0">Repository Status &amp; Indexed Insights</h3>
-      <button
-        id="statusFlowDiagramBtn"
-        class="btn hidden"
-        type="button"
-        style="height:34px;padding:0 13px;font-size:12px;background:linear-gradient(135deg,#0891b2,#4f46e5);color:#fff;border-color:#0891b2"
-        onclick="window.location.href='/bitbucket-diagram.html'"
-      >
-        🔀 Open Flow Diagram Studio
-      </button>
+    <div class="card-head-row">
+      <div>
+        <h3 style="margin:0">📚 Loaded Repositories &amp; Indexed Insights</h3>
+        <div class="muted" style="margin-top:2px" id="loadedReposSubtext">
+          Toggle checkboxes to include or exclude repositories from AI Q&amp;A and Unified Search.
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <select id="inspectRepoFilter" class="control hidden" style="height:34px;min-width:190px;font-size:12px">
+          <option value="">Inspect: All Loaded Repos</option>
+        </select>
+        <button
+          id="statusFlowDiagramBtn"
+          class="btn hidden"
+          type="button"
+          style="height:34px;padding:0 13px;font-size:12px;background:linear-gradient(135deg,#0891b2,#4f46e5);color:#fff;border-color:#0891b2"
+          onclick="window.location.href='/bitbucket-diagram.html'"
+        >
+          🔀 Flow Diagram Studio
+        </button>
+      </div>
     </div>
 
     <div class="status" id="repositoryStatus">
-      No repository selected.
+      No repositories loaded yet. Paste a Bitbucket URL above or select from the list to add your first repo.
     </div>
 
+    <div id="loadedReposList" class="loaded-repos-grid hidden"></div>
+
     <div id="repoMetrics" class="metrics-grid hidden">
+      <div class="metric-box">
+        <span>Active Repos</span>
+        <b id="metricRepos">0</b>
+      </div>
       <div class="metric-box">
         <span>Indexed Files</span>
         <b id="metricFiles">0</b>
@@ -140,10 +186,6 @@
       <div class="metric-box">
         <span>Knowledge Chunks</span>
         <b id="metricChunks">0</b>
-      </div>
-      <div class="metric-box">
-        <span>Branches</span>
-        <b id="metricBranches">0</b>
       </div>
       <div class="metric-box">
         <span>Recent Commits</span>
@@ -166,27 +208,33 @@
     </div>
   </div>
 
+  <!-- Card 3: Multi-Repo AI Chat -->
   <div class="card">
-    <h3>Knowledge Assistant</h3>
+    <div class="card-head-row" style="margin-bottom:12px">
+      <h3 style="margin:0">💬 Multi-Repository Knowledge Assistant</h3>
+      <select id="chatRepoScope" class="control hidden" style="height:34px;min-width:220px;font-size:12px">
+        <option value="">Scope: All Active Repositories</option>
+      </select>
+    </div>
 
     <div id="chatMessages" class="chat-area">
       <div style="color:#64748b">
-        Select a repository and load repository knowledge to start asking questions.
+        Load one or more Bitbucket repositories via URL or dropdown to start asking grounded questions across your codebases.
       </div>
     </div>
 
     <div class="starters" id="starterPrompts">
-      <button class="starter">Summarize this repository and its architecture</button>
-      <button class="starter">List the main modules, files, and entry points</button>
-      <button class="starter">What changed in the recent commits?</button>
-      <button class="starter">Summarize the pull requests and their status</button>
+      <button class="starter">Summarize the loaded repositories and their architecture</button>
+      <button class="starter">Compare how the loaded repositories interact and list key modules</button>
+      <button class="starter">What changed in the recent commits across loaded repos?</button>
+      <button class="starter">Summarize the open and merged pull requests</button>
     </div>
 
     <div style="display:flex;gap:10px">
       <input
         id="repositoryQuestion"
         type="text"
-        placeholder="Ask a question about the repository..."
+        placeholder="Ask a question across your loaded Bitbucket repositories..."
         style="flex:1;padding:12px;border:1px solid #e2e8f0;border-radius:12px;"
       >
 
@@ -212,5 +260,6 @@
 
 <script src="/public/js/bitbucket-hub/ui.js"></script>
 <script src="/public/js/bitbucket-hub/app.js"></script>
+<script src="/public/js/bitbucket-hub/chat.js"></script>
 </body>
 </html>
