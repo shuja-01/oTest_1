@@ -220,8 +220,8 @@ $("question").onkeydown = e => {
 $("starters").onclick = e => {
   if (e.target.classList.contains("starter")) ask(e.target.textContent);
 };
-$("sourceSearch").oninput = renderSources;
-$("sourceFilter").onchange = renderSources;
+$("sourceSearch").oninput = () => renderSources();
+$("sourceFilter").onchange = () => renderSources();
 $("analyticsDomainFilter").onchange = () => {
   applyProgramZeroApiFilter($("analyticsDomainFilter").value, $("analyticsAppFilter").value);
 };
