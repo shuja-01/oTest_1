@@ -31,6 +31,42 @@ async function refreshDashboardSummary() {
     if (summary.jira && summary.jira.loaded) {
       liveState.jiraContext = summary.jira;
       window.JiraContext = summary.jira;
+    }
+
+    const showProgramBanner = Boolean(
+      summary.program?.loaded &&
+      (activeAnalyticsSource === "program" || !(summary.jira && summary.jira.loaded))
+    );
+
+    if (showProgramBanner) {
+      activeAnalyticsSource = "program";
+      const progAnalytics = summary.program.analytics || {};
+      const loadedApps = (progAnalytics.applicationHealth || []).filter(
+        r => r.application && r.application !== "Unspecified Application"
+      );
+      domain = progAnalytics.domains?.[0] || domain;
+      if (loadedApps.length === 1) {
+        application = loadedApps[0].application;
+      } else if (loadedApps.length > 1 && !loadedApps.some(r => r.application === application)) {
+        application = "";
+      }
+
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
+      const progTypeSummary = formatIssueTypeSummaryLine(progAnalytics.issueTypeDistribution);
+      $("contextCard").classList.remove("hidden");
+      $("contextBoxTitle").textContent = "Program / Project knowledge context";
+      $("issueCount").textContent = `${summary.program.totalIssues} program issues`;
+      $("contextSubtitle").textContent = `Program/Project: ${summary.program.projectName}`;
+      $("contextOutput").className = "context-output success";
+      $("contextOutput").innerHTML =
+        `Program Knowledge loaded successfully.<br>` +
+        `Program/Project: ${escapeHtml(summary.program.projectName)}<br>` +
+        `Domain: ${escapeHtml(domain || "—")}<br>` +
+        `Application: ${escapeHtml(appLabel)}<br>` +
+        `Total Issues Loaded: ${summary.program.totalIssues}<br>` +
+        (progTypeSummary ? `Issue Types: <strong>${escapeHtml(progTypeSummary)}</strong><br>` : "") +
+        `Knowledge Assistant is ready.`;
+    } else if (summary.jira && summary.jira.loaded) {
       const loadedApps = (summary.jira.analytics?.applicationHealth || []).filter(
         r => r.application && r.application !== "Unspecified Application"
       );
@@ -46,6 +82,7 @@ async function refreshDashboardSummary() {
 
       const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
       $("contextCard").classList.remove("hidden");
+      $("contextBoxTitle").textContent = "Jira testcase-derived context";
       $("issueCount").textContent = `${summary.jira.count} issues`;
       $("contextSubtitle").textContent = `${summary.jira.programProject ? `${summary.jira.programProject} • ` : ""}${domain || ""} / ${appLabel} • ${summary.jira.jql || ""}`;
       $("contextOutput").className = "context-output success";
@@ -57,8 +94,6 @@ async function refreshDashboardSummary() {
         `Issues Loaded: ${summary.jira.count}\n` +
         `Total Matching Issues: ${summary.jira.total}\n` +
         `Knowledge Assistant is ready.`;
-    } else if (summary.program?.loaded) {
-      activeAnalyticsSource = "program";
     }
 
     if (summary.connected) {

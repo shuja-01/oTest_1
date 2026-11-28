@@ -239,37 +239,6 @@ function renderUnifiedSourcesBar() {
   }
 }
 
-function renderContextSummaryChips(items) {
-  const box = $("contextOutput");
-  if (!box) return;
-  box.className = "context-output success chips-mode";
-  box.innerHTML = (items || [])
-    .filter(item => item && item.value)
-    .map(item => `<span class="ctx-chip"><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.value)}</span>`)
-    .join("");
-}
-
-function restoreProgramProjectSelection() {
-  const prog = liveState.jiraContext?.programProject || liveState.programStatus?.projectName || "";
-  const progSelect = $("contextProgramProject");
-  if (!progSelect || !prog) return;
-  const exists = Array.from(progSelect.options).some(o => o.value === prog);
-  if (!exists) {
-    const opt = document.createElement("option");
-    opt.value = prog;
-    opt.textContent = prog;
-    progSelect.appendChild(opt);
-  }
-  progSelect.disabled = false;
-  progSelect.value = prog;
-}
-
-function getActiveLoadedAnalytics() {
-  return (activeAnalyticsSource === "program" && liveState.programStatus?.analytics)
-    ? liveState.programStatus.analytics
-    : (liveState.jiraContext?.analytics || liveState.programStatus?.analytics || null);
-}
-
 async function refreshDashboardSummary() {
   try {
     const summary = await api("/api/dashboard/summary");
@@ -282,6 +251,41 @@ async function refreshDashboardSummary() {
     if (summary.jira && summary.jira.loaded) {
       liveState.jiraContext = summary.jira;
       window.JiraContext = summary.jira;
+    }
+
+    const showProgramBanner = Boolean(
+      summary.program?.loaded &&
+      (activeAnalyticsSource === "program" || !(summary.jira && summary.jira.loaded))
+    );
+
+    if (showProgramBanner) {
+      activeAnalyticsSource = "program";
+      const progAnalytics = summary.program.analytics || {};
+      const loadedApps = (progAnalytics.applicationHealth || []).filter(
+        r => r.application && r.application !== "Unspecified Application"
+      );
+      domain = progAnalytics.domains?.[0] || domain;
+      if (loadedApps.length === 1) {
+        application = loadedApps[0].application;
+      } else if (loadedApps.length > 1 && !loadedApps.some(r => r.application === application)) {
+        application = "";
+      }
+
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
+      const progTypeSummary = formatIssueTypeSummaryLine(progAnalytics.issueTypeDistribution);
+      $("contextCard").classList.remove("hidden");
+      $("contextBoxTitle").textContent = "Program / Project knowledge context";
+      $("issueCount").textContent = `${summary.program.totalIssues} program issues`;
+      $("contextSubtitle").textContent = `Program/Project: ${summary.program.projectName}`;
+      renderContextSummaryChips([
+        { label: "Status", value: "✓ Program KB Ready" },
+        { label: "Program", value: summary.program.projectName },
+        { label: "Domain", value: domain || "—" },
+        { label: "Application", value: appLabel },
+        { label: "Total Loaded", value: `${summary.program.totalIssues} issues` },
+        progTypeSummary ? { label: "Types", value: progTypeSummary } : null
+      ]);
+    } else if (summary.jira && summary.jira.loaded) {
       const loadedApps = (summary.jira.analytics?.applicationHealth || []).filter(
         r => r.application && r.application !== "Unspecified Application"
       );
@@ -297,6 +301,7 @@ async function refreshDashboardSummary() {
 
       const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
       $("contextCard").classList.remove("hidden");
+      $("contextBoxTitle").textContent = "Jira testcase-derived context";
       $("issueCount").textContent = `${summary.jira.count} issues`;
       $("contextSubtitle").textContent = `${summary.jira.programProject ? `${summary.jira.programProject} • ` : ""}${domain || ""} / ${appLabel} • ${summary.jira.jql || ""}`;
       renderContextSummaryChips([
@@ -306,8 +311,6 @@ async function refreshDashboardSummary() {
         { label: "Application", value: appLabel },
         { label: "Loaded", value: `${summary.jira.count} of ${summary.jira.total ?? summary.jira.count} matching` }
       ]);
-    } else if (summary.program?.loaded) {
-      activeAnalyticsSource = "program";
     }
 
     if (summary.connected) {

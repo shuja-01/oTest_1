@@ -254,3 +254,34 @@ function updateSelectedWorkspaceLabels() {
     $("heroSubtitle").textContent = `Showing ${loadedAppCount} applications${domain ? ` in ${domain}` : ""}. Pick any application on the right to filter instantly with zero Jira API calls.`;
   }
 }
+
+function renderContextSummaryChips(items) {
+  const box = $("contextOutput");
+  if (!box) return;
+  box.className = "context-output success chips-mode";
+  box.innerHTML = (items || [])
+    .filter(item => item && item.value)
+    .map(item => `<span class="ctx-chip"><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.value)}</span>`)
+    .join("");
+}
+
+function restoreProgramProjectSelection() {
+  const prog = liveState.jiraContext?.programProject || liveState.programStatus?.projectName || "";
+  const progSelect = $("contextProgramProject");
+  if (!progSelect || !prog) return;
+  const exists = Array.from(progSelect.options).some(o => o.value === prog);
+  if (!exists) {
+    const opt = document.createElement("option");
+    opt.value = prog;
+    opt.textContent = prog;
+    progSelect.appendChild(opt);
+  }
+  progSelect.disabled = false;
+  progSelect.value = prog;
+}
+
+function getActiveLoadedAnalytics() {
+  return (activeAnalyticsSource === "program" && liveState.programStatus?.analytics)
+    ? liveState.programStatus.analytics
+    : (liveState.jiraContext?.analytics || liveState.programStatus?.analytics || null);
+}
