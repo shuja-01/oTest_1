@@ -141,7 +141,7 @@ function renderLoadedReposList(repos, callbacks = {}) {
             <input type="checkbox" data-toggle-repo="${escapeHtml(r.id)}" ${r.enabled ? 'checked' : ''}>
             <span>📦 ${escapeHtml(r.repository)}</span>
           </label>
-          <span class="badge">${escapeHtml(r.branch || 'default')}</span>
+          <span class="badge" title="${escapeHtml(r.branch || 'default')}">${escapeHtml(r.branch || 'default')}</span>
         </div>
         <div class="repo-card-meta">
           <span>${r.totalFiles} files</span> •
@@ -238,9 +238,10 @@ function renderStatus(data, callbacks = {}) {
     return;
   }
 
+  const totalReposCount = data.totalRepositories || 1;
   status.className = 'status success';
   status.innerHTML = `
-    <strong>${data.totalRepositories || 1} Repository${(data.totalRepositories || 1) === 1 ? '' : 'ies'} Loaded (${data.activeRepositories ?? data.totalRepositories ?? 1} Active)</strong><br>
+    <strong>${totalReposCount} ${totalReposCount === 1 ? 'Repository' : 'Repositories'} Loaded (${data.activeRepositories ?? totalReposCount} Active)</strong><br>
     Active Scope: <strong>${escapeHtml(data.repository)}</strong> &nbsp;|&nbsp;
     Indexed Files: ${data.totalFiles} &nbsp;|&nbsp; Chunks: ${data.totalChunks}
   `;

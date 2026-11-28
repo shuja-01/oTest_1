@@ -308,6 +308,13 @@
 .footer-title,.footer-team-title{font-weight:700;color:#0f172a;margin-bottom:4px}
 .team-member{margin-top:4px}
 
+.repo-card-top .badge{
+  max-width:165px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  flex:none;
+}
+
 @media(max-width:960px){
-  .grid-3,.grid-2,.metrics-grid,.loaded-repos-grid{grid-template-columns:1fr}
+  .grid-4,.grid-3,.grid-2,.metrics-grid,.loaded-repos-grid{grid-template-columns:1fr}
 }

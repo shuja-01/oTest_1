@@ -23,19 +23,21 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .hidden{display:none !important}
 
 .topbar{
-  height:68px;
+  min-height:66px;
   position:sticky;
   top:0;
   z-index:40;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:0 28px;
+  gap:12px;
+  flex-wrap:wrap;
+  padding:10px 24px;
   background:rgba(255,255,255,.95);
   border-bottom:1px solid var(--slate200);
   backdrop-filter:blur(12px);
 }
-.brand{display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
 .logo{
   width:40px;
   height:40px;
@@ -45,7 +47,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
   background:linear-gradient(135deg,#4f46e5,#06b6d4);
   color:white;
   font-size:18px;
+  flex:none;
 }
+.topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.topbar-actions .btn{height:36px;padding:0 12px;font-size:12.5px}
 .brand h1{font-size:18px;margin:0}
 .brand p{font-size:12px;color:var(--slate500);margin:2px 0 0}
 .tag{
@@ -110,11 +115,14 @@ main{padding:28px;max-width:1400px;margin:auto}
 .dot{width:8px;height:8px;border-radius:999px;background:var(--rose)}
 .dot.ok{background:var(--emerald)}
 
-.grid-3{display:grid;grid-template-columns:2fr 1fr 140px;gap:12px;margin-top:14px}
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.field{display:flex;flex-direction:column;gap:5px}
-.field label{font-size:11px;font-weight:700;color:var(--slate500);letter-spacing:.04em}
+.grid-4{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:12px;margin-top:14px;align-items:end}
+.grid-3{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px;align-items:end}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:11px;font-weight:700;color:var(--slate500);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .control{
+  width:100%;
+  min-width:0;
   height:40px;
   padding:0 12px;
   border:1px solid var(--slate200);
@@ -123,6 +131,7 @@ main{padding:28px;max-width:1400px;margin:auto}
   color:var(--slate900);
   font-size:13px;
 }
+.control-inline{width:auto;min-width:190px;max-width:280px;height:34px;font-size:12px;padding:0 10px}
 
 .status{
   padding:14px;

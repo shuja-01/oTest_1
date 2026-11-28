@@ -20,7 +20,7 @@
     <span class="tag">Multi-Repo</span>
   </div>
 
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <div class="topbar-actions">
     <div class="conn-pill">
       <span class="dot" id="sessionDot"></span>
       <span id="sessionText">Checking session...</span>
@@ -93,7 +93,7 @@
 
     <div class="section-divider"><span>OR BROWSE / PICK FROM BITBUCKET</span></div>
 
-    <div class="grid-3">
+    <div class="grid-4">
       <div class="field">
         <label>REPOSITORY</label>
         <select id="repositorySelect" class="control" disabled>
@@ -109,11 +109,13 @@
       </div>
 
       <div class="field">
-        <label>DIRECT PROJECT KEY / SLUG OVERRIDE</label>
-        <div style="display:flex;gap:8px">
-          <input id="manualProjectKey" class="control" placeholder="PROJ / ~USER">
-          <input id="manualRepoSlug" class="control" placeholder="repo-slug">
-        </div>
+        <label>PROJECT KEY (OPTIONAL)</label>
+        <input id="manualProjectKey" class="control" placeholder="e.g. PROJ or ~USER">
+      </div>
+
+      <div class="field">
+        <label>REPO SLUG (OPTIONAL)</label>
+        <input id="manualRepoSlug" class="control" placeholder="e.g. my-service-repo">
       </div>
     </div>
 
@@ -153,7 +155,7 @@
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <select id="inspectRepoFilter" class="control hidden" style="height:34px;min-width:190px;font-size:12px">
+        <select id="inspectRepoFilter" class="control control-inline hidden">
           <option value="">Inspect: All Loaded Repos</option>
         </select>
         <button
@@ -212,7 +214,7 @@
   <div class="card">
     <div class="card-head-row" style="margin-bottom:12px">
       <h3 style="margin:0">💬 Multi-Repository Knowledge Assistant</h3>
-      <select id="chatRepoScope" class="control hidden" style="height:34px;min-width:220px;font-size:12px">
+      <select id="chatRepoScope" class="control control-inline hidden">
         <option value="">Scope: All Active Repositories</option>
       </select>
     </div>
