@@ -7,6 +7,7 @@
   let dragStartX = 0;
   let dragStartY = 0;
   let toastTimer = null;
+  let preferredRenderer = 'auto';
 
   const $ = id => document.getElementById(id);
 
@@ -38,25 +39,42 @@
     $('zoomReadout').textContent = `${Math.round(zoom * 100)}%`;
   }
 
+  function getSvgMetrics() {
+    const svg = $('diagramStage').querySelector('svg');
+    if (!svg) return null;
+    const w = parseFloat(svg.getAttribute('width')) || svg.viewBox?.baseVal?.width || 960;
+    const h = parseFloat(svg.getAttribute('height')) || svg.viewBox?.baseVal?.height || 600;
+    return { svg, w, h };
+  }
+
   function fitDiagramToViewport() {
     const viewport = $('diagramViewport');
-    const stage = $('diagramStage');
-    const svg = stage.querySelector('svg');
-    if (!svg) return;
+    const metrics = getSvgMetrics();
+    if (!metrics) return;
 
     const vpRect = viewport.getBoundingClientRect();
-    const svgWidth = svg.viewBox?.baseVal?.width || svg.getBoundingClientRect().width / Math.max(zoom, 0.1) || 900;
-    const svgHeight = svg.viewBox?.baseVal?.height || svg.getBoundingClientRect().height / Math.max(zoom, 0.1) || 600;
+    const topInset = 72;
+    const bottomInset = 56;
+    const sideInset = 44;
+    const availW = Math.max(vpRect.width - sideInset * 2, 260);
+    const availH = Math.max(vpRect.height - topInset - bottomInset, 220);
 
-    const padX = 120;
-    const padY = 150;
-    const availW = Math.max(vpRect.width - padX, 240);
-    const availH = Math.max(vpRect.height - padY, 200);
+    const fitScale = Math.min(availW / metrics.w, availH / metrics.h);
+    zoom = Number(Math.min(Math.max(fitScale, 0.3), 1.85).toFixed(2));
+    panX = Math.round((vpRect.width - metrics.w * zoom) / 2);
+    panY = Math.round(topInset + (availH - metrics.h * zoom) / 2);
+    applyTransform();
+  }
 
-    const nextZoom = Math.min(Math.max(Math.min(availW / svgWidth, availH / svgHeight), 0.35), 1.35);
-    zoom = Number(nextZoom.toFixed(2));
-    panX = Math.max(16, Math.round((vpRect.width - (svgWidth + 120) * zoom) / 2));
-    panY = Math.max(12, Math.round((vpRect.height - (svgHeight + 120) * zoom) / 2));
+  function resetDiagramView() {
+    const viewport = $('diagramViewport');
+    const metrics = getSvgMetrics();
+    if (!metrics) return;
+
+    const vpRect = viewport.getBoundingClientRect();
+    zoom = 1;
+    panX = Math.round((vpRect.width - metrics.w) / 2);
+    panY = Math.max(76, Math.round((vpRect.height - metrics.h) / 2));
     applyTransform();
   }
 
@@ -78,19 +96,23 @@
   async function renderDiagramVisual(diagram) {
     const stage = $('diagramStage');
     const badge = $('engineBadge');
+    const toggleBtn = $('toggleRendererBtn');
     let usedMermaid = false;
 
-    const canUseMermaid = await BD.ensureMermaidLoaded();
-    if (canUseMermaid && window.mermaid && diagram.mermaidCode) {
-      try {
-        const renderId = `repoFlow_${Date.now()}`;
-        const rendered = await window.mermaid.render(renderId, diagram.mermaidCode);
-        if (rendered?.svg) {
-          stage.innerHTML = rendered.svg;
-          usedMermaid = true;
+    const wantBuiltIn = preferredRenderer === 'cards' && diagram.diagramType !== 'sequence';
+    if (!wantBuiltIn) {
+      const canUseMermaid = await BD.ensureMermaidLoaded();
+      if (canUseMermaid && window.mermaid && diagram.mermaidCode) {
+        try {
+          const renderId = `repoFlow_${Date.now()}`;
+          const rendered = await window.mermaid.render(renderId, diagram.mermaidCode);
+          if (rendered?.svg) {
+            stage.innerHTML = rendered.svg;
+            usedMermaid = true;
+          }
+        } catch (err) {
+          console.warn('[Diagram] Mermaid render failed, switching to built-in SVG renderer:', err.message);
         }
-      } catch (err) {
-        console.warn('[Diagram] Mermaid render failed, switching to built-in SVG renderer:', err.message);
       }
     }
 
@@ -98,14 +120,22 @@
       stage.innerHTML = BD.renderBuiltInSvg(diagram);
     }
 
+    BD.normalizeRenderedSvg(stage.querySelector('svg'));
+
     badge.textContent = usedMermaid
       ? (diagram.source === 'ai-generated' ? '✦ AI + Mermaid' : '⚙ Static + Mermaid')
-      : (diagram.source === 'ai-generated' ? '✦ AI + Built-in SVG' : '⚙ Static + Built-in SVG');
+      : (diagram.source === 'ai-generated' ? '✦ AI + Card View' : '⚙ Static + Card View');
     badge.className = `engine-badge${usedMermaid ? '' : ' fallback'}`;
+
+    if (toggleBtn) {
+      const hideToggle = diagram.diagramType === 'sequence';
+      toggleBtn.classList.toggle('hidden', hideToggle);
+      toggleBtn.textContent = usedMermaid ? '▤ Card View' : '🔀 Mermaid View';
+    }
 
     BD.renderLegend(diagram.layers || []);
     bindNodeClickHandlers();
-    requestAnimationFrame(() => fitDiagramToViewport());
+    requestAnimationFrame(() => requestAnimationFrame(() => fitDiagramToViewport()));
   }
 
   async function generateDiagram(forceRefresh = false) {
@@ -162,6 +192,19 @@
     }
   }
 
+  function zoomAroundPoint(nextZoom, clientX, clientY) {
+    const viewport = $('diagramViewport');
+    const rect = viewport.getBoundingClientRect();
+    const vx = clientX - rect.left;
+    const vy = clientY - rect.top;
+    const clamped = Math.min(Math.max(Number(nextZoom.toFixed(2)), 0.25), 3.5);
+    const ratio = clamped / zoom;
+    panX = Math.round(vx - (vx - panX) * ratio);
+    panY = Math.round(vy - (vy - panY) * ratio);
+    zoom = clamped;
+    applyTransform();
+  }
+
   function bindEvents() {
     $('viewTabs').addEventListener('click', e => {
       const btn = e.target.closest('button[data-view]');
@@ -184,21 +227,25 @@
       }
     });
 
+    const toggleBtn = $('toggleRendererBtn');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        if (!BD.currentDiagram) return;
+        preferredRenderer = preferredRenderer === 'cards' ? 'auto' : 'cards';
+        renderDiagramVisual(BD.currentDiagram);
+      });
+    }
+
     $('zoomInBtn').addEventListener('click', () => {
-      zoom = Math.min(Number((zoom + 0.15).toFixed(2)), 2.5);
-      applyTransform();
+      const rect = $('diagramViewport').getBoundingClientRect();
+      zoomAroundPoint(zoom + 0.2, rect.left + rect.width / 2, rect.top + rect.height / 2);
     });
     $('zoomOutBtn').addEventListener('click', () => {
-      zoom = Math.max(Number((zoom - 0.15).toFixed(2)), 0.3);
-      applyTransform();
+      const rect = $('diagramViewport').getBoundingClientRect();
+      zoomAroundPoint(zoom - 0.2, rect.left + rect.width / 2, rect.top + rect.height / 2);
     });
     $('fitBtn').addEventListener('click', fitDiagramToViewport);
-    $('resetViewBtn').addEventListener('click', () => {
-      zoom = 1;
-      panX = 24;
-      panY = 16;
-      applyTransform();
-    });
+    $('resetViewBtn').addEventListener('click', resetDiagramView);
 
     const viewport = $('diagramViewport');
     viewport.addEventListener('mousedown', e => {
@@ -218,9 +265,8 @@
     });
     viewport.addEventListener('wheel', e => {
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.1 : -0.1;
-      zoom = Math.min(Math.max(Number((zoom + delta).toFixed(2)), 0.3), 2.5);
-      applyTransform();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      zoomAroundPoint(zoom * factor, e.clientX, e.clientY);
     }, { passive: false });
 
     const copyMermaid = () => {
