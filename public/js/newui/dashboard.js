@@ -249,6 +249,27 @@ function renderContextSummaryChips(items) {
     .join("");
 }
 
+function restoreProgramProjectSelection() {
+  const prog = liveState.jiraContext?.programProject || liveState.programStatus?.projectName || "";
+  const progSelect = $("contextProgramProject");
+  if (!progSelect || !prog) return;
+  const exists = Array.from(progSelect.options).some(o => o.value === prog);
+  if (!exists) {
+    const opt = document.createElement("option");
+    opt.value = prog;
+    opt.textContent = prog;
+    progSelect.appendChild(opt);
+  }
+  progSelect.disabled = false;
+  progSelect.value = prog;
+}
+
+function getActiveLoadedAnalytics() {
+  return (activeAnalyticsSource === "program" && liveState.programStatus?.analytics)
+    ? liveState.programStatus.analytics
+    : (liveState.jiraContext?.analytics || liveState.programStatus?.analytics || null);
+}
+
 async function refreshDashboardSummary() {
   try {
     const summary = await api("/api/dashboard/summary");
@@ -261,18 +282,32 @@ async function refreshDashboardSummary() {
     if (summary.jira && summary.jira.loaded) {
       liveState.jiraContext = summary.jira;
       window.JiraContext = summary.jira;
-      if (summary.jira.domain) domain = summary.jira.domain;
-      if (summary.jira.application) application = summary.jira.application;
+      const loadedApps = (summary.jira.analytics?.applicationHealth || []).filter(
+        r => r.application && r.application !== "Unspecified Application"
+      );
+      domain = summary.jira.analytics?.domains?.[0] || summary.jira.domain || domain;
+      if (loadedApps.length === 1) {
+        application = loadedApps[0].application;
+      } else if (loadedApps.length > 1) {
+        const matchesLoaded = loadedApps.some(r => r.application === summary.jira.application);
+        application = matchesLoaded ? summary.jira.application : "";
+      } else if (summary.jira.application) {
+        application = summary.jira.application;
+      }
 
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
       $("contextCard").classList.remove("hidden");
-      $("issueCount").textContent = `${summary.jira.count} test cases`;
-      $("contextSubtitle").textContent = `${summary.jira.domain || ""} / ${summary.jira.application || ""} • ${summary.jira.jql || ""}`;
+      $("issueCount").textContent = `${summary.jira.count} issues`;
+      $("contextSubtitle").textContent = `${summary.jira.programProject ? `${summary.jira.programProject} • ` : ""}${domain || ""} / ${appLabel} • ${summary.jira.jql || ""}`;
       renderContextSummaryChips([
         { label: "Status", value: "✓ Ready" },
-        { label: "Domain", value: summary.jira.domain || "—" },
-        { label: "Application", value: summary.jira.application || "—" },
+        summary.jira.programProject ? { label: "Program", value: summary.jira.programProject } : null,
+        { label: "Domain", value: domain || "—" },
+        { label: "Application", value: appLabel },
         { label: "Loaded", value: `${summary.jira.count} of ${summary.jira.total ?? summary.jira.count} matching` }
       ]);
+    } else if (summary.program?.loaded) {
+      activeAnalyticsSource = "program";
     }
 
     if (summary.connected) {
@@ -284,9 +319,15 @@ async function refreshDashboardSummary() {
         setConnection(true, "Connected to Jira session");
       }
       if (!metadataLoaded) {
-        loadMetadata().catch(() => { });
+        await loadMetadata().catch(() => { });
       }
     }
+
+    const activeAnalytics = getActiveLoadedAnalytics();
+    if (activeAnalytics) {
+      syncDropdownsFromLoadedAnalytics(activeAnalytics, { preserveSelection: true });
+    }
+    restoreProgramProjectSelection();
 
     const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     updateDynamicDashboard();

@@ -59,15 +59,20 @@ $("loadContext").onclick = async () => {
       })
     });
 
-    domain = data.domain || $("contextDomain").value;
-    application = data.application || $("contextApp").value;
+    domain = data.analytics?.domains?.[0] || data.domain || $("contextDomain").value;
+    application = data.application || "";
     window.JiraContext = data;
     liveState.jiraContext = data;
     activeAnalyticsSource = "jira";
     syncDropdownsFromLoadedAnalytics(data.analytics, { preserveSelection: false });
 
+    const loadedAppCount = (data.analytics?.applicationHealth || []).filter(
+      r => r.application && r.application !== "Unspecified Application"
+    ).length;
+    const appSummaryLabel = application || (loadedAppCount > 1 ? `All Loaded Applications (${loadedAppCount} apps)` : (data.application || "—"));
+
     $("issueCount").textContent = `${data.count} issues`;
-    $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${data.domain} / ${data.application} • ${data.jql}`;
+    $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${domain} / ${appSummaryLabel} • ${data.jql}`;
     box.classList.add("success");
     const typeSummary = Object.entries(data.analytics?.issueTypeDistribution || {})
       .map(([t, c]) => `${t}: ${c}`)
@@ -75,8 +80,8 @@ $("loadContext").onclick = async () => {
     box.textContent =
       `Context loaded successfully.\n` +
       (data.programProject ? `Program/Project: ${data.programProject}\n` : "") +
-      `Domain: ${data.domain}\n` +
-      `Application: ${data.application}\n` +
+      `Domain: ${domain}\n` +
+      `Application: ${appSummaryLabel}\n` +
       `Issues Loaded: ${data.count} of ${data.total} matching\n` +
       (typeSummary ? `Issue Types: ${typeSummary}\n` : "") +
       `Knowledge Assistant is ready.`;

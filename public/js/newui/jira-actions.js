@@ -113,11 +113,19 @@ async function loadMetadata() {
   applicationSelect.disabled = !(data.applications || []).length;
   programProjectSelect.disabled = !(data.programProjects || []).length;
 
+  const activeAnalytics = getActiveLoadedAnalytics();
+  const loadedRows = (activeAnalytics?.applicationHealth || []).filter(
+    r => r.application && r.application !== "Unspecified Application"
+  );
+
   if (!domain && (data.domains || []).length > 0) domain = data.domains[0];
-  if (!application && (data.applications || []).length > 0) application = data.applications[0];
+  if (loadedRows.length === 0 && !application && (data.applications || []).length > 0) {
+    application = data.applications[0];
+  }
   if (domain && (data.domains || []).includes(domain)) domainSelect.value = domain;
   if (application && (data.applications || []).includes(application)) applicationSelect.value = application;
 
+  restoreProgramProjectSelection();
   fillDomainMenu();
   fillAppSelectDropdown();
   updateSelectedWorkspaceLabels();
@@ -190,23 +198,28 @@ $("loadContext").onclick = async () => {
       })
     });
 
-    domain = data.domain || $("contextDomain").value;
-    application = data.application || $("contextApp").value;
+    domain = data.analytics?.domains?.[0] || data.domain || $("contextDomain").value;
+    application = data.application || "";
     window.JiraContext = data;
     liveState.jiraContext = data;
     activeAnalyticsSource = "jira";
     syncDropdownsFromLoadedAnalytics(data.analytics, { preserveSelection: false });
 
+    const loadedAppCount = (data.analytics?.applicationHealth || []).filter(
+      r => r.application && r.application !== "Unspecified Application"
+    ).length;
+    const appSummaryLabel = application || (loadedAppCount > 1 ? `All Loaded Applications (${loadedAppCount} apps)` : (data.application || "—"));
+
     $("issueCount").textContent = `${data.count} issues`;
-    $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${data.domain} / ${data.application} • ${data.jql}`;
+    $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${domain} / ${appSummaryLabel} • ${data.jql}`;
     const typeSummary = Object.entries(data.analytics?.issueTypeDistribution || {})
       .map(([t, c]) => `${t}: ${c}`)
       .join(", ");
     renderContextSummaryChips([
       { label: "Status", value: "✓ Ready" },
       data.programProject ? { label: "Program", value: data.programProject } : null,
-      { label: "Domain", value: data.domain || "—" },
-      { label: "Application", value: data.application || "—" },
+      { label: "Domain", value: domain || "—" },
+      { label: "Application", value: appSummaryLabel },
       { label: "Loaded", value: `${data.count} of ${data.total} matching` },
       typeSummary ? { label: "Types", value: typeSummary } : null
     ]);

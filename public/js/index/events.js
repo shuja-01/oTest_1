@@ -1,3 +1,24 @@
+function restoreProgramProjectSelection() {
+  const prog = liveState.jiraContext?.programProject || liveState.programStatus?.projectName || "";
+  const progSelect = $("contextProgramProject");
+  if (!progSelect || !prog) return;
+  const exists = Array.from(progSelect.options).some(o => o.value === prog);
+  if (!exists) {
+    const opt = document.createElement("option");
+    opt.value = prog;
+    opt.textContent = prog;
+    progSelect.appendChild(opt);
+  }
+  progSelect.disabled = false;
+  progSelect.value = prog;
+}
+
+function getActiveLoadedAnalytics() {
+  return (activeAnalyticsSource === "program" && liveState.programStatus?.analytics)
+    ? liveState.programStatus.analytics
+    : (liveState.jiraContext?.analytics || liveState.programStatus?.analytics || null);
+}
+
 async function refreshDashboardSummary() {
   try {
     const summary = await api("/api/dashboard/summary");
@@ -10,20 +31,34 @@ async function refreshDashboardSummary() {
     if (summary.jira && summary.jira.loaded) {
       liveState.jiraContext = summary.jira;
       window.JiraContext = summary.jira;
-      if (summary.jira.domain) domain = summary.jira.domain;
-      if (summary.jira.application) application = summary.jira.application;
+      const loadedApps = (summary.jira.analytics?.applicationHealth || []).filter(
+        r => r.application && r.application !== "Unspecified Application"
+      );
+      domain = summary.jira.analytics?.domains?.[0] || summary.jira.domain || domain;
+      if (loadedApps.length === 1) {
+        application = loadedApps[0].application;
+      } else if (loadedApps.length > 1) {
+        const matchesLoaded = loadedApps.some(r => r.application === summary.jira.application);
+        application = matchesLoaded ? summary.jira.application : "";
+      } else if (summary.jira.application) {
+        application = summary.jira.application;
+      }
 
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
       $("contextCard").classList.remove("hidden");
-      $("issueCount").textContent = `${summary.jira.count} test cases`;
-      $("contextSubtitle").textContent = `${summary.jira.domain || ""} / ${summary.jira.application || ""} • ${summary.jira.jql || ""}`;
+      $("issueCount").textContent = `${summary.jira.count} issues`;
+      $("contextSubtitle").textContent = `${summary.jira.programProject ? `${summary.jira.programProject} • ` : ""}${domain || ""} / ${appLabel} • ${summary.jira.jql || ""}`;
       $("contextOutput").className = "context-output success";
       $("contextOutput").textContent =
         `Context loaded successfully.\n` +
-        `Domain: ${summary.jira.domain || "—"}\n` +
-        `Application: ${summary.jira.application || "—"}\n` +
-        `Test Cases Loaded: ${summary.jira.count}\n` +
-        `Total Matching Test Cases: ${summary.jira.total}\n` +
+        (summary.jira.programProject ? `Program/Project: ${summary.jira.programProject}\n` : "") +
+        `Domain: ${domain || "—"}\n` +
+        `Application: ${appLabel}\n` +
+        `Issues Loaded: ${summary.jira.count}\n` +
+        `Total Matching Issues: ${summary.jira.total}\n` +
         `Knowledge Assistant is ready.`;
+    } else if (summary.program?.loaded) {
+      activeAnalyticsSource = "program";
     }
 
     if (summary.connected) {
@@ -35,9 +70,15 @@ async function refreshDashboardSummary() {
         setConnection(true, "Connected to Jira session");
       }
       if (!metadataLoaded) {
-        loadMetadata().catch(() => {});
+        await loadMetadata().catch(() => {});
       }
     }
+
+    const activeAnalytics = getActiveLoadedAnalytics();
+    if (activeAnalytics) {
+      syncDropdownsFromLoadedAnalytics(activeAnalytics, { preserveSelection: true });
+    }
+    restoreProgramProjectSelection();
 
     const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     updateDynamicDashboard();
@@ -75,11 +116,19 @@ async function loadMetadata() {
   applicationSelect.disabled = !(data.applications || []).length;
   programProjectSelect.disabled = !(data.programProjects || []).length;
 
+  const activeAnalytics = getActiveLoadedAnalytics();
+  const loadedRows = (activeAnalytics?.applicationHealth || []).filter(
+    r => r.application && r.application !== "Unspecified Application"
+  );
+
   if (!domain && (data.domains || []).length > 0) domain = data.domains[0];
-  if (!application && (data.applications || []).length > 0) application = data.applications[0];
+  if (loadedRows.length === 0 && !application && (data.applications || []).length > 0) {
+    application = data.applications[0];
+  }
   if (domain && (data.domains || []).includes(domain)) domainSelect.value = domain;
   if (application && (data.applications || []).includes(application)) applicationSelect.value = application;
 
+  restoreProgramProjectSelection();
   fillDomainMenu();
   fillAppSelectDropdown();
   updateSelectedWorkspaceLabels();
