@@ -112,9 +112,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
   box-shadow:0 4px 12px rgba(79,70,229,.22);
 }
 .btn.primary:hover:not(:disabled){
-  filter:brightness(1.06);
+  background:linear-gradient(135deg,#4338ca,#0e7490);
+  border-color:#4338ca;
   color:#fff;
   transform:translateY(-1px);
+  box-shadow:0 6px 16px rgba(79,70,229,.28);
 }
 .btn.sm{height:32px;padding:0 10px;font-size:12px;border-radius:9px}
 .btn.active-tab{
