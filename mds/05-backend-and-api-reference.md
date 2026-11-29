@@ -1,4 +1,4 @@
-# 05 — Backend Architecture & Complete API Reference
+# 05 - Backend Architecture & Complete API Reference
 
 ## Purpose & Role
 

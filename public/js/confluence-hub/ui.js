@@ -94,8 +94,8 @@ function renderInsights() {
     const pages = currentStatus.pages || [];
     listEl.innerHTML = pages.length
       ? pages.map(p => {
-          const enabled = p.enabled !== false;
-          return `
+        const enabled = p.enabled !== false;
+        return `
             <div class="insight-item" style="align-items:flex-start;opacity:${enabled ? '1' : '0.58'}">
               <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0">
                 <input type="checkbox" class="conf-page-toggle" data-page-id="${escapeHtml(p.id)}" ${enabled ? 'checked' : ''} style="margin-top:3px;accent-color:#2563eb;cursor:pointer" title="Include/exclude this page in AI Q&A" />
@@ -107,7 +107,7 @@ function renderInsights() {
               <button type="button" class="conf-page-remove" data-remove-page="${escapeHtml(p.id)}" style="border:0;background:transparent;color:#94a3b8;font-weight:700;padding:2px 6px;border-radius:6px;cursor:pointer" title="Remove this page from memory">✕</button>
             </div>
           `;
-        }).join('')
+      }).join('')
       : '<div class="muted">No pages loaded.</div>';
 
     listEl.querySelectorAll('.conf-page-toggle').forEach(cb => {
@@ -189,7 +189,7 @@ function renderStatus(data) {
     txt.textContent = `Session active (${data.username || 'Jira user'})`;
   } else {
     dot.classList.remove('ok');
-    txt.textContent = 'Not connected — Login on Jira Hub first';
+    txt.textContent = 'Not connected - Login on Jira Hub first';
   }
 
   const statusEl = document.getElementById('confluenceStatus');
@@ -215,7 +215,7 @@ function renderStatus(data) {
   statusEl.innerHTML = `
     <strong>✓ ${activePages} of ${data.totalPages} Confluence Page(s) Active</strong><br>
     ${data.rootPageTitle && data.totalPages === 1 ? `Page: <strong>${escapeHtml(data.rootPageTitle)}</strong><br>` : ''}
-    Space(s): <strong>${escapeHtml(data.spaceName || data.spaceKey || '—')}</strong>
+    Space(s): <strong>${escapeHtml(data.spaceName || data.spaceKey || '-')}</strong>
   `;
 
   document.getElementById('statPages').textContent = `${activePages}/${data.totalPages || 0}`;
@@ -265,7 +265,7 @@ async function loadConfluenceByPayload(payload, triggerBtn, originalLabel) {
 
     renderStatus(data);
     const addedInfo = typeof data.addedCount === 'number'
-      ? `Added ${data.addedCount} new page(s)${data.updatedCount ? `, updated ${data.updatedCount}` : ''} — `
+      ? `Added ${data.addedCount} new page(s)${data.updatedCount ? `, updated ${data.updatedCount}` : ''} - `
       : '';
     showToast(`${addedInfo}${data.totalPages} total Confluence page(s) in memory.`, 'success');
     const failedNote = Array.isArray(data.failedInputs) && data.failedInputs.length

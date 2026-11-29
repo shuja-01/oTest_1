@@ -152,7 +152,7 @@ document.getElementById('loadSpacesBtn').addEventListener('click', async () => {
       sel.disabled = true;
     } else {
       sel.innerHTML = spaces
-        .map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.key)} — ${escapeHtml(s.name)}</option>`)
+        .map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.key)} - ${escapeHtml(s.name)}</option>`)
         .join('');
       sel.disabled = false;
     }

@@ -69,7 +69,7 @@ $("loadContext").onclick = async () => {
     const loadedAppCount = (data.analytics?.applicationHealth || []).filter(
       r => r.application && r.application !== "Unspecified Application"
     ).length;
-    const appSummaryLabel = application || (loadedAppCount > 1 ? `All Loaded Applications (${loadedAppCount} apps)` : (data.application || "—"));
+    const appSummaryLabel = application || (loadedAppCount > 1 ? `All Loaded Applications (${loadedAppCount} apps)` : (data.application || "-"));
 
     $("issueCount").textContent = `${data.count} issues`;
     $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${domain} / ${appSummaryLabel} • ${data.jql}`;
@@ -156,7 +156,7 @@ $("clearChatBtn").onclick = () => {
 };
 
 $("newContextBtn").onclick = async () => {
-  await api("/api/context/reset", { method: "POST" }).catch(() => {});
+  await api("/api/context/reset", { method: "POST" }).catch(() => { });
   window.JiraContext = null;
   liveState.jiraContext = null;
   $("messages").innerHTML = "";

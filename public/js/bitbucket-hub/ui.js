@@ -100,7 +100,7 @@ function renderInsightTab() {
   if (activeInsightTab === 'commits') {
     const commits = src.commits || [];
     listEl.innerHTML = commits.length
-      ? commits.map(c => `<div class="insight-item"><div><strong>${escapeHtml(c.displayId)}</strong>${c.repository && !inspectedRepoId ? ` <span class="badge">${escapeHtml(c.repository)}</span>` : ''} — ${escapeHtml((c.message || '').split('\n')[0])}<div class="muted">${escapeHtml(c.author)}</div></div><span class="badge">${escapeHtml((c.authorTimestamp || '').slice(0, 10))}</span></div>`).join('')
+      ? commits.map(c => `<div class="insight-item"><div><strong>${escapeHtml(c.displayId)}</strong>${c.repository && !inspectedRepoId ? ` <span class="badge">${escapeHtml(c.repository)}</span>` : ''} - ${escapeHtml((c.message || '').split('\n')[0])}<div class="muted">${escapeHtml(c.author)}</div></div><span class="badge">${escapeHtml((c.authorTimestamp || '').slice(0, 10))}</span></div>`).join('')
       : '<div class="muted">No commits loaded.</div>';
     return;
   }
@@ -109,9 +109,9 @@ function renderInsightTab() {
     const prs = src.pullRequests || [];
     listEl.innerHTML = prs.length
       ? prs.map(pr => {
-          const stateClass = String(pr.state || '').toLowerCase();
-          return `<div class="insight-item"><div><strong>#${escapeHtml(pr.id)}</strong>${pr.repository && !inspectedRepoId ? ` <span class="badge">${escapeHtml(pr.repository)}</span>` : ''} ${escapeHtml(pr.title)}<div class="muted">${escapeHtml(pr.author)} • ${escapeHtml(pr.fromBranch)} → ${escapeHtml(pr.toBranch)}</div></div><span class="badge ${stateClass}">${escapeHtml(pr.state)}</span></div>`;
-        }).join('')
+        const stateClass = String(pr.state || '').toLowerCase();
+        return `<div class="insight-item"><div><strong>#${escapeHtml(pr.id)}</strong>${pr.repository && !inspectedRepoId ? ` <span class="badge">${escapeHtml(pr.repository)}</span>` : ''} ${escapeHtml(pr.title)}<div class="muted">${escapeHtml(pr.author)} • ${escapeHtml(pr.fromBranch)} → ${escapeHtml(pr.toBranch)}</div></div><span class="badge ${stateClass}">${escapeHtml(pr.state)}</span></div>`;
+      }).join('')
       : '<div class="muted">No pull requests found.</div>';
     return;
   }
@@ -213,7 +213,7 @@ function renderStatus(data, callbacks = {}) {
   if (data.connected) {
     setSessionIndicator(true, `Session active (${data.username || 'Jira user'})`);
   } else {
-    setSessionIndicator(false, 'Not connected — Login on Jira Hub first');
+    setSessionIndicator(false, 'Not connected - Login on Jira Hub first');
   }
 
   const status = document.getElementById('repositoryStatus');

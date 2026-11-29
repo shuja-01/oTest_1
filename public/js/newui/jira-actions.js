@@ -208,7 +208,7 @@ $("loadContext").onclick = async () => {
     const loadedAppCount = (data.analytics?.applicationHealth || []).filter(
       r => r.application && r.application !== "Unspecified Application"
     ).length;
-    const appSummaryLabel = application || (loadedAppCount > 1 ? `All Loaded Applications (${loadedAppCount} apps)` : (data.application || "—"));
+    const appSummaryLabel = application || (loadedAppCount > 1 ? `All Loaded Applications (${loadedAppCount} apps)` : (data.application || "-"));
 
     $("issueCount").textContent = `${data.count} issues`;
     $("contextSubtitle").textContent = `${data.programProject ? `${data.programProject} • ` : ""}${domain} / ${appSummaryLabel} • ${data.jql}`;
@@ -218,7 +218,7 @@ $("loadContext").onclick = async () => {
     renderContextSummaryChips([
       { label: "Status", value: "✓ Ready" },
       data.programProject ? { label: "Program", value: data.programProject } : null,
-      { label: "Domain", value: domain || "—" },
+      { label: "Domain", value: domain || "-" },
       { label: "Application", value: appSummaryLabel },
       { label: "Loaded", value: `${data.count} of ${data.total} matching` },
       typeSummary ? { label: "Types", value: typeSummary } : null

@@ -5,7 +5,7 @@ function updateDynamicDashboard() {
     $("aiStatusBadge").style.color = liveState.ai.enabled ? "#059669" : "#dc2626";
     if (!$("aiProviderText").dataset.custom) {
       $("aiProviderText").textContent = liveState.ai.enabled
-        ? `Model: ${liveState.ai.model} — Ready for grounded Q&A.`
+        ? `Model: ${liveState.ai.model} - Ready for grounded Q&A.`
         : `Internal LLM disabled in .env.`;
     }
   }
@@ -95,7 +95,7 @@ function updateDynamicDashboard() {
   $("readinessBar").style.width = `${readiness}%`;
   $("readinessDesc").textContent = activeLabels.length
     ? `Active: ${activeLabels.join(", ")}.`
-    : (jiraConnected ? "Jira connected — load a knowledge source to raise readiness." : "Connect Jira and load context to build knowledge readiness.");
+    : (jiraConnected ? "Jira connected - load a knowledge source to raise readiness." : "Connect Jira and load context to build knowledge readiness.");
 
   // 4. Analytics strip & Application snapshot card
   renderJiraAnalytics(jiraData, liveState.programStatus);
@@ -206,7 +206,7 @@ function renderUnifiedSourcesBar() {
     if (info.loaded) {
       return `<button type="button" class="u-chip loaded ${isChecked ? "checked" : ""}" data-unified-key="${key}" data-tip="Click to ${isChecked ? "exclude" : "include"} ${escapeHtml(info.label)} when answering unified AI questions.">${isChecked ? "✓" : "○"} ${escapeHtml(info.label)}${info.detail ? ` (${escapeHtml(info.detail)})` : ""}</button>`;
     }
-    return `<button type="button" class="u-chip unloaded" data-unified-open="${info.href || ""}" data-tip="${info.href ? `Not loaded yet — click to open ${escapeHtml(info.label)} Hub and load data.` : `Not loaded yet — click to scroll up and load ${escapeHtml(info.label)}.`}">+ ${escapeHtml(info.label)}</button>`;
+    return `<button type="button" class="u-chip unloaded" data-unified-open="${info.href || ""}" data-tip="${info.href ? `Not loaded yet - click to open ${escapeHtml(info.label)} Hub and load data.` : `Not loaded yet - click to scroll up and load ${escapeHtml(info.label)}.`}">+ ${escapeHtml(info.label)}</button>`;
   }).join("");
 
   bar.innerHTML = `<span class="unified-bar-label">✦ Querying:</span>${chipsHtml}`;
@@ -271,7 +271,7 @@ async function refreshDashboardSummary() {
         application = "";
       }
 
-      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "-");
       const progTypeSummary = formatIssueTypeSummaryLine(progAnalytics.issueTypeDistribution);
       $("contextCard").classList.remove("hidden");
       $("contextBoxTitle").textContent = "Program / Project knowledge context";
@@ -280,7 +280,7 @@ async function refreshDashboardSummary() {
       renderContextSummaryChips([
         { label: "Status", value: "✓ Program KB Ready" },
         { label: "Program", value: summary.program.projectName },
-        { label: "Domain", value: domain || "—" },
+        { label: "Domain", value: domain || "-" },
         { label: "Application", value: appLabel },
         { label: "Total Loaded", value: `${summary.program.totalIssues} issues` },
         progTypeSummary ? { label: "Types", value: progTypeSummary } : null
@@ -299,7 +299,7 @@ async function refreshDashboardSummary() {
         application = summary.jira.application;
       }
 
-      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "-");
       $("contextCard").classList.remove("hidden");
       $("contextBoxTitle").textContent = "Jira testcase-derived context";
       $("issueCount").textContent = `${summary.jira.count} issues`;
@@ -307,7 +307,7 @@ async function refreshDashboardSummary() {
       renderContextSummaryChips([
         { label: "Status", value: "✓ Ready" },
         summary.jira.programProject ? { label: "Program", value: summary.jira.programProject } : null,
-        { label: "Domain", value: domain || "—" },
+        { label: "Domain", value: domain || "-" },
         { label: "Application", value: appLabel },
         { label: "Loaded", value: `${summary.jira.count} of ${summary.jira.total ?? summary.jira.count} matching` }
       ]);

@@ -1,4 +1,4 @@
-# 03 — Bitbucket Knowledge Base (`bitbucket-hub.html`)
+# 03 - Bitbucket Knowledge Base (`bitbucket-hub.html`)
 
 ## Purpose & Role
 
@@ -8,10 +8,10 @@
 
 ## Authentication & Configuration
 
-- **Shared Jira Session:** Reuses your active Jira login session (`session` in `server.js`) automatically — **no second login screen** is required.
+- **Shared Jira Session:** Reuses your active Jira login session (`session` in `server.js`) automatically - **no second login screen** is required.
 - **Environment Configuration (`.env`):**
   - `BITBUCKET_BASE_URL=https://bitbucket.your-company.com` *(required)*
-  - `BITBUCKET_TOKEN=<personal-access-token>` *(optional — only needed if your Bitbucket Data Center requires a separate Bearer PAT instead of your Jira credentials)*
+  - `BITBUCKET_TOKEN=<personal-access-token>` *(optional - only needed if your Bitbucket Data Center requires a separate Bearer PAT instead of your Jira credentials)*
 
 ---
 
@@ -39,7 +39,7 @@
 ### 4. Codebase Knowledge Assistant (Right Panel)
 - **Grounded Codebase Q&A (`POST /api/bitbucket/chat`):** Retrieves the top 8 most relevant chunks across repository overview, files, branches, commits, and PRs, and prompts the internal LLM at `temperature: 0`.
 - **Strict Grounding Rules:** The assistant cites exact file paths, commit IDs, branch names, and PR numbers from the indexed excerpts and refuses to invent code that is not present.
-- **Starter Prompts & Citations:** One-click prompts for summarizing repository architecture, listing main modules/entry points, reviewing recent commits, and summarizing PRs — each answer includes numbered source previews and a **Copy** button.
+- **Starter Prompts & Citations:** One-click prompts for summarizing repository architecture, listing main modules/entry points, reviewing recent commits, and summarizing PRs - each answer includes numbered source previews and a **Copy** button.
 
 ### 5. Interactive Flow Diagram Studio (`bitbucket-diagram.html` + `bitbucket-diagram.js`)
 - Once a repository is loaded, the **🔀 View Flow Diagram** button appears in `bitbucket-hub.html` and opens `/bitbucket-diagram.html`.

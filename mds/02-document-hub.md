@@ -1,8 +1,8 @@
-# 02 — Document Knowledge Base (`document-hub.html`)
+# 02 - Document Knowledge Base (`document-hub.html`)
 
 ## Purpose & Role
 
-`document-hub.html` (served at `http://localhost:8080/document-hub.html`) is a dedicated **document intelligence workspace**. It lets teams upload large specifications, PRDs, test summary reports, runbooks, or architecture documents — without needing a Jira login — extract their text, inspect the indexed chunks, run one-click QA coverage reviews, and ask grounded questions with excerpt citations.
+`document-hub.html` (served at `http://localhost:8080/document-hub.html`) is a dedicated **document intelligence workspace**. It lets teams upload large specifications, PRDs, test summary reports, runbooks, or architecture documents - without needing a Jira login - extract their text, inspect the indexed chunks, run one-click QA coverage reviews, and ask grounded questions with excerpt citations.
 
 ---
 

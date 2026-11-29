@@ -198,7 +198,7 @@ function renderApplicationHealthTable(rows, activeSource) {
     (r.domains || []).join(" ").toLowerCase().includes(query)
   );
 
-  countEl.textContent = `(${visibleRows.length} of ${allRows.length} applications — click a row to filter)`;
+  countEl.textContent = `(${visibleRows.length} of ${allRows.length} applications - click a row to filter)`;
 
   if (visibleRows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:16px">No matching applications</td></tr>`;
@@ -208,7 +208,7 @@ function renderApplicationHealthTable(rows, activeSource) {
   tbody.innerHTML = visibleRows.map(r => {
     const riskCls = r.defectRatio >= 25 ? "high" : r.defectRatio >= 10 ? "med" : "low";
     const isSelected = activeSource === "program" && programFilter.application === r.application;
-    const domStr = (r.domains || []).join(", ") || "—";
+    const domStr = (r.domains || []).join(", ") || "-";
     const rowTip = activeSource === "program"
       ? `Click row to ${isSelected ? "clear filter" : `filter Program KB to ${r.application}`} (0 Jira API calls).`
       : `Click 'Ask AI' on the right to analyze ${r.application}.`;

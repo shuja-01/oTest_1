@@ -11,7 +11,7 @@ async function loadWorkspaceProfilesList() {
     } else {
       const prev = sel.value;
       sel.innerHTML = `<option value="">Select Workspace Profile (${savedWorkspaceProfiles.length})...</option>` +
-        savedWorkspaceProfiles.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}${p.application ? ` — ${escapeHtml(p.application)}` : ""}</option>`).join("");
+        savedWorkspaceProfiles.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}${p.application ? ` - ${escapeHtml(p.application)}` : ""}</option>`).join("");
       if (prev && savedWorkspaceProfiles.some(p => p.id === prev)) sel.value = prev;
       $("loadWorkspaceProfileBtn").disabled = false;
     }
@@ -125,7 +125,7 @@ $("loadWorkspaceProfileBtn").onclick = async () => {
 
     addMessage(
       "assistant",
-      `Loaded Workspace Profile **${res.profile?.name}**! Chat is now in **✦ All Loaded Sources (Unified)** mode — ask cross-source questions below or open **🎓 KT Pack** to generate a Day-1 Onboarding Guide.`
+      `Loaded Workspace Profile **${res.profile?.name}**! Chat is now in **✦ All Loaded Sources (Unified)** mode - ask cross-source questions below or open **🎓 KT Pack** to generate a Day-1 Onboarding Guide.`
     );
   } catch (err) {
     statusBar.innerHTML = `<span class="pill" style="background:#fef2f2;color:#b91c1c">✕ ${escapeHtml(err.message)}</span>`;

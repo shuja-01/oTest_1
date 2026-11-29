@@ -20,7 +20,7 @@ window.BitbucketDiagram = window.BitbucketDiagram || {};
 
   BD.renderCodeAndNotes = function renderCodeAndNotes(diagram) {
     $('mermaidCodeBlock').textContent = diagram.mermaidCode || '// No Mermaid code generated';
-    $('notesTitle').textContent = diagram.title || `${diagram.repository} — Architecture Flow`;
+    $('notesTitle').textContent = diagram.title || `${diagram.repository} - Architecture Flow`;
     $('notesExplanation').innerHTML = BD.formatMarkdown(diagram.explanation || '');
 
     const nodes = diagram.nodes || [];

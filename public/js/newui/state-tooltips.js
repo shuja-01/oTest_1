@@ -132,7 +132,7 @@ function getStartersForSource(src) {
   if (src === "all") {
     return [
       "Give a unified summary combining all currently loaded knowledge sources",
-      "Cross-check requirements/docs, code, and Jira tickets — what gaps or mismatches exist?",
+      "Cross-check requirements/docs, code, and Jira tickets - what gaps or mismatches exist?",
       "Identify key risks, open defects, and missing test coverage across all loaded sources",
       "Create a concise onboarding brief for a new joiner from all loaded sources"
     ];
@@ -240,11 +240,11 @@ function updateSelectedWorkspaceLabels() {
   $("domainSide").textContent = domain || "Not selected";
   $("domainCrumb").textContent = activeDomain;
   $("appTitle").textContent = activeApp;
-  $("factDomain").textContent = domain || "—";
-  $("factApplication").textContent = application || (loadedAppCount > 1 ? `${loadedAppCount} applications` : "—");
+  $("factDomain").textContent = domain || "-";
+  $("factApplication").textContent = application || (loadedAppCount > 1 ? `${loadedAppCount} applications` : "-");
 
   const prog = $("contextProgramProject")?.value || liveState.jiraContext?.programProject || liveState.programStatus?.projectName || "";
-  $("factProgram").textContent = prog || "—";
+  $("factProgram").textContent = prog || "-";
 
   if (application) {
     $("question").placeholder = `Ask anything about ${application}...`;

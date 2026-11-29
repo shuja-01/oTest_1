@@ -88,7 +88,7 @@ function updateDynamicDashboard() {
     $("aiStatusBadge").style.color = liveState.ai.enabled ? "#86efac" : "#fca5a5";
     if (!$("aiProviderText").dataset.custom) {
       $("aiProviderText").textContent = liveState.ai.enabled
-        ? `Model: ${liveState.ai.model} — Ready for grounded Q&A.`
+        ? `Model: ${liveState.ai.model} - Ready for grounded Q&A.`
         : `Internal LLM disabled in .env.`;
     }
   }
@@ -160,7 +160,7 @@ function updateDynamicDashboard() {
   $("readinessBar").style.width = `${readiness}%`;
   $("readinessDesc").textContent = activeLabels.length
     ? `Active: ${activeLabels.join(", ")}.`
-    : (jiraConnected ? "Jira connected — load a knowledge source to raise readiness." : "Connect Jira and load context to build knowledge readiness.");
+    : (jiraConnected ? "Jira connected - load a knowledge source to raise readiness." : "Connect Jira and load context to build knowledge readiness.");
 
   renderJiraAnalytics(jiraData, liveState.programStatus);
   updateSelectedWorkspaceLabels();

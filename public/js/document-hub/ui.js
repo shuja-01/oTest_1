@@ -60,7 +60,7 @@ function appendChatMessage({ role, text, sources = [], isAnalysis = false, isErr
   const sourcesHtml = Array.isArray(sources) && sources.length > 0
     ? sources.map((source, idx) => `
         <div class="source-card">
-          <strong>Source ${source.chunkId || idx + 1}${source.fileName ? ` — ${escapeHtml(source.fileName)}${source.chunkIndex ? ` (Chunk #${source.chunkIndex})` : ''}` : ''}:</strong><br>
+          <strong>Source ${source.chunkId || idx + 1}${source.fileName ? ` - ${escapeHtml(source.fileName)}${source.chunkIndex ? ` (Chunk #${source.chunkIndex})` : ''}` : ''}:</strong><br>
           ${escapeHtml(source.preview)}
         </div>
       `).join('')
@@ -110,17 +110,17 @@ function renderStarterPrompts(docCount) {
   const startersEl = document.getElementById('starterPrompts');
   const prompts = docCount > 1
     ? [
-        'Summarize all loaded documents',
-        'Compare the uploaded documents and highlight key differences',
-        'List main requirements, validations, or rules across all documents',
-        'What gaps or inconsistencies exist across these documents?'
-      ]
+      'Summarize all loaded documents',
+      'Compare the uploaded documents and highlight key differences',
+      'List main requirements, validations, or rules across all documents',
+      'What gaps or inconsistencies exist across these documents?'
+    ]
     : [
-        'What is this document about?',
-        'Summarize the key requirements and sections',
-        'List main validations, rules, or constraints',
-        'What gaps or open questions exist in this document?'
-      ];
+      'What is this document about?',
+      'Summarize the key requirements and sections',
+      'List main validations, rules, or constraints',
+      'What gaps or open questions exist in this document?'
+    ];
 
   startersEl.innerHTML = prompts
     .map(p => `<button class="starter">${escapeHtml(p)}</button>`)

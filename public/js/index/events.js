@@ -51,7 +51,7 @@ async function refreshDashboardSummary() {
         application = "";
       }
 
-      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "-");
       const progTypeSummary = formatIssueTypeSummaryLine(progAnalytics.issueTypeDistribution);
       $("contextCard").classList.remove("hidden");
       $("contextBoxTitle").textContent = "Program / Project knowledge context";
@@ -61,7 +61,7 @@ async function refreshDashboardSummary() {
       $("contextOutput").innerHTML =
         `Program Knowledge loaded successfully.<br>` +
         `Program/Project: ${escapeHtml(summary.program.projectName)}<br>` +
-        `Domain: ${escapeHtml(domain || "—")}<br>` +
+        `Domain: ${escapeHtml(domain || "-")}<br>` +
         `Application: ${escapeHtml(appLabel)}<br>` +
         `Total Issues Loaded: ${summary.program.totalIssues}<br>` +
         (progTypeSummary ? `Issue Types: <strong>${escapeHtml(progTypeSummary)}</strong><br>` : "") +
@@ -80,7 +80,7 @@ async function refreshDashboardSummary() {
         application = summary.jira.application;
       }
 
-      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "—");
+      const appLabel = application || (loadedApps.length > 1 ? `All Loaded Applications (${loadedApps.length} apps)` : "-");
       $("contextCard").classList.remove("hidden");
       $("contextBoxTitle").textContent = "Jira testcase-derived context";
       $("issueCount").textContent = `${summary.jira.count} issues`;
@@ -89,7 +89,7 @@ async function refreshDashboardSummary() {
       $("contextOutput").textContent =
         `Context loaded successfully.\n` +
         (summary.jira.programProject ? `Program/Project: ${summary.jira.programProject}\n` : "") +
-        `Domain: ${domain || "—"}\n` +
+        `Domain: ${domain || "-"}\n` +
         `Application: ${appLabel}\n` +
         `Issues Loaded: ${summary.jira.count}\n` +
         `Total Matching Issues: ${summary.jira.total}\n` +
@@ -105,7 +105,7 @@ async function refreshDashboardSummary() {
         setConnection(true, "Connected to Jira session");
       }
       if (!metadataLoaded) {
-        await loadMetadata().catch(() => {});
+        await loadMetadata().catch(() => { });
       }
     }
 

@@ -1,4 +1,4 @@
-# 04 — Confluence Knowledge Base (`confluence-hub.html`)
+# 04 - Confluence Knowledge Base (`confluence-hub.html`)
 
 ## Purpose & Role
 
@@ -8,10 +8,10 @@
 
 ## Authentication & Configuration
 
-- **Shared Jira Session:** Automatically reuses your active Jira login session (`session` in `server.js`) — no separate Confluence login form is required.
+- **Shared Jira Session:** Automatically reuses your active Jira login session (`session` in `server.js`) - no separate Confluence login form is required.
 - **Environment Configuration (`.env`):**
   - `CONFLUENCE_BASE_URL=https://confluence.your-company.com` *(required, without trailing `/rest/api`)*
-  - `CONFLUENCE_TOKEN=<personal-access-token>` *(optional — only needed if your Confluence instance requires a separate Bearer PAT instead of your Jira credentials)*
+  - `CONFLUENCE_TOKEN=<personal-access-token>` *(optional - only needed if your Confluence instance requires a separate Bearer PAT instead of your Jira credentials)*
 
 ---
 
@@ -23,20 +23,20 @@
 
 ### 2. Three Confluence Loading Modes (Left Top)
 
-#### Mode A — Page URL / ID
+#### Mode A - Page URL / ID
 - Paste either a **full Confluence page URL** (supports both `/pages/<pageId>/...` and `?pageId=<pageId>`) or a raw **numeric Page ID**.
 - **Configurable Options:**
   - **Include child pages:** Automatically fetches direct child pages of the root page up to the selected max page cap (`1`–`30`).
   - **Include comments:** Fetches page comments (`/child/comment`) and indexes them alongside page content.
-  - **Include attachments metadata:** Fetches attachment lists (`/child/attachment`) — filename, media type, size, version, and comment — so the AI knows which files are attached to each page.
+  - **Include attachments metadata:** Fetches attachment lists (`/child/attachment`) - filename, media type, size, version, and comment - so the AI knows which files are attached to each page.
   - **Max Pages:** Controls how many pages are loaded in one batch (`5`, `10`, `20`, `30`).
 
-#### Mode B — Browse Space
+#### Mode B - Browse Space
 - **Load Spaces (`GET /api/confluence/spaces`):** Fetches accessible Confluence spaces (`/rest/api/space`) and populates the dropdown.
 - **Manual Space Key Input:** Allows typing an exact space key directly *(note: space keys in Confluence Data Center can be case-sensitive)*.
 - **List Pages (`GET /api/confluence/pages`):** Lists current pages in the selected space with version numbers and quick **Load** buttons for individual pages, plus a **Load Space Pages** button to batch-index multiple pages from the space.
 
-#### Mode C — Search (CQL)
+#### Mode C - Search (CQL)
 Supports five built-in Confluence Query Language (CQL) search modes via `GET /api/confluence/search`:
 1. **Text Search:** Full-text search (`type=page AND text ~ "<query>"`) optionally scoped to a space.
 2. **Title Search:** Matches pages whose title contains a phrase (`type=page AND title ~ "<query>"`).
