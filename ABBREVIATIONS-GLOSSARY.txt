@@ -1,0 +1,152 @@
+================================================================================
+APPLICATION KNOWLEDGE HUB — ABBREVIATIONS & SHORT FORMS GLOSSARY
+================================================================================
+Reference guide documenting every abbreviation, acronym, and short form used
+across the Application Knowledge Hub UI, documentation, and source code.
+
+--------------------------------------------------------------------------------
+1. PLATFORM, ENTERPRISE & AGILE TERMS
+--------------------------------------------------------------------------------
+AI      : Artificial Intelligence — used throughout the UI for the grounded
+          Knowledge Assistant powered by your internal enterprise LLM.
+ALM     : Application Lifecycle Management — enterprise engineering tools that
+          manage requirements, tickets, source code, and documentation (Jira,
+          Bitbucket, and Confluence). "Read-Only ALM" means this tool only
+          reads data (HTTP GET) and never modifies Jira/Bitbucket/Confluence.
+BA      : Business Analyst — persona in Onboarding / KT Pack Studio focused on
+          business scope, requirements alignment, and stakeholder decisions.
+BRD     : Business Requirements Document — specification document uploaded in
+          Document Hub to check requirements and Jira test coverage gaps.
+CI / CD : Continuous Integration / Continuous Delivery (or Deployment) —
+          automated build, test, and release pipelines.
+FSD     : Functional Specification Document — detailed functional design spec
+          often uploaded in Document Hub alongside BRDs.
+KB      : Knowledge Base — indexed collection of tickets, code, wiki pages, or
+          documents in local server memory (e.g., "Program KB", "Confluence KB").
+KPI     : Key Performance Indicator — top-level summary metrics shown on the
+          dashboard cards (Jira Work Items, Program Knowledge, Bitbucket Files,
+          Document Chunks).
+KT      : Knowledge Transfer — structured onboarding material ("New Joiner KT
+          Pack") used to ramp up new team members on an application.
+LLM     : Large Language Model — the internal enterprise AI model configured in
+          .env that generates grounded Q&A answers, diagrams, and KT Packs.
+POC     : Proof of Concept — prototype / pilot tag shown in Classic UI header.
+QA      : Quality Assurance — testing/validation engineers and workflows.
+SIT     : System Integration Testing — test phase in Jira test cases.
+SME     : Subject Matter Expert — key contributors/owners automatically
+          discovered from Bitbucket commit/PR authors and Confluence editors.
+UAT     : User Acceptance Testing — business/user validation test phase.
+UST     : User Story (Ticket) — Jira work item type representing a feature or
+          business requirement (grouped with Stories in Application Health).
+3DS     : 3-D Secure — example payment authentication flow referenced in sample
+          placeholder prompts and domain data.
+
+--------------------------------------------------------------------------------
+2. ATLASSIAN (JIRA / BITBUCKET / CONFLUENCE) & GIT TERMS
+--------------------------------------------------------------------------------
+BB      : Short form for Bitbucket (used in UI counters like navCountBB,
+          workspace profile tags, and architecture diagrams).
+Conf    : Short form for Confluence (used in UI counters like navCountConf and
+          workspace profile tags).
+CQL     : Confluence Query Language — search query syntax used by Confluence
+          Data Center REST APIs.
+JQL     : Jira Query Language — filter query syntax used to fetch targeted Jira
+          issues (e.g., issuetype = "Test Cases" AND assignee = "user").
+PAT     : Personal Access Token — bearer authentication token alternative to
+          username + password for Jira, Bitbucket, or Confluence Data Center.
+PR / PRs: Pull Request(s) — code review / merge requests indexed from Bitbucket.
+PROJ    : Shorthand placeholder for a Bitbucket or Jira Project Key.
+Repo    : Short form for Repository (a Git codebase stored in Bitbucket).
+SCM     : Source Code Management — path prefix used in Bitbucket Git clone URLs
+          (e.g., https://host/scm/proj/my-repo.git).
+Slug    : URL-friendly repository identifier in Bitbucket (e.g., my-service).
+
+--------------------------------------------------------------------------------
+3. UI, WEB & FILE FORMAT TERMS
+--------------------------------------------------------------------------------
+CSS     : Cascading Style Sheets — visual layout and styling files (.css).
+CSV     : Comma-Separated Values — tabular text spreadsheet format (.csv).
+CTA     : Call To Action — prominent action buttons/banners in the Guide pages.
+DOCX    : Microsoft Word Open XML document format (.docx), parsed via mammoth.
+DOM     : Document Object Model — the browser's live HTML element tree.
+FAQ     : Frequently Asked Questions — collapsible troubleshooting section in
+          How It Works (how-it-works.html).
+HTML    : HyperText Markup Language — web page markup files (.html).
+JS      : JavaScript — client-side and Node.js server-side code files (.js).
+JSON    : JavaScript Object Notation — structured data format used by REST APIs
+          and local workspace-profiles.json.
+MD      : Markdown — lightweight formatted text format (.md) used for exporting
+          KT Packs and documentation.
+PDF     : Portable Document Format (.pdf), parsed locally via pdf-parse.
+PNG     : Portable Network Graphics — raster image export format in Flow
+          Diagram Studio.
+SVG     : Scalable Vector Graphics — crisp vector diagram format rendered and
+          exported locally in Flow Diagram Studio.
+TOC     : Table of Contents — quick-jump navigation pills at the top of guides.
+TXT     : Plain Text file format (.txt).
+UI      : User Interface — visual screens (Modern UI / newUI.html and Classic
+          UI / index.html).
+UX      : User Experience — usability enhancements like hover tooltips and
+          collapsible panels.
+W3C     : World Wide Web Consortium — web standards body (its SVG namespace
+          identifier "http://www.w3.org/2000/svg" is a local string, not a
+          network request).
+XLS/XLSX: Microsoft Excel spreadsheet formats (.xls, .xlsx).
+XML     : Extensible Markup Language — structured markup used by SVG/DOCX.
+
+--------------------------------------------------------------------------------
+4. BACKEND, NETWORKING & SECURITY TERMS
+--------------------------------------------------------------------------------
+0-API   : Zero External API Calls — instant filtering of loaded Program KB
+          tickets by Domain or Application purely in local server RAM without
+          calling Jira again.
+API     : Application Programming Interface — local endpoints (/api/*) and
+          Atlassian REST endpoints.
+CDN     : Content Delivery Network — external public file host. This project
+          uses ZERO CDNs (100% local/offline assets).
+CMD     : Windows Command Prompt — terminal where the local Node.js server runs.
+CRLF/LF : Carriage Return + Line Feed / Line Feed — Windows vs Unix line endings.
+ENV/.env: Environment Configuration file (.env) — gitignored local file storing
+          base URLs, internal LLM settings, and optional tokens.
+GET     : HTTP read-only request method. All Jira, Bitbucket, and Confluence
+          calls use GET only so external data is never altered.
+HTTP    : HyperText Transfer Protocol — request/response protocol used locally
+          and with internal enterprise servers.
+HTTP 429: "Too Many Requests" rate-limit status code — handled automatically
+          with exponential backoff retry in server state.
+ID      : Unique Identifier (e.g., Jira issue key, Confluence page ID, profile
+          ID, or HTML element id).
+MB      : Megabyte — file size unit (Document Hub supports streaming up to
+          100 MB per upload).
+MIME    : Multipurpose Internet Mail Extensions — Content-Type header telling
+          the browser how to handle HTML, CSS, JS, JSON, SVG, etc.
+POST    : HTTP request method used between your browser and your local Node.js
+          server (/api/*) and to send grounded prompts to the internal LLM.
+RAM     : Random Access Memory — volatile local server memory where your Jira
+          session credentials and indexed knowledge live (cleared on restart;
+          never written to disk).
+REST    : Representational State Transfer — standard HTTP/JSON API style used
+          by Jira, Bitbucket, Confluence, and this local server.
+SIGHUP  : Signal Hangup — OS signal handled cleanly in server.js.
+URL     : Uniform Resource Locator — web address for Jira, Bitbucket repos,
+          Confluence pages, or local routes (http://localhost:8080/...).
+UTF-8   : 8-bit Unicode Transformation Format — standard text encoding.
+
+--------------------------------------------------------------------------------
+5. INTERNAL CODEBASE SHORTHANDS (FOR DEVELOPERS)
+--------------------------------------------------------------------------------
+$()     : Helper shorthand for document.getElementById(id) in frontend JS.
+BD      : window.BitbucketDiagram namespace in Flow Diagram Studio JS files.
+OH      : window.OnboardingHub namespace in Onboarding Hub JS files.
+CF      : Custom Field prefix/shorthand (e.g., Jira customfield_10130 = Domain,
+          customfield_11002 = Application, customfield_15309 = Program/Project).
+SESS    : In-Memory Session node label in mds/README.md architecture diagram.
+JSVC    : Jira & Metadata Services node label in mds/README.md.
+DSVC    : Document Service node label in mds/README.md.
+BSVC    : Bitbucket Client & Service node label in mds/README.md.
+CSVC    : Confluence Client & Service node label in mds/README.md.
+IDX     : Index / Main Dashboard node label in mds/README.md.
+DOC     : Document Hub node label in mds/README.md.
+BBEXT   : External Bitbucket Data Center node label in mds/README.md.
+CONFEXT : External Confluence Data Center node label in mds/README.md.
+================================================================================
