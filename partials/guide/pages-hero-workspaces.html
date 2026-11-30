@@ -3,7 +3,7 @@
   <div class="hero-badge">🗂️ Complete Page-by-Page Directory</div>
   <h2>What Every Page in Application Knowledge Hub Does</h2>
   <p class="hero-sub">
-    Application Knowledge Hub is organized into focused pages - <strong>2 main workspaces</strong>,
+    Application Knowledge Hub is organized into focused pages - <strong>1 unified Main Workspace</strong>,
     <strong>3 knowledge ingestion hubs</strong>, <strong>2 visual &amp; onboarding studios</strong>, and
     <strong>3 documentation guides</strong>. Every page shares the same local server memory, so data you load in one page is immediately available everywhere else.
   </p>
@@ -12,42 +12,41 @@
     <input id="pagesSearch" class="guide-search" type="text"
       placeholder="Search pages, features, or tasks (e.g. diagram, coverage, JQL, quiz, profile, Confluence)..." />
     <button id="clearPagesSearchBtn" class="btn" type="button" style="display:none">✕ Clear</button>
-    <span id="pagesCountBadge" class="count-pill">Showing 8 of 8 pages</span>
+    <span id="pagesCountBadge" class="count-pill">Showing 7 of 7 pages</span>
   </div>
 
   <div class="filter-bar" id="pageCategoryBar" style="margin-top:16px">
-    <button class="filter-pill active" type="button" data-cat="all">✦ All Pages (8)</button>
-    <button class="filter-pill" type="button" data-cat="workspace">🏠 Main Workspaces (2)</button>
+    <button class="filter-pill active" type="button" data-cat="all">✦ All Pages (7)</button>
+    <button class="filter-pill" type="button" data-cat="workspace">🏠 Main Workspace (1)</button>
     <button class="filter-pill" type="button" data-cat="hub">🧩 Knowledge Hubs (3)</button>
     <button class="filter-pill" type="button" data-cat="studio">✨ Studios &amp; Onboarding (2)</button>
     <button class="filter-pill" type="button" data-cat="guide">📖 Guides (1)</button>
   </div>
 
   <div class="toc-pills">
-    <a class="toc-pill" href="#page-newui">1. Modern UI</a>
-    <a class="toc-pill" href="#page-classic">2. Classic UI</a>
-    <a class="toc-pill" href="#page-document">3. Document Hub</a>
-    <a class="toc-pill" href="#page-bitbucket">4. Bitbucket Hub</a>
-    <a class="toc-pill" href="#page-diagram">5. Flow Diagram Studio</a>
-    <a class="toc-pill" href="#page-confluence">6. Confluence Hub</a>
-    <a class="toc-pill" href="#page-onboarding">7. New Joiner KT Pack</a>
-    <a class="toc-pill" href="#page-guides">8. Guides Suite</a>
+    <a class="toc-pill" href="#page-workspace">1. Main Workspace</a>
+    <a class="toc-pill" href="#page-document">2. Document Hub</a>
+    <a class="toc-pill" href="#page-bitbucket">3. Bitbucket Hub</a>
+    <a class="toc-pill" href="#page-diagram">4. Flow Diagram Studio</a>
+    <a class="toc-pill" href="#page-confluence">5. Confluence Hub</a>
+    <a class="toc-pill" href="#page-onboarding">6. New Joiner KT Pack</a>
+    <a class="toc-pill" href="#page-guides">7. Guides Suite</a>
     <a class="toc-pill" href="#decision-matrix">🎯 Which Page Should I Use?</a>
   </div>
 </section>
 
-<!-- ==================== PAGE 1: MODERN UI ==================== -->
-<article class="card page-detail" id="page-newui" data-page-cat="workspace">
+<!-- ==================== PAGE 1: MAIN WORKSPACE ==================== -->
+<article class="card page-detail" id="page-workspace" data-page-cat="workspace">
   <div class="page-detail-head indigo-bar">
     <div>
       <div class="page-meta-row">
-        <span class="mini-badge indigo">Page 1 • Main Workspace (Recommended)</span>
-        <code>/newUI.html</code>
+        <span class="mini-badge indigo">Page 1 • Main Workspace</span>
+        <code>/</code> • <code>/index.html</code>
       </div>
-      <h3>✦ Modern Workspace UI</h3>
-      <p>The primary, polished light-mode command center for connecting Jira, loading tickets, exploring live analytics, managing Workspace Profiles, and chatting across all loaded sources.</p>
+      <h3>✦ Application Knowledge Hub — Main Workspace</h3>
+      <p>The primary command center for connecting Jira, loading tickets, exploring live analytics, managing Workspace Profiles, and chatting across all loaded sources.</p>
     </div>
-    <a class="btn primary" href="/newUI.html">✦ Open Modern UI →</a>
+    <a class="btn primary" href="/index.html">✦ Open Workspace →</a>
   </div>
 
   <div class="page-detail-body">
@@ -82,52 +81,12 @@
   </div>
 </article>
 
-<!-- ==================== PAGE 2: CLASSIC UI ==================== -->
-<article class="card page-detail" id="page-classic" data-page-cat="workspace">
-  <div class="page-detail-head indigo-bar">
-    <div>
-      <div class="page-meta-row">
-        <span class="mini-badge indigo">Page 2 • Main Workspace</span>
-        <code>/index.html</code>
-      </div>
-      <h3>🏠 Classic Workspace UI</h3>
-      <p>The original full-parity workspace layout sharing 100% of the same backend session, loaded tickets, metadata cache, analytics, profiles, and unified AI engine as Modern UI.</p>
-    </div>
-    <a class="btn primary" href="/index.html">🏠 Open Classic UI →</a>
-  </div>
-
-  <div class="page-detail-body">
-    <div class="detail-col">
-      <h4>What You Will Find On This Page</h4>
-      <ul class="detail-list">
-        <li><strong>100% Feature Parity:</strong> Every Jira action, Program KB loader, Zero-API filter, Application Health table, Workspace Profile manager, and Unified AI chat works identically to Modern UI.</li>
-        <li><strong>Shared Live Session State:</strong> Switch between <code>/index.html</code> and <code>/newUI.html</code> at any time - your Jira connection, selected Domain/Application/Program dropdowns, and all loaded hubs stay intact.</li>
-        <li><strong>Compact Classic Layout:</strong> Ideal for users who prefer the original always-visible top control strip and classic visual density.</li>
-      </ul>
-    </div>
-
-    <div class="detail-col side-panel">
-      <h4>Best Used For</h4>
-      <div class="tag-list">
-        <span class="use-tag">Classic Layout Preference</span>
-        <span class="use-tag">Direct Default URL (<code>/</code>)</span>
-        <span class="use-tag">Full Feature Parity</span>
-      </div>
-
-      <h4 style="margin-top:14px">Good To Know</h4>
-      <p class="side-note">
-        Visiting <code>http://localhost:8080/</code> opens Classic UI by default. Use the sidebar links to jump to Modern UI, any Knowledge Hub, or these Guide pages anytime without losing session data.
-      </p>
-    </div>
-  </div>
-</article>
-
-<!-- ==================== PAGE 3: DOCUMENT HUB ==================== -->
+<!-- ==================== PAGE 2: DOCUMENT HUB ==================== -->
 <article class="card page-detail" id="page-document" data-page-cat="hub">
   <div class="page-detail-head amber-bar">
     <div>
       <div class="page-meta-row">
-        <span class="mini-badge amber">Page 3 • Knowledge Hub</span>
+        <span class="mini-badge amber">Page 2 • Knowledge Hub</span>
         <code>/document-hub.html</code>
       </div>
       <h3>📄 Document Processing Hub</h3>

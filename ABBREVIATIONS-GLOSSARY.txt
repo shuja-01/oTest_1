@@ -30,7 +30,7 @@ KT      : Knowledge Transfer - structured onboarding material ("New Joiner KT
           Pack") used to ramp up new team members on an application.
 LLM     : Large Language Model - the internal enterprise AI model configured in
           .env that generates grounded Q&A answers, diagrams, and KT Packs.
-POC     : Proof of Concept - prototype / pilot tag shown in Classic UI header.
+POC     : Proof of Concept - prototype / pilot build designation.
 QA      : Quality Assurance - testing/validation engineers and workflows.
 SIT     : System Integration Testing - test phase in Jira test cases.
 SME     : Subject Matter Expert - key contributors/owners automatically
@@ -84,8 +84,8 @@ SVG     : Scalable Vector Graphics - crisp vector diagram format rendered and
           exported locally in Flow Diagram Studio.
 TOC     : Table of Contents - quick-jump navigation pills at the top of guides.
 TXT     : Plain Text file format (.txt).
-UI      : User Interface - visual screens (Modern UI / newUI.html and Classic
-          UI / index.html).
+UI      : User Interface - visual screens (Main Workspace at index.html and
+          specialized Knowledge Hubs).
 UX      : User Experience - usability enhancements like hover tooltips and
           collapsible panels.
 W3C     : World Wide Web Consortium - web standards body (its SVG namespace
