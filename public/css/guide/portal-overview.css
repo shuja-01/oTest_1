@@ -92,13 +92,20 @@
 }
 
 .clean-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
+  position: relative;
+  padding-left: 22px;
+  line-height: 1.55;
 }
 
-.ico-bad { color: var(--rose); font-weight: 800; flex: none; }
-.ico-ok { color: var(--emerald); font-weight: 800; flex: none; }
+.ico-bad,
+.ico-ok {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 800;
+}
+.ico-bad { color: var(--rose); }
+.ico-ok { color: var(--emerald); }
 
 /* ==================== FILTER PILLS & ROLE CARDS ==================== */
 .filter-bar {

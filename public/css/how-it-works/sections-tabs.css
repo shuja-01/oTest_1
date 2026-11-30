@@ -135,15 +135,17 @@
 }
 
 .compare-list li {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
+  position: relative;
+  padding-left: 20px;
+  line-height: 1.55;
 }
 
 .compare-list li span.ck {
+  position: absolute;
+  left: 0;
+  top: 0;
   color: var(--emerald);
   font-weight: 800;
-  flex: none;
 }
 
 /* ==================== HUB DEEP-DIVE TABS ==================== */
