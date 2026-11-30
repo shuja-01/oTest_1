@@ -242,6 +242,9 @@ function renderUnifiedSourcesBar() {
 async function refreshDashboardSummary() {
   try {
     const summary = await api("/api/dashboard/summary");
+    if (summary.defaultJiraUrl && $("jiraUrl") && !$("jiraUrl").value.trim()) {
+      $("jiraUrl").value = summary.defaultJiraUrl;
+    }
     liveState.ai = summary.ai || liveState.ai;
     liveState.programStatus = summary.program || liveState.programStatus;
     liveState.bitbucketStatus = summary.bitbucket || liveState.bitbucketStatus;
