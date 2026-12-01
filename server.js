@@ -50,6 +50,7 @@ const server = http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'Not found' });
   } catch (e) {
+    if (e.name === 'ClientAbortError' || res.writableEnded || res.destroyed) return;
     logError('HTTP-ERR', `[${requestId}] Unhandled error on ${req.method} ${req.url}`, {
       statusCode: e.statusCode || 500,
       error: e.message || 'Unexpected error'

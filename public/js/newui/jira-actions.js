@@ -299,11 +299,13 @@ $("loadProgramKnowledge").onclick = async () => {
 };
 
 $("clearChatBtn").onclick = () => {
+  if (typeof mainChatQueue !== "undefined") mainChatQueue.stopAll();
   $("messages").innerHTML = "";
   addMessage("assistant", welcomeMessageText);
 };
 
 $("newContextBtn").onclick = async () => {
+  if (typeof mainChatQueue !== "undefined") mainChatQueue.stopAll();
   await api("/api/context/reset", { method: "POST" }).catch(() => { });
   window.JiraContext = null;
   liveState.jiraContext = null;

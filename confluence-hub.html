@@ -6,6 +6,7 @@
 <title>Confluence Knowledge Base</title>
 <link rel="stylesheet" href="/public/css/confluence-hub/layout.css">
 <link rel="stylesheet" href="/public/css/confluence-hub/chat.css">
+<link rel="stylesheet" href="/public/css/shared/chat-queue.css">
 </head>
 <body>
 
@@ -209,8 +210,11 @@
           <button class="starter">Summarize comments and open questions</button>
         </div>
 
+        <div id="confQueueBar" class="chat-queue-bar hidden"></div>
+
         <div class="input-wrap">
-          <input id="confluenceQuestion" type="text" placeholder="Ask a question about the loaded Confluence content..." />
+          <input id="confluenceQuestion" type="text" placeholder="Ask a question about the loaded Confluence content (you can queue multiple)..." />
+          <button id="stopConfluenceBtn" class="stop-chat-btn hidden" type="button" title="Stop current AI response">⏹ Stop</button>
           <button id="askConfluenceBtn" class="send-btn">Ask ➤</button>
         </div>
         <p class="disclaimer">AI responses use only the loaded Confluence excerpts and honor your Confluence permissions.</p>
@@ -233,6 +237,7 @@
   </div>
 </footer>
 
+<script src="/public/js/shared/chat-queue.js"></script>
 <script src="/public/js/confluence-hub/ui.js"></script>
 <script src="/public/js/confluence-hub/modes.js"></script>
 <script src="/public/js/confluence-hub/chat.js"></script>

@@ -1,24 +1,19 @@
-async function askDocumentQuestion(prefill) {
-  const input = document.getElementById('documentQuestion');
-  const askBtn = document.getElementById('askDocumentBtn');
-  const question = (prefill || input.value).trim();
-  if (!question) return;
-
+async function runDocumentQuestion({ question }, signal) {
   appendChatMessage({ role: 'user', text: question });
-  input.value = '';
 
   const messages = document.getElementById('chatMessages');
   const loadingRow = document.createElement('div');
   loadingRow.className = 'msg-row assistant';
-  loadingRow.innerHTML = `<div class="msg-bubble"><span class="spin">⟳</span> Searching document excerpts &amp; generating answer...</div>`;
+  loadingRow.innerHTML = `<div class="msg-bubble"><span class="spin">⟳</span> Searching document excerpts &amp; generating answer... <button type="button" class="inline-stop-btn">⏹ Stop</button></div>`;
+  loadingRow.querySelector('.inline-stop-btn')?.addEventListener('click', () => docChatQueue.stopCurrent());
   messages.appendChild(loadingRow);
   messages.scrollTop = messages.scrollHeight;
-  askBtn.disabled = true;
 
   try {
     const response = await fetch('/api/document/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal,
       body: JSON.stringify({ question })
     });
     const data = await response.json();
@@ -33,35 +28,51 @@ async function askDocumentQuestion(prefill) {
     });
   } catch (err) {
     loadingRow.remove();
+    if (window.ChatQueue?.isAbortError(err)) {
+      const stoppedRow = document.createElement('div');
+      stoppedRow.className = 'msg-row assistant';
+      stoppedRow.innerHTML = '<div class="msg-bubble msg-stopped">⏹ Response stopped by user.</div>';
+      messages.appendChild(stoppedRow);
+      messages.scrollTop = messages.scrollHeight;
+      return;
+    }
     appendChatMessage({
       role: 'assistant',
       text: err.message || 'Unable to process question.',
       isError: true
     });
-  } finally {
-    askBtn.disabled = false;
   }
 }
 
-document.getElementById('askDocumentBtn').addEventListener('click', () => askDocumentQuestion());
+const docChatQueue = window.ChatQueue.createController({
+  runTask: runDocumentQuestion,
+  queueBarEl: document.getElementById('docQueueBar'),
+  stopBtnEl: document.getElementById('stopDocumentBtn')
+});
 
+function askDocumentQuestion(prefill) {
+  const input = document.getElementById('documentQuestion');
+  const question = (prefill || input.value).trim();
+  if (!question) return;
+  if (!prefill) input.value = '';
+  docChatQueue.enqueue({ question });
+}
+
+document.getElementById('askDocumentBtn').addEventListener('click', () => askDocumentQuestion());
 document.getElementById('documentQuestion').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
     askDocumentQuestion();
   }
 });
-
 document.getElementById('starterPrompts').addEventListener('click', (e) => {
-  if (e.target.classList.contains('starter')) {
-    askDocumentQuestion(e.target.textContent);
-  }
+  if (e.target.classList.contains('starter')) askDocumentQuestion(e.target.textContent);
 });
-
 document.getElementById('chunkSearch').addEventListener('input', renderChunkPreview);
 document.getElementById('chunkDocFilter').addEventListener('change', renderChunkPreview);
 
 document.getElementById('clearChatBtn').addEventListener('click', () => {
+  docChatQueue.stopAll();
   document.getElementById('chatMessages').innerHTML = `
     <div class="empty-state" id="emptyChatState">
       <div class="empty-state-icon">📄</div>
@@ -97,6 +108,7 @@ document.getElementById('coverageAnalysisBtn').addEventListener('click', async (
 
 document.getElementById('resetDocumentBtn').addEventListener('click', async () => {
   if (!confirm('Clear ALL loaded documents from memory?')) return;
+  docChatQueue.stopAll();
 
   try {
     const response = await fetch('/api/document/reset', { method: 'POST' });

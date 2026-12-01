@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/public/css/document-hub/layout.css">
 <link rel="stylesheet" href="/public/css/document-hub/library.css">
 <link rel="stylesheet" href="/public/css/document-hub/chat.css">
+<link rel="stylesheet" href="/public/css/shared/chat-queue.css">
 </head>
 
 <body>
@@ -158,12 +159,17 @@
           <button class="starter">What gaps or open questions exist in this document?</button>
         </div>
 
+        <div id="docQueueBar" class="chat-queue-bar hidden"></div>
+
         <div class="input-wrap">
           <input
             id="documentQuestion"
             type="text"
-            placeholder="Ask a question about the uploaded document..."
+            placeholder="Ask a question about the uploaded document (you can queue multiple)..."
           />
+          <button id="stopDocumentBtn" class="stop-chat-btn hidden" type="button" title="Stop current AI response">
+            ⏹ Stop
+          </button>
           <button id="askDocumentBtn" class="send-btn">
             Ask ➤
           </button>
@@ -188,6 +194,7 @@
   </div>
 </footer>
 
+<script src="/public/js/shared/chat-queue.js"></script>
 <script src="/public/js/document-hub/ui.js"></script>
 <script src="/public/js/document-hub/upload.js"></script>
 <script src="/public/js/document-hub/chat.js"></script>

@@ -275,6 +275,7 @@ document.getElementById('loadRepositoryKnowledgeBtn').addEventListener('click', 
 });
 
 document.getElementById('resetBitbucketBtn').addEventListener('click', async () => {
+  if (typeof bbChatQueue !== 'undefined') bbChatQueue.stopAll();
   try {
     await fetch('/api/bitbucket/reset', { method: 'POST' });
     inspectedRepoId = '';

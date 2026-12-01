@@ -70,16 +70,21 @@
     <!-- Composer -->
     <div class="composer">
       <div class="starters" id="starters"></div>
+      <div id="chatQueueBar" class="chat-queue-bar hidden"></div>
       <div class="input-wrap">
         <textarea id="question" placeholder="Connect to Jira and load context to ask questions..."></textarea>
+        <button class="stop-chat-btn hidden" id="stopChatBtn" type="button"
+          data-tip="Stop the current AI response immediately. Any queued questions will run next.">
+          ⏹ Stop
+        </button>
         <button class="send" id="sendBtn" type="button"
-          data-tip="Send your question to the Knowledge Assistant (Shortcut: press Enter; Shift+Enter adds a new line).">
+          data-tip="Send your question to the Knowledge Assistant (or add to queue while AI is replying).">
           ➤
         </button>
       </div>
       <div class="composer-foot">
-        <span>AI responses are grounded in your loaded sources with citations.</span>
-        <span><strong>Enter</strong> to send • <strong>Shift + Enter</strong> for new line</span>
+        <span>AI responses are grounded in your loaded sources with citations. You can queue multiple questions while AI replies.</span>
+        <span><strong>Enter</strong> to send / queue • <strong>Shift + Enter</strong> for new line</span>
       </div>
     </div>
   </div>

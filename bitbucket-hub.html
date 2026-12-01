@@ -6,6 +6,7 @@
 <title>Bitbucket Knowledge Base</title>
 <link rel="stylesheet" href="/public/css/bitbucket-hub/layout.css">
 <link rel="stylesheet" href="/public/css/bitbucket-hub/components.css">
+<link rel="stylesheet" href="/public/css/shared/chat-queue.css">
 </head>
 
 <body>
@@ -229,13 +230,19 @@
       <button class="starter">Summarize the open and merged pull requests</button>
     </div>
 
-    <div style="display:flex;gap:10px">
+    <div id="bbQueueBar" class="chat-queue-bar hidden"></div>
+
+    <div style="display:flex;gap:10px;align-items:center">
       <input
         id="repositoryQuestion"
         type="text"
-        placeholder="Ask a question across your loaded Bitbucket repositories..."
+        placeholder="Ask a question across your loaded Bitbucket repositories (you can queue multiple)..."
         style="flex:1;padding:12px;border:1px solid #e2e8f0;border-radius:12px;"
       >
+
+      <button id="stopRepositoryBtn" class="stop-chat-btn hidden" type="button" title="Stop current AI response">
+        ⏹ Stop
+      </button>
 
       <button id="askRepositoryBtn" class="btn primary">
         Ask
@@ -257,6 +264,7 @@
   </div>
 </footer>
 
+<script src="/public/js/shared/chat-queue.js"></script>
 <script src="/public/js/bitbucket-hub/ui.js"></script>
 <script src="/public/js/bitbucket-hub/app.js"></script>
 <script src="/public/js/bitbucket-hub/chat.js"></script>

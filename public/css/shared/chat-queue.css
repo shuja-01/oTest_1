@@ -1,0 +1,137 @@
+/* ==================== SHARED AI CHAT QUEUE & STOP CONTROLS ==================== */
+.chat-queue-bar {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #eef2ff 0%, #f0f9ff 100%);
+  border: 1px solid #c7d2fe;
+}
+
+.cq-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+
+.cq-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #3730a3;
+}
+
+.cq-clear-btn {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.cq-clear-btn:hover {
+  background: #fee2e2;
+}
+
+.cq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #c7d2fe;
+  font-size: 11.5px;
+  color: #1e293b;
+  max-width: 100%;
+}
+
+.cq-num {
+  font-size: 10px;
+  font-weight: 800;
+  color: #4f46e5;
+  background: #eef2ff;
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.cq-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+
+.cq-remove {
+  border: none;
+  background: none;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.cq-remove:hover {
+  color: #dc2626;
+}
+
+.stop-chat-btn {
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+
+.stop-chat-btn:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.inline-stop-btn {
+  margin-left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.inline-stop-btn:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.msg-stopped {
+  color: #92400e;
+  background: #fffbeb !important;
+  border: 1px solid #fde68a !important;
+  font-weight: 600;
+}

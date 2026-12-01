@@ -60,21 +60,17 @@ function addMessage(role, text, sources = [], queriedSources = []) {
   $("messages").scrollTop = $("messages").scrollHeight;
 }
 
-async function ask(text) {
-  const q = (text || $("question").value).trim();
-  if (!q) return;
-
+async function executeQueuedAsk({ question: q, selectedSource }, signal) {
   addMessage("user", q);
-  $("question").value = "";
 
   const loading = document.createElement("div");
   loading.className = "message-row assistant";
-  loading.innerHTML = `<div class="message"><span class="spin">⟳</span> Thinking...</div>`;
+  loading.innerHTML = `<div class="message"><span class="spin">⟳</span> Thinking... <button type="button" class="inline-stop-btn">⏹ Stop</button></div>`;
+  loading.querySelector(".inline-stop-btn")?.addEventListener("click", () => mainChatQueue.stopCurrent());
   $("messages").appendChild(loading);
   $("messages").scrollTop = $("messages").scrollHeight;
 
   try {
-    const selectedSource = $("knowledgeSource").value;
     let result;
 
     if (selectedSource === "all") {
@@ -94,6 +90,7 @@ async function ask(text) {
 
       result = await api("/api/unified/chat", {
         method: "POST",
+        signal,
         body: JSON.stringify({
           question: q,
           sources: selectedKeys
@@ -105,7 +102,7 @@ async function ask(text) {
         $("aiProviderText").textContent = `Model: ${result.model}${result.processingTimeMs ? ` • Last reply ${result.processingTimeMs} ms` : ""}`;
       }
     } else if (selectedSource === "program") {
-      const programStatus = await api("/api/program-project/status");
+      const programStatus = await api("/api/program-project/status", { signal });
       if (!programStatus.loaded) {
         loading.remove();
         addMessage("assistant", "Please load Program Knowledge first by selecting a Program/Project and clicking 'Load Program KB'.");
@@ -113,6 +110,7 @@ async function ask(text) {
       }
       result = await api("/api/program-project/chat", {
         method: "POST",
+        signal,
         body: JSON.stringify({
           question: q,
           domain: programFilter.domain || "",
@@ -120,7 +118,7 @@ async function ask(text) {
         })
       });
     } else if (selectedSource === "bitbucket") {
-      const bbStatus = await api("/api/bitbucket/status");
+      const bbStatus = await api("/api/bitbucket/status", { signal });
       if (!bbStatus.loaded) {
         loading.remove();
         addMessage("assistant", "Please load a Bitbucket repository first in Bitbucket Hub.");
@@ -128,10 +126,11 @@ async function ask(text) {
       }
       result = await api("/api/bitbucket/chat", {
         method: "POST",
+        signal,
         body: JSON.stringify({ question: q })
       });
     } else if (selectedSource === "confluence") {
-      const confStatus = await api("/api/confluence/status");
+      const confStatus = await api("/api/confluence/status", { signal });
       if (!confStatus.loaded) {
         loading.remove();
         addMessage("assistant", "Please load Confluence pages first in Confluence Hub.");
@@ -139,10 +138,11 @@ async function ask(text) {
       }
       result = await api("/api/confluence/chat", {
         method: "POST",
+        signal,
         body: JSON.stringify({ question: q })
       });
     } else if (selectedSource === "document") {
-      const docStatus = await api("/api/document/status");
+      const docStatus = await api("/api/document/status", { signal });
       if (!docStatus.loaded) {
         loading.remove();
         addMessage("assistant", "Please upload a document first in Document Processing.");
@@ -150,11 +150,13 @@ async function ask(text) {
       }
       result = await api("/api/document/chat", {
         method: "POST",
+        signal,
         body: JSON.stringify({ question: q })
       });
     } else {
       result = await api("/api/ai/chat", {
         method: "POST",
+        signal,
         body: JSON.stringify({
           prompt: q,
           jiraContext: window.JiraContext?.context || ""
@@ -170,8 +172,32 @@ async function ask(text) {
     addMessage("assistant", result.content || result.answer, result.sources || [], result.activeSources || []);
   } catch (err) {
     loading.remove();
+    if (window.ChatQueue?.isAbortError(err)) {
+      const stoppedRow = document.createElement("div");
+      stoppedRow.className = "message-row assistant";
+      stoppedRow.innerHTML = `<div class="message msg-stopped">⏹ Response stopped by user.</div>`;
+      $("messages").appendChild(stoppedRow);
+      $("messages").scrollTop = $("messages").scrollHeight;
+      return;
+    }
     addMessage("assistant", "Unable to contact AI service: " + err.message);
   }
+}
+
+const mainChatQueue = window.ChatQueue.createController({
+  runTask: executeQueuedAsk,
+  queueBarEl: $("chatQueueBar"),
+  stopBtnEl: $("stopChatBtn")
+});
+
+function ask(text) {
+  const q = (text || $("question").value).trim();
+  if (!q) return;
+  if (!text) $("question").value = "";
+  mainChatQueue.enqueue({
+    question: q,
+    selectedSource: $("knowledgeSource").value
+  });
 }
 
 // ======================================================
