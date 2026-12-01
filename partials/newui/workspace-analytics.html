@@ -159,9 +159,23 @@
 
 <!-- Live Jira / Program Analytics + Zero-API Filter + App Health Table -->
 <section id="jiraAnalyticsStrip" class="card analytics-strip hidden">
-  <div class="side-title">
+  <div class="side-title" style="flex-wrap:wrap;gap:10px">
     <h3 id="analyticsHeading" style="margin:0;font-size:15.5px">Live Jira Ticket Breakdown</h3>
-    <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
+      <button id="exportAnalysisHtmlBtn" class="btn sm primary" type="button"
+        data-tip="Download a styled, offline HTML executive report of the currently displayed dashboard analysis (open in browser or Save as PDF).">
+        ⬇ HTML Report
+      </button>
+      <button id="exportAnalysisCsvBtn" class="btn sm" type="button"
+        data-tip="Download the currently displayed breakdown, defect analysis, and Application Health table as an Excel-ready CSV file.">
+        ⬇ CSV (Excel)
+      </button>
+      <button id="exportAnalysisJsonBtn" class="btn sm" type="button"
+        data-tip="Download the raw structured dashboard analytics data as a JSON file.">
+        ⬇ JSON
+      </button>
+    </div>
   </div>
 
   <div id="programFilterBar" class="analytics-filter-bar hidden">
