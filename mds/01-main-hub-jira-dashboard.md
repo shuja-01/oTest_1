@@ -39,7 +39,10 @@
   - Password or API Token (cleared from the input immediately after login; never saved to disk)
   - Authentication Type: **Basic (Data Center)**, **PAT / Bearer token**, or **Cloud email + API token**
 - **Context Selectors:**
-  - **Domain**, **Application**, and **Program / Project** dropdowns loaded dynamically from Jira custom fields (`customfield_10130`, `customfield_11002`, `customfield_15309`).
+  - **Domain**, **Application**, and **Program / Project** dropdowns loaded dynamically from Jira custom fields (`customfield_10130`, `customfield_11002` + `customfield_11708`, `customfield_15309`).
+  - **Issue-Type-Aware Custom Field Mapping (`lib/jira-field-mapping.js`):**
+    - **Zephyr Test Cases:** `customfield_11002` (`Application`), `customfield_10130` (`Domain`), `customfield_10949` (`Test Phase`), `customfield_10136` (`Country`), `customfield_15309` (`Program/Project`), `customfield_18601` (`Test Case ID`), `customfield_18602`–`customfield_18616` (`OS Type`, `Test Platform`, `Browser`, `Scenario ID/Description`, `Sub-Scenario ID/Description`, `Positive/Negative`, `Test Execution Type`, `FS Set/Reference`, `Automation Reference/Status/Tool`, `Test Complexity`), `customfield_10948` (`Test Type`).
+    - **Jira Defects:** `customfield_11708` (`Applications` / `Application`), `customfield_10915` (`Defect Severity`), `customfield_10136` (`Country`), `customfield_18930` (`Test Environment`), `customfield_10949` + dynamic `"Test Phase"` lookup (`Test Phase`), `customfield_10931` (`Platform`).
   - **JQL Filter (`#contextJql`):** Defaults to `issuetype = "Test Cases" AND assignee = "<username>"`. When you select a **Program / Project**, the default `issuetype = "Test Cases"` filter clears automatically so you load **all Jira ticket types** (Test Cases, Defects, UST/Stories, Tasks, etc.).
   - **Max Issues (`#maxIssues`):** Choose `25`, `50`, `100`, `200`, `500`, `1000`, or **All issues** (which paginates through Jira in batches of `500` until every matching issue is loaded).
 - **Two Loading Actions:**
@@ -63,6 +66,7 @@ Appears automatically after loading **Get context** or **Load Program KB**:
 - **Instant Zero-API Domain & Application Filter (`#programFilterBar`):** When Program KB is loaded, filter all ticket-type cards, distribution charts, scenarios, and Program KB AI chat by **Domain** and/or **Application** purely in server memory (`GET /api/program-project/analytics`) - zero extra Jira API calls and zero rate-limit risk.
 - **Application Health Comparison Table (`#appHealthSection`):** Side-by-side table comparing every Application across the loaded issues (`Application`, `Domain`, `Total`, `Test Cases`, `Defects (Open)`, `Stories / UST`, color-coded `Defect %`, and a one-click `✦ Ask AI` button). Clicking any row immediately filters the Program KB analytics to that Application.
 - **Distribution Bars:** Visual progress bars for **All Issue Types**, **Status Distribution**, and **Test Phases**.
+- **Defect Analysis Breakdown (`#defectAnalyticsSection`):** Automatically appears whenever Defects are present in the loaded/filtered scope, displaying **Defect Severity** (`customfield_10915`), **Test Environment** (`customfield_18930`), **Defect Test Phase**, and **Platform & Country** (`customfield_10931` / `customfield_10136`) distributions.
 - **Interactive Scenario Chips:** Click any extracted scenario tag to immediately ask the AI to explain coverage for that scenario.
 
 ---

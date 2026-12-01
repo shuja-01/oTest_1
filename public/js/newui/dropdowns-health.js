@@ -132,14 +132,16 @@ function fillAppSelectDropdown() {
   renderStarters();
 }
 
-function renderDistributionBars(containerId, distObj, totalCount, maxItems = 12) {
+function renderDistributionBars(containerId, distObj, totalCount, maxItems = 12, barClass = "") {
   const el = $(containerId);
+  if (!el) return;
   const entries = Object.entries(distObj || {}).sort((a, b) => b[1] - a[1]);
   if (entries.length === 0) {
     el.innerHTML = `<div class="muted" style="font-size:11px">No data in loaded issues</div>`;
     return;
   }
   const denom = Math.max(totalCount || entries.reduce((s, [, v]) => s + v, 0), 1);
+  const fillCls = barClass ? `dist-bar-fill ${barClass}` : "dist-bar-fill";
   el.innerHTML = entries
     .slice(0, maxItems)
     .map(([label, val]) => {
@@ -147,7 +149,7 @@ function renderDistributionBars(containerId, distObj, totalCount, maxItems = 12)
       return `
         <div class="dist-row" data-tip="${escapeHtml(label)}: ${val} ticket(s) (${Math.round((val / denom) * 100)}%)">
           <span class="dist-label">${escapeHtml(label)}</span>
-          <div class="dist-bar-bg"><div class="dist-bar-fill" style="width:${pct}%"></div></div>
+          <div class="dist-bar-bg"><div class="${fillCls}" style="width:${pct}%"></div></div>
           <span class="dist-val">${val}</span>
         </div>
       `;
@@ -209,9 +211,13 @@ function renderApplicationHealthTable(rows, activeSource) {
     const riskCls = r.defectRatio >= 25 ? "high" : r.defectRatio >= 10 ? "med" : "low";
     const isSelected = activeSource === "program" && programFilter.application === r.application;
     const domStr = (r.domains || []).join(", ") || "-";
+    const sevEntries = Object.entries(r.defectSeverities || {}).sort((a, b) => b[1] - a[1]);
+    const sevSummary = sevEntries.length
+      ? ` • Defect Severities: ${sevEntries.map(([k, v]) => `${k}: ${v}`).join(", ")}`
+      : "";
     const rowTip = activeSource === "program"
-      ? `Click row to ${isSelected ? "clear filter" : `filter Program KB to ${r.application}`} (0 Jira API calls).`
-      : `Click 'Ask AI' on the right to analyze ${r.application}.`;
+      ? `Click row to ${isSelected ? "clear filter" : `filter Program KB to ${r.application}`} (0 Jira API calls)${sevSummary}.`
+      : `Click 'Ask AI' on the right to analyze ${r.application}${sevSummary}.`;
     return `
       <tr class="${isSelected ? "selected-row" : ""}" data-health-app="${escapeHtml(r.application)}" data-tip="${escapeHtml(rowTip)}">
         <td><strong>${escapeHtml(r.application)}</strong>${isSelected ? ' <span style="color:#4f46e5;font-size:10px">● Filtered</span>' : ""}</td>
@@ -221,7 +227,7 @@ function renderApplicationHealthTable(rows, activeSource) {
         <td>${r.defects.toLocaleString()} <span style="color:${r.openDefects > 0 ? "#dc2626" : "#64748b"};font-size:11px">(${r.openDefects} open)</span></td>
         <td>${r.stories.toLocaleString()}</td>
         <td><span class="risk-pill ${riskCls}">${r.defectRatio}%</span></td>
-        <td><button type="button" class="row-ask-btn" data-ask-app="${escapeHtml(r.application)}" data-tip="Scope AI to ${escapeHtml(r.application)} and generate a coverage, defect &amp; risk analysis.">✦ Ask AI</button></td>
+        <td><button type="button" class="row-ask-btn" data-ask-app="${escapeHtml(r.application)}" data-tip="Scope AI to ${escapeHtml(r.application)} and generate a coverage, defect severity/environment &amp; risk analysis.">✦ Ask AI</button></td>
       </tr>
     `;
   }).join("");
@@ -250,7 +256,7 @@ function renderApplicationHealthTable(rows, activeSource) {
         $("knowledgeSource").value = "jira";
       }
       $("knowledgeSource").onchange();
-      ask(`Analyze application "${appName}": summarize its test case coverage, open defects, key risks, and priority focus areas.`);
+      ask(`Analyze application "${appName}": summarize its test case coverage, open vs closed defects (including Defect Severity, Test Environment, Test Phase, and Platform), key risks, and priority focus areas.`);
       $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
     };
   });

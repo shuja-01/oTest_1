@@ -139,6 +139,32 @@ function renderJiraAnalytics(jiraData, programData) {
   renderDistributionBars("statusDistList", analytics.statusDistribution, totalCount, 8);
   renderDistributionBars("phaseDistList", analytics.testPhaseDistribution, totalCount, 8);
 
+  const defectSec = $("defectAnalyticsSection");
+  const ds = analytics.defectSummary;
+  if (defectSec) {
+    if (ds && ds.totalDefects > 0) {
+      defectSec.classList.remove("hidden");
+      if ($("defectAnalyticsMeta")) {
+        $("defectAnalyticsMeta").textContent =
+          `(${ds.totalDefects.toLocaleString()} defects • ${ds.openDefects.toLocaleString()} open • ${ds.closedDefects.toLocaleString()} closed/resolved)`;
+      }
+      renderDistributionBars("defectSeverityDistList", ds.bySeverity, ds.totalDefects, 8, "defect-bar");
+      renderDistributionBars("defectEnvDistList", ds.byEnvironment, ds.totalDefects, 8, "defect-bar");
+      renderDistributionBars("defectPhaseDistList", ds.byPhase, ds.totalDefects, 8, "defect-bar");
+
+      const mergedPlatCountry = {};
+      Object.entries(ds.byPlatform || {}).forEach(([k, v]) => {
+        mergedPlatCountry[`Platform: ${k}`] = v;
+      });
+      Object.entries(ds.byCountry || {}).forEach(([k, v]) => {
+        mergedPlatCountry[`Country: ${k}`] = v;
+      });
+      renderDistributionBars("defectPlatformCountryList", mergedPlatCountry, ds.totalDefects, 8, "defect-bar");
+    } else {
+      defectSec.classList.add("hidden");
+    }
+  }
+
   const scenarios = analytics.scenarios || [];
   if (scenarios.length === 0) {
     $("scenarioChips").innerHTML = `<span class="pill">No scenario field values</span>`;
@@ -165,7 +191,15 @@ function buildDynamicSources() {
 
   if (liveState.jiraContext && Array.isArray(liveState.jiraContext.issues)) {
     liveState.jiraContext.issues.forEach(issue => {
-      const extra = [issue.issuetype, issue.status, issue.testPhase, issue.priority].filter(Boolean).join(" • ");
+      const extra = [
+        issue.issuetype,
+        issue.status,
+        issue.application,
+        issue.defectSeverity ? `Sev: ${issue.defectSeverity}` : "",
+        issue.testEnvironment ? `Env: ${issue.testEnvironment}` : "",
+        issue.testPhase,
+        issue.priority
+      ].filter(Boolean).join(" • ");
       items.push({
         type: "Jira",
         icon: "J",

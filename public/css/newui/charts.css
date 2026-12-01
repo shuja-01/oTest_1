@@ -178,6 +178,16 @@
   background: linear-gradient(90deg, #4f46e5, #0ea5e9);
 }
 
+.dist-bar-fill.defect-bar {
+  background: linear-gradient(90deg, #e11d48, #f59e0b);
+}
+
+.defect-analytics-wrap {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .dist-val {
   width: 34px;
   text-align: right;
