@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jira Test Case &amp; Steps Context Exporter</title>
+<title>Jira Test Case Context Builder (No AI)</title>
 <link rel="stylesheet" href="/public/css/testcase-exporter/layout.css">
 <link rel="stylesheet" href="/public/css/testcase-exporter/components.css">
 </head>
@@ -13,10 +13,10 @@
   <div class="brand">
     <div class="logo">🧪</div>
     <div>
-      <h1>Jira Test Case &amp; Steps Exporter</h1>
-      <p>High-scale JQL extraction &amp; Zephyr test steps (100k+ disk-streamed, zero AI)</p>
+      <h1>Jira Test Case Context Builder</h1>
+      <p>Build AI-ready &amp; human-readable context files (MD / Fast Word / Excel) from JQL + Zephyr Steps</p>
     </div>
-    <span class="tag">STREAMING</span>
+    <span class="tag">ADAPTIVE STREAM</span>
   </div>
 
   <div class="top-actions">
@@ -34,15 +34,15 @@
 <main>
   <section class="hero">
     <div>
-      <div class="crumb">Knowledge Hub / Bulk Test Case Context Builder (No AI)</div>
-      <h2>Extract Jira Test Cases &amp; Zephyr Test Steps by JQL</h2>
+      <div class="crumb">Knowledge Hub / JQL Test Case Context Builder (No AI)</div>
+      <h2>Build AI-Ready Context Files from Jira Test Cases, Cycles &amp; Zephyr Steps</h2>
       <div class="muted">
-        Built for massive queries (100,000+ / lakhs of test cases): streams paginated Jira tickets and Zephyr steps (via Cycle Fetch or ZAPI Teststep) straight to local disk with O(1) RAM, then streams Markdown, Word, and Excel downloads.
+        Uses an <strong>adaptive zero-429 rate pacer</strong> and <strong>Smart AI Context Mode</strong> (extracts 100% of test case metadata + representative steps per scenario — 5–10× faster for 25k–1L+ queries) so you can drop clean Markdown or fast-opening Word context files straight into any AI chat or team handbook.
       </div>
     </div>
   </section>
 
-  <!-- Collapsible Inline Jira Login (auto-hidden when already connected) -->
+  <!-- Collapsible Inline Jira Login -->
   <section class="card hidden" id="loginCard">
     <div class="card-head">
       <h3>🔐 Connect to Jira</h3>
@@ -73,10 +73,10 @@
     </div>
   </section>
 
-  <!-- Step 1: JQL & Scale Configuration -->
+  <!-- Step 1: JQL & Context Build Settings -->
   <section class="card">
     <div class="card-head">
-      <h3>1. JQL Query &amp; High-Scale Fetch Settings</h3>
+      <h3>1. JQL Query &amp; High-Speed Context Settings</h3>
       <div class="preset-row" id="jqlPresets">
         <button type="button" class="chip" data-jql='issuetype = "Test Cases"'>All Test Cases</button>
         <button type="button" class="chip" data-jql='project = "YOUR_PROJECT" AND issuetype = "Test Cases"'>By Project</button>
@@ -87,17 +87,26 @@
 
     <div class="field">
       <label for="jqlInput">JQL QUERY</label>
-      <textarea id="jqlInput" class="control jql-area" rows="3" placeholder='e.g. "Program/Project" = "KR06" AND issuetype = "Test Cases"'>issuetype = "Test Cases"</textarea>
+      <textarea id="jqlInput" class="control jql-area" rows="3" placeholder='e.g. (project = TAR AND issuetype = "Test Cases") AND cf[10130] = Compliance'>issuetype = "Test Cases"</textarea>
     </div>
 
     <div class="settings-grid">
       <div class="field">
-        <label for="stepModeSelect">Test Steps Strategy</label>
+        <label for="stepScopeSelect">Context Speed &amp; Step Scope</label>
+        <select id="stepScopeSelect" class="control">
+          <option value="representative:2" selected>Smart AI Context — 2 TCs / Scenario (5–10× Faster, All Metadata)</option>
+          <option value="representative:1">Ultra-Fast AI Context — 1 TC / Scenario (10–20× Faster, All Metadata)</option>
+          <option value="all">Full Steps — Every Single Test Case (Adaptive Paced)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="stepModeSelect">Zephyr Step Source</label>
         <select id="stepModeSelect" class="control">
-          <option value="cycle">Cycle Fetch (Cycles → Executions → Step Results + ZAPI fallback)</option>
           <option value="auto" selected>Auto (Direct ZAPI Teststep + Cycle Fetch fallback)</option>
+          <option value="cycle">Cycle Fetch (Cycles → Executions → Step Results + ZAPI fallback)</option>
           <option value="direct">Direct ZAPI Teststep Only (/rest/zapi/latest/teststep)</option>
-          <option value="none">Skip Test Steps (Metadata Only — Ultra-Fast for 100k+)</option>
+          <option value="none">Metadata Only — Skip Steps (~1–2 min for 25k+)</option>
         </select>
       </div>
 
@@ -105,7 +114,7 @@
         <label for="maxIssuesSelect">Max Test Cases</label>
         <select id="maxIssuesSelect" class="control">
           <option value="all" selected>All Matching (100k+ Streaming)</option>
-          <option value="50">50 (Quick Test Run)</option>
+          <option value="50">50 (Quick Check)</option>
           <option value="250">250</option>
           <option value="1000">1,000</option>
           <option value="5000">5,000</option>
@@ -115,58 +124,52 @@
       </div>
 
       <div class="field">
-        <label for="paginationModeSelect">Pagination Architecture</label>
+        <label for="paginationModeSelect">Pagination Mode</label>
         <select id="paginationModeSelect" class="control">
           <option value="keyset" selected>Keyset ID Cursor (id &gt; lastId — Best for 1L+)</option>
-          <option value="offset">Standard Offset (startAt — Preserves custom ORDER BY)</option>
+          <option value="offset">Standard Offset (startAt — Keeps ORDER BY)</option>
         </select>
       </div>
 
       <div class="field">
         <label for="pageSizeSelect">Jira Batch Size</label>
         <select id="pageSizeSelect" class="control">
-          <option value="100">100 / page</option>
-          <option value="250" selected>250 / page (Balanced)</option>
-          <option value="500">500 / page (Fastest)</option>
+          <option value="250">250 / page</option>
+          <option value="500" selected>500 / page (Fastest)</option>
         </select>
       </div>
 
       <div class="field">
-        <label for="stepConcurrencySelect">Step Parallel Workers</label>
+        <label for="stepConcurrencySelect">Adaptive Pacer Workers</label>
         <select id="stepConcurrencySelect" class="control">
           <option value="2">2 workers (Gentle)</option>
-          <option value="4" selected>4 workers (Balanced)</option>
+          <option value="4" selected>4 workers (Auto-Paced Best)</option>
           <option value="6">6 workers (Fast)</option>
-          <option value="8">8 workers (High Speed)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="stepDelaySelect">Throttle Delay</label>
-        <select id="stepDelaySelect" class="control">
-          <option value="0">0 ms (Max Speed)</option>
-          <option value="80" selected>80 ms (Safe Default)</option>
-          <option value="200">200 ms (Rate-Limit Safe)</option>
-          <option value="500">500 ms (Strict Jira)</option>
         </select>
       </div>
     </div>
 
     <div class="action-bar">
-      <label class="check-inline">
-        <input type="checkbox" id="onlyTestCasesCheck" />
-        Only keep Test Case issue types (skip Defects/Stories if matched by JQL)
-      </label>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <label class="check-inline">
+          <input type="checkbox" id="includeCyclesCheck" />
+          Also attach Zephyr Cycle &amp; Execution Status
+        </label>
+        <label class="check-inline">
+          <input type="checkbox" id="onlyTestCasesCheck" />
+          Only keep Test Case issue types
+        </label>
+      </div>
 
       <div class="btn-group">
-        <button id="startExportBtn" class="btn primary" type="button">🚀 Fetch Test Cases &amp; Build Context</button>
+        <button id="startExportBtn" class="btn primary" type="button">🚀 Fetch &amp; Build Context</button>
         <button id="pauseResumeBtn" class="btn hidden" type="button">⏸ Pause</button>
         <button id="stopJobBtn" class="btn danger hidden" type="button">⏹ Stop (Keep Fetched)</button>
       </div>
     </div>
   </section>
 
-  <!-- Step 2: Live Streaming Progress & Downloads -->
+  <!-- Step 2: Live Progress & Context Downloads -->
   <section class="card hidden" id="progressCard">
     <div class="card-head">
       <div>
@@ -188,40 +191,65 @@
     <div class="kpi-grid">
       <div class="kpi"><small>Fetched Test Cases</small><b id="kpiFetched">0</b><span id="kpiMatched">of 0 matched</span></div>
       <div class="kpi"><small>Total Test Steps</small><b id="kpiSteps">0</b><span id="kpiStepsCoverage">0 TCs with steps</span></div>
-      <div class="kpi"><small>Cycles Scanned</small><b id="kpiCycles">0</b><span id="kpiPages">0 Jira pages</span></div>
+      <div class="kpi"><small>Pacing &amp; Cycles</small><b id="kpiCycles">0</b><span id="kpiPages">0 pages • 0 429s</span></div>
       <div class="kpi"><small>Throughput &amp; Disk</small><b id="kpiSpeed">0 /s</b><span id="kpiDisk">0 KB streamed</span></div>
     </div>
 
-    <!-- Step 3: Multi-Format Streaming Downloads -->
+    <!-- Step 3: Slicer + Streaming Downloads -->
     <div class="download-box" id="downloadBox">
       <div class="download-head">
         <div>
-          <h4>📥 Download Extracted Context (Direct Disk-Streamed)</h4>
+          <h4>📥 Download AI-Ready Context Files (Fast-Opening Word &amp; Compact Markdown)</h4>
           <p class="muted" style="font-size:12px;margin:2px 0 0">
-            Streams directly from disk so even 100,000+ test cases download smoothly without freezing your browser.
+            Slice by Application or split into bite-sized parts (e.g., 1,000 TCs/file) so MS Word opens in 2 seconds and AI chat uploads stay crisp.
           </p>
         </div>
       </div>
+
+      <div class="slicer-bar">
+        <div class="field">
+          <label for="dlAppFilter">Filter by Application</label>
+          <select id="dlAppFilter" class="control">
+            <option value="">All Extracted Applications</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dlChunkSize">Split Large Context</label>
+          <select id="dlChunkSize" class="control">
+            <option value="0">All in 1 file</option>
+            <option value="1000" selected>1,000 TCs / file (Fast Word &amp; AI Chat)</option>
+            <option value="2500">2,500 TCs / file</option>
+            <option value="5000">5,000 TCs / file</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dlPartSelect">File Part</label>
+          <select id="dlPartSelect" class="control">
+            <option value="1">Part 1</option>
+          </select>
+        </div>
+      </div>
+
       <div class="download-grid">
         <button class="dl-btn primary" data-format="md" type="button" disabled>
-          <strong>⬇ Markdown Context (.md)</strong>
-          <span>Structured headings, all fields &amp; step tables</span>
+          <strong>⬇ AI Context (.md)</strong>
+          <span>Compact, token-efficient Markdown for AI chat</span>
         </button>
         <button class="dl-btn" data-format="doc" type="button" disabled>
-          <strong>⬇ Word Document (.doc)</strong>
-          <span>Formatted MS Word report with tables</span>
+          <strong>⬇ Fast Word (.doc)</strong>
+          <span>Zero-table layout — opens in seconds in Word</span>
         </button>
         <button class="dl-btn" data-format="csv" type="button" disabled>
           <strong>⬇ Excel Summary (.csv)</strong>
-          <span>1 row per Test Case + numbered steps</span>
+          <span>1 row per Test Case + steps</span>
         </button>
         <button class="dl-btn" data-format="csv-steps" type="button" disabled>
-          <strong>⬇ Excel Step-by-Step (.csv)</strong>
-          <span>1 row per Test Step (QA import-ready)</span>
+          <strong>⬇ Excel Steps (.csv)</strong>
+          <span>1 row per Test Step</span>
         </button>
         <button class="dl-btn" data-format="jsonl" type="button" disabled>
           <strong>⬇ Raw Stream (.jsonl)</strong>
-          <span>Full NDJSON for scripts &amp; pipelines</span>
+          <span>Full NDJSON stream</span>
         </button>
       </div>
     </div>
@@ -229,12 +257,12 @@
     <div class="log-box" id="jobLogBox"></div>
   </section>
 
-  <!-- Sample Preview Table (First 40 Extracted Test Cases) -->
+  <!-- Sample Preview Table -->
   <section class="card hidden" id="previewCard">
     <div class="card-head">
       <div>
         <h3>👁️ Sample Preview <span class="muted" id="previewCountLabel" style="font-weight:500;font-size:12.5px"></span></h3>
-        <div class="muted" style="font-size:12px">Click any row to inspect its extracted Jira fields and Zephyr Test Steps.</div>
+        <div class="muted" style="font-size:12px">Click any row to inspect its extracted Jira fields, Cycle info, and Zephyr Test Steps.</div>
       </div>
       <input id="previewSearch" class="control" style="max-width:260px" placeholder="Filter preview by key, app, summary..." />
     </div>
@@ -259,7 +287,7 @@
   <section class="card hidden" id="recentJobsCard">
     <div class="card-head">
       <h3>🕘 Recent Local Extraction Jobs</h3>
-      <span class="muted" style="font-size:12px">Stored in local <code>exports-cache/</code> — click Load to re-download without re-fetching Jira.</span>
+      <span class="muted" style="font-size:12px">Stored in local <code>exports-cache/</code> — download directly or click Open to slice by App/Part.</span>
     </div>
     <div id="recentJobsList" class="recent-list"></div>
   </section>

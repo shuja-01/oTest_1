@@ -14,6 +14,41 @@ function setSessionUi(connected, text) {
   if (!connected) $("loginCard").classList.remove("hidden");
 }
 
+function hasBalancedParens(text) {
+  let depth = 0;
+  let inQuote = false;
+  let quoteChar = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuote) {
+      if (ch === quoteChar && text[i - 1] !== "\\") inQuote = false;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { inQuote = true; quoteChar = ch; continue; }
+    if (ch === "(") depth += 1;
+    else if (ch === ")") {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0 && !inQuote;
+}
+
+function buildDownloadUrl(jobId, fmt, { useSlicers = true } = {}) {
+  const params = new URLSearchParams({ jobId, format: fmt });
+  if (useSlicers) {
+    const app = ($("dlAppFilter")?.value || "").trim();
+    const chunkSize = Number($("dlChunkSize")?.value || 0) || 0;
+    const part = Number($("dlPartSelect")?.value || 1) || 1;
+    if (app) params.set("app", app);
+    if (chunkSize > 0) {
+      params.set("chunkSize", String(chunkSize));
+      params.set("part", String(part));
+    }
+  }
+  return `/api/testcase-export/download?${params.toString()}`;
+}
+
 async function checkJiraSession() {
   try {
     const summary = await api("/api/dashboard/summary");
@@ -38,10 +73,18 @@ function stopPolling() {
   }
 }
 
-async function selectJob(jobId) {
+async function selectJob(jobId, { scrollToDownload = false } = {}) {
   stopPolling();
   activeJobId = jobId;
   await pollJobStatus(true);
+  if (scrollToDownload) {
+    const box = $("downloadBox");
+    if (box) {
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      box.classList.add("pulse");
+      setTimeout(() => box.classList.remove("pulse"), 1400);
+    }
+  }
 }
 
 async function loadRecentJobs() {
@@ -66,14 +109,21 @@ async function loadRecentJobs() {
           </div>
         </div>
         <div class="btn-group">
-          <button class="btn" type="button" data-open-job="${escapeHtml(j.jobId)}">Open / Download</button>
+          ${j.fetchedIssues > 0 ? `<button class="btn primary" type="button" data-quick-dl="${escapeHtml(j.jobId)}" data-fmt="md">⬇ .md</button>
+          <button class="btn" type="button" data-quick-dl="${escapeHtml(j.jobId)}" data-fmt="doc">⬇ .doc</button>` : ""}
+          <button class="btn" type="button" data-open-job="${escapeHtml(j.jobId)}">Open / Slice</button>
           <button class="btn danger" type="button" data-delete-job="${escapeHtml(j.jobId)}">Delete</button>
         </div>
       </div>
     `).join("");
 
+    $("recentJobsList").querySelectorAll("[data-quick-dl]").forEach(btn => {
+      btn.onclick = () => {
+        window.location.href = buildDownloadUrl(btn.dataset.quickDl, btn.dataset.fmt, { useSlicers: false });
+      };
+    });
     $("recentJobsList").querySelectorAll("[data-open-job]").forEach(btn => {
-      btn.onclick = () => selectJob(btn.dataset.openJob);
+      btn.onclick = () => selectJob(btn.dataset.openJob, { scrollToDownload: true });
     });
     $("recentJobsList").querySelectorAll("[data-delete-job]").forEach(btn => {
       btn.onclick = async () => {
@@ -148,6 +198,14 @@ $("jqlPresets").onclick = e => {
 $("startExportBtn").onclick = async () => {
   const jql = $("jqlInput").value.trim();
   if (!jql) return alert("Please enter a JQL query first.");
+  if (!hasBalancedParens(jql)) {
+    return alert("Your JQL has unmatched parentheses '(' / ')' or quotes. Please check your JQL syntax first.");
+  }
+
+  const rawScope = $("stepScopeSelect").value;
+  const isRep = rawScope.startsWith("representative:");
+  const stepScope = isRep ? "representative" : "all";
+  const repPerScenario = isRep ? Number(rawScope.split(":")[1]) || 2 : 2;
 
   previewRecords = [];
   $("previewCard").classList.add("hidden");
@@ -158,11 +216,13 @@ $("startExportBtn").onclick = async () => {
       body: JSON.stringify({
         jql,
         stepMode: $("stepModeSelect").value,
+        stepScope,
+        repPerScenario,
+        includeCycles: $("includeCyclesCheck").checked,
         maxIssues: $("maxIssuesSelect").value,
         paginationMode: $("paginationModeSelect").value,
         pageSize: Number($("pageSizeSelect").value),
         stepConcurrency: Number($("stepConcurrencySelect").value),
-        stepDelayMs: Number($("stepDelaySelect").value),
         onlyTestCases: $("onlyTestCasesCheck").checked
       })
     });
@@ -195,11 +255,13 @@ $("stopJobBtn").onclick = async () => {
   renderJobStatus(job);
 };
 
+$("dlAppFilter").onchange = () => lastJobState && updateDownloadSlicers(lastJobState);
+$("dlChunkSize").onchange = () => lastJobState && updateDownloadSlicers(lastJobState);
+
 document.querySelectorAll(".dl-btn[data-format]").forEach(btn => {
   btn.onclick = () => {
     if (!activeJobId) return;
-    const fmt = btn.dataset.format;
-    window.location.href = `/api/testcase-export/download?jobId=${encodeURIComponent(activeJobId)}&format=${encodeURIComponent(fmt)}`;
+    window.location.href = buildDownloadUrl(activeJobId, btn.dataset.format, { useSlicers: true });
   };
 });
 

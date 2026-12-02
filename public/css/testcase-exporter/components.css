@@ -66,8 +66,20 @@
   border: 1px solid #c7d2fe;
   background: #f8fafc;
   margin-bottom: 14px;
+  transition: box-shadow 0.25s;
 }
+.download-box.pulse { box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.28); }
 .download-box h4 { margin: 0; font-size: 14px; color: #1e1b4b; }
+.slicer-bar {
+  display: grid;
+  grid-template-columns: 1.5fr 1.2fr 0.8fr;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
 .download-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

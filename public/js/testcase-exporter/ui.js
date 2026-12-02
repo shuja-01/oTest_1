@@ -30,11 +30,44 @@ function formatDuration(sec) {
   return `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
+function updateDownloadSlicers(job) {
+  const appSel = $("dlAppFilter");
+  const chunkSel = $("dlChunkSize");
+  const partSel = $("dlPartSelect");
+  if (!appSel || !chunkSel || !partSel || !job) return;
+
+  const prevApp = appSel.value;
+  const appEntries = Object.entries(job.applicationCounts || {}).sort((a, b) => b[1] - a[1]);
+  appSel.innerHTML = `<option value="">All Extracted Applications (${job.fetchedIssues.toLocaleString()} TCs)</option>` +
+    appEntries.map(([name, cnt]) => `<option value="${escapeHtml(name)}">${escapeHtml(name)} (${cnt.toLocaleString()})</option>`).join("");
+  if (prevApp && appEntries.some(([n]) => n === prevApp)) appSel.value = prevApp;
+
+  const activeTotal = appSel.value ? (job.applicationCounts?.[appSel.value] || job.fetchedIssues) : job.fetchedIssues;
+  const chunkSize = Number(chunkSel.value) || 0;
+  const prevPart = Number(partSel.value) || 1;
+
+  if (chunkSize <= 0 || activeTotal <= chunkSize) {
+    partSel.innerHTML = `<option value="1">Part 1 (All ${activeTotal.toLocaleString()} TCs)</option>`;
+    partSel.disabled = true;
+  } else {
+    const totalParts = Math.max(1, Math.ceil(activeTotal / chunkSize));
+    partSel.innerHTML = Array.from({ length: totalParts }, (_, i) => {
+      const p = i + 1;
+      const from = i * chunkSize + 1;
+      const to = Math.min(p * chunkSize, activeTotal);
+      return `<option value="${p}">Part ${p} (${from.toLocaleString()}–${to.toLocaleString()})</option>`;
+    }).join("");
+    partSel.value = String(Math.min(prevPart, totalParts));
+    partSel.disabled = false;
+  }
+}
+
 function updateDownloadButtons(job) {
   const canDownload = Boolean(job && job.fetchedIssues > 0);
   document.querySelectorAll(".dl-btn[data-format]").forEach(btn => {
     btn.disabled = !canDownload;
   });
+  if (job) updateDownloadSlicers(job);
 }
 
 function renderPreviewTable() {
@@ -48,7 +81,7 @@ function renderPreviewTable() {
   const q = ($("previewSearch").value || "").trim().toLowerCase();
   const rows = previewRecords.filter(r => {
     if (!q) return true;
-    const hay = `${r.key} ${r.testCaseId} ${r.summary} ${r.application} ${r.domain} ${r.scenarioId} ${r.testPhase}`.toLowerCase();
+    const hay = `${r.key} ${r.testCaseId} ${r.summary} ${r.application} ${r.domain} ${r.scenarioId} ${r.testPhase} ${r.cycleName}`.toLowerCase();
     return hay.includes(q);
   });
 
@@ -74,7 +107,7 @@ function renderPreviewTable() {
       ? `<table class="steps-mini"><thead><tr><th style="width:50px">#</th><th>Test Step</th><th>Test Data</th><th>Expected Result</th></tr></thead><tbody>
           ${r.steps.map((s, i) => `<tr><td>${s.orderId || i + 1}</td><td>${escapeHtml(s.step)}</td><td>${escapeHtml(s.data)}</td><td>${escapeHtml(s.result)}</td></tr>`).join("")}
          </tbody></table>`
-      : `<div class="muted" style="font-size:12px">No test steps found for this test case.</div>`;
+      : `<div class="muted" style="font-size:12px">${r.stepSource === "representative-grouped" ? "Steps covered by sibling representative test case in this scenario." : "No test steps found for this test case."}</div>`;
 
     return `
       <tr class="tc-row" data-tc-idx="${idx}">
@@ -83,7 +116,7 @@ function renderPreviewTable() {
         <td>${escapeHtml(r.summary || "(No summary)")}</td>
         <td>${escapeHtml([r.application, r.domain].filter(Boolean).join(" / ") || "-")}</td>
         <td>${escapeHtml([r.testPhase, r.status].filter(Boolean).join(" • "))}</td>
-        <td><span class="step-badge ${stepCount ? "" : "zero"}">${stepCount} step${stepCount === 1 ? "" : "s"}</span></td>
+        <td><span class="step-badge ${stepCount ? "" : "zero"}">${stepCount > 0 ? `${stepCount} step${stepCount === 1 ? "" : "s"}` : (r.stepSource === "representative-grouped" ? "Grouped" : "0 steps")}</span></td>
       </tr>
       <tr class="tc-detail-row hidden" id="tcDetail_${idx}">
         <td colspan="6">
@@ -112,12 +145,10 @@ function renderJobStatus(job) {
   badge.className = `status-badge ${job.status}`;
 
   $("jobTitle").textContent = `Extraction Job: ${job.jobId}`;
-  $("jobSubline").textContent = `JQL: ${job.options?.jql || ""} • Mode: ${job.options?.stepMode} • Pagination: ${job.options?.paginationMode}`;
+  $("jobSubline").textContent = `JQL: ${job.options?.jql || ""} • Scope: ${job.options?.stepScope || "all"} • Source: ${job.options?.stepMode}`;
 
   const denom = Math.max(job.effectiveTotal || job.totalMatching || 0, 1);
-  const pct = job.status === "completed"
-    ? 100
-    : Math.min(100, Math.round((job.fetchedIssues / denom) * 100));
+  const pct = job.status === "completed" ? 100 : Math.min(100, Math.round((job.fetchedIssues / denom) * 100));
 
   $("progressFill").style.width = `${pct}%`;
   $("progressPct").textContent = `${pct}%`;
@@ -129,9 +160,10 @@ function renderJobStatus(job) {
   $("kpiFetched").textContent = job.fetchedIssues.toLocaleString();
   $("kpiMatched").textContent = `of ${job.totalMatching.toLocaleString()} matched`;
   $("kpiSteps").textContent = job.totalStepsExtracted.toLocaleString();
-  $("kpiStepsCoverage").textContent = `${job.stepsFetchedIssues.toLocaleString()} TCs with steps`;
-  $("kpiCycles").textContent = job.cyclesScanned.toLocaleString();
-  $("kpiPages").textContent = `${job.pagesFetched.toLocaleString()} Jira page(s)`;
+  const grpNote = job.stepsGroupedIssues > 0 ? ` • ${job.stepsGroupedIssues.toLocaleString()} grouped` : "";
+  $("kpiStepsCoverage").textContent = `${job.stepsFetchedIssues.toLocaleString()} TCs with steps${grpNote}`;
+  $("kpiCycles").textContent = job.pacingMs ? `${job.pacingMs} ms` : `${job.cyclesScanned}`;
+  $("kpiPages").textContent = `${job.pagesFetched} pages • ${job.cyclesScanned} cycles • ${job.rateLimitHits || 0} 429s`;
   $("kpiSpeed").textContent = `${job.issuesPerSec} /s`;
   $("kpiDisk").textContent = `${formatBytes(job.fileSizeBytes)} streamed`;
 
