@@ -149,12 +149,16 @@ async function loadRecentJobs() {
 async function pollJobStatus(includePreview = false) {
   if (!activeJobId) return;
   try {
-    const needPreview = includePreview || previewRecords.length < 40;
+    const needPreview = includePreview || previewRecords.length < 40 || lastJobState?.phase === "steps";
     const job = await api(`/api/testcase-export/status?jobId=${encodeURIComponent(activeJobId)}&preview=${needPreview ? "1" : "0"}`);
     renderJobStatus(job);
     if (job.status === "running" || job.status === "paused") {
       pollTimer = setTimeout(() => pollJobStatus(false), 2000);
     } else {
+      if (!needPreview) {
+        const finalJob = await api(`/api/testcase-export/status?jobId=${encodeURIComponent(activeJobId)}&preview=1`);
+        renderJobStatus(finalJob);
+      }
       await loadRecentJobs();
     }
   } catch (err) {
