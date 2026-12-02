@@ -107,7 +107,7 @@ function renderPreviewTable() {
       ? `<table class="steps-mini"><thead><tr><th style="width:50px">#</th><th>Test Step</th><th>Test Data</th><th>Expected Result</th></tr></thead><tbody>
           ${r.steps.map((s, i) => `<tr><td>${s.orderId || i + 1}</td><td>${escapeHtml(s.step)}</td><td>${escapeHtml(s.data)}</td><td>${escapeHtml(s.result)}</td></tr>`).join("")}
          </tbody></table>`
-      : `<div class="muted" style="font-size:12px">${r.stepSource === "representative-grouped" ? "Steps covered by sibling representative test case in this scenario." : "No test steps found for this test case."}</div>`;
+      : `<div class="muted" style="font-size:12px">${r.representativeKey ? `Follows same step flow as ${escapeHtml(r.representativeKey)}.` : (r.stepSource === "representative-grouped" ? "Steps covered by sibling representative test case." : "No test steps found for this test case.")}</div>`;
 
     return `
       <tr class="tc-row" data-tc-idx="${idx}">
@@ -144,15 +144,22 @@ function renderJobStatus(job) {
   badge.textContent = job.status.toUpperCase();
   badge.className = `status-badge ${job.status}`;
 
-  $("jobTitle").textContent = `Extraction Job: ${job.jobId}`;
-  $("jobSubline").textContent = `JQL: ${job.options?.jql || ""} • Scope: ${job.options?.stepScope || "all"} • Source: ${job.options?.stepMode}`;
+  const phaseLabel = job.phase === "metadata"
+    ? "Phase 1/2: Fast Metadata Fetch"
+    : (job.phase === "steps" ? "Phase 2/2: Enriching Zephyr Steps" : "Ready to Download");
+
+  $("jobTitle").textContent = `${phaseLabel} — ${job.jobId}`;
+  $("jobSubline").textContent = `JQL: ${job.options?.jql || ""} • ${job.uniqueFeatureGroups ? `${job.uniqueFeatureGroups.toLocaleString()} unique feature groups • ` : ""}Scope: ${job.options?.stepScope || "all"}`;
 
   const denom = Math.max(job.effectiveTotal || job.totalMatching || 0, 1);
-  const pct = job.status === "completed" ? 100 : Math.min(100, Math.round((job.fetchedIssues / denom) * 100));
+  const activeCount = job.phase === "steps" ? (job.stepsProcessedIssues || 0) : job.fetchedIssues;
+  const pct = job.status === "completed" ? 100 : Math.min(100, Math.round((activeCount / denom) * 100));
 
   $("progressFill").style.width = `${pct}%`;
   $("progressPct").textContent = `${pct}%`;
-  $("progressCounts").textContent = `${job.fetchedIssues.toLocaleString()} / ${(job.effectiveTotal || job.totalMatching || 0).toLocaleString()} test cases`;
+  $("progressCounts").textContent = job.phase === "steps"
+    ? `Steps phase: ${activeCount.toLocaleString()} / ${job.fetchedIssues.toLocaleString()} TCs scanned (all ${job.fetchedIssues.toLocaleString()} TCs saved!)`
+    : `${job.fetchedIssues.toLocaleString()} / ${(job.effectiveTotal || job.totalMatching || 0).toLocaleString()} test cases fetched`;
   $("progressEta").textContent = job.status === "running"
     ? (job.etaSeconds > 0 ? `ETA: ~${formatDuration(job.etaSeconds)}` : "ETA: estimating...")
     : (job.error ? `Error: ${job.error}` : `Status: ${job.status}`);

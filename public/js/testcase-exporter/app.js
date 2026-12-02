@@ -153,7 +153,7 @@ async function pollJobStatus(includePreview = false) {
     const job = await api(`/api/testcase-export/status?jobId=${encodeURIComponent(activeJobId)}&preview=${needPreview ? "1" : "0"}`);
     renderJobStatus(job);
     if (job.status === "running" || job.status === "paused") {
-      pollTimer = setTimeout(() => pollJobStatus(false), 1200);
+      pollTimer = setTimeout(() => pollJobStatus(false), 2000);
     } else {
       await loadRecentJobs();
     }
@@ -205,7 +205,8 @@ $("startExportBtn").onclick = async () => {
   const rawScope = $("stepScopeSelect").value;
   const isRep = rawScope.startsWith("representative:");
   const stepScope = isRep ? "representative" : "all";
-  const repPerScenario = isRep ? Number(rawScope.split(":")[1]) || 2 : 2;
+  const repPerScenario = isRep ? Number(rawScope.split(":")[1]) || 1 : 1;
+  const [paginationMode, rawPageSize] = ($("paginationModeSelect").value || "keyset:500").split(":");
 
   previewRecords = [];
   $("previewCard").classList.add("hidden");
@@ -218,10 +219,11 @@ $("startExportBtn").onclick = async () => {
         stepMode: $("stepModeSelect").value,
         stepScope,
         repPerScenario,
+        maxStepCalls: $("maxStepCallsSelect").value,
         includeCycles: $("includeCyclesCheck").checked,
         maxIssues: $("maxIssuesSelect").value,
-        paginationMode: $("paginationModeSelect").value,
-        pageSize: Number($("pageSizeSelect").value),
+        paginationMode,
+        pageSize: Number(rawPageSize) || 500,
         stepConcurrency: Number($("stepConcurrencySelect").value),
         onlyTestCases: $("onlyTestCasesCheck").checked
       })

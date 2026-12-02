@@ -94,9 +94,20 @@
       <div class="field">
         <label for="stepScopeSelect">Context Speed &amp; Step Scope</label>
         <select id="stepScopeSelect" class="control">
-          <option value="representative:2" selected>Smart AI Context — 2 TCs / Scenario (5–10× Faster, All Metadata)</option>
-          <option value="representative:1">Ultra-Fast AI Context — 1 TC / Scenario (10–20× Faster, All Metadata)</option>
+          <option value="representative:1" selected>Smart AI Context — 1 TC / Feature Group (Fastest, All Metadata)</option>
+          <option value="representative:2">Smart AI Context — 2 TCs / Feature Group (All Metadata)</option>
           <option value="all">Full Steps — Every Single Test Case (Adaptive Paced)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="maxStepCallsSelect">Max ZAPI Step Calls Budget</label>
+        <select id="maxStepCallsSelect" class="control">
+          <option value="150">150 unique flows (~2–3 min)</option>
+          <option value="300" selected>300 unique flows (~4–6 min — Best)</option>
+          <option value="600">600 unique flows (~8–12 min)</option>
+          <option value="1500">1,500 unique flows (~20–25 min)</option>
+          <option value="unlimited">Unlimited (All matching flows)</option>
         </select>
       </div>
 
@@ -106,7 +117,7 @@
           <option value="auto" selected>Auto (Direct ZAPI Teststep + Cycle Fetch fallback)</option>
           <option value="cycle">Cycle Fetch (Cycles → Executions → Step Results + ZAPI fallback)</option>
           <option value="direct">Direct ZAPI Teststep Only (/rest/zapi/latest/teststep)</option>
-          <option value="none">Metadata Only — Skip Steps (~1–2 min for 25k+)</option>
+          <option value="none">Metadata Only — Skip Steps (~1–2 min for 26k+)</option>
         </select>
       </div>
 
@@ -124,27 +135,20 @@
       </div>
 
       <div class="field">
-        <label for="paginationModeSelect">Pagination Mode</label>
+        <label for="paginationModeSelect">Pagination &amp; Batch Size</label>
         <select id="paginationModeSelect" class="control">
-          <option value="keyset" selected>Keyset ID Cursor (id &gt; lastId — Best for 1L+)</option>
-          <option value="offset">Standard Offset (startAt — Keeps ORDER BY)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="pageSizeSelect">Jira Batch Size</label>
-        <select id="pageSizeSelect" class="control">
-          <option value="250">250 / page</option>
-          <option value="500" selected>500 / page (Fastest)</option>
+          <option value="keyset:500" selected>Keyset ID Cursor • 500/page (Best for 1L+)</option>
+          <option value="keyset:250">Keyset ID Cursor • 250/page</option>
+          <option value="offset:500">Offset startAt • 500/page (Keeps ORDER BY)</option>
         </select>
       </div>
 
       <div class="field">
         <label for="stepConcurrencySelect">Adaptive Pacer Workers</label>
         <select id="stepConcurrencySelect" class="control">
-          <option value="2">2 workers (Gentle)</option>
-          <option value="4" selected>4 workers (Auto-Paced Best)</option>
-          <option value="6">6 workers (Fast)</option>
+          <option value="2">2 workers (Ultra-Gentle)</option>
+          <option value="3" selected>3 workers (Zero-429 Best)</option>
+          <option value="4">4 workers (Faster)</option>
         </select>
       </div>
     </div>
