@@ -17,6 +17,7 @@ const { handleConfluenceRoutes } = require('./lib/routes/confluence-routes');
 const { handleProgramRoutes } = require('./lib/routes/program-routes');
 const { handleDocumentRoutes } = require('./lib/routes/document-routes');
 const { handleProfileRoutes } = require('./lib/routes/profile-routes');
+const { handleTestcaseExportRoutes } = require('./lib/routes/testcase-export-routes');
 const { handleAiRoutes } = require('./lib/routes/ai-routes');
 
 // Internal Jira may use enterprise SSL certificates that are not
@@ -35,6 +36,7 @@ const ROUTE_HANDLERS = [
   handleProgramRoutes,
   handleDocumentRoutes,
   handleProfileRoutes,
+  handleTestcaseExportRoutes,
   handleAiRoutes
 ];
 
