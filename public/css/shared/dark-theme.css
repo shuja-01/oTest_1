@@ -49,10 +49,16 @@ html[data-theme="dark"] body {
   color: #e6edf3 !important;
 }
 
-html[data-theme="dark"] :is(h1, h2, h3, h4, strong, b) { color: #e6edf3; }
+html[data-theme="dark"] :is(h1, h2, h3, h4, h5, strong, b, .user-name, .profile-name, .kpi b, .metric b, .fact b, .src-label, .mode-wrap, .progress-meta, .check-inline, .detail-meta, .conn-state b) {
+  color: #e6edf3 !important;
+}
 
-html[data-theme="dark"] :is(.muted, p, .brand p, .brand-text p, .side-brand span, .gs-brand span, .sync-time, .section-head p) {
+html[data-theme="dark"] :is(.muted, p, label, .field label, .profile-role, .brand p, .brand-text p, .side-brand span, .gs-brand span, .sync-time, .section-head p, .kpi small, .kpi span, .metric label, .metric small, .fact small, .conn-state small, .rm-head, .nav-label, .nav-group-label, .gs-label) {
   color: #9fadbc !important;
+}
+
+html[data-theme="dark"] :is(input, textarea)::placeholder {
+  color: #738496 !important;
 }
 
 /* Solid Flat Topbar & Sidebars */
@@ -131,7 +137,11 @@ html[data-theme="dark"] .hub-card:hover {
   box-shadow: none !important;
 }
 
-html[data-theme="dark"] :is(.hc-cta, .eyebrow, .crumb, .src-link, .ai-sec-title, .ai-section-title, a) {
+html[data-theme="dark"] :is(.hc-cta, .eyebrow, .crumb, .src-link, .ai-sec-title, .ai-section-title) {
+  color: #579dff !important;
+}
+
+html[data-theme="dark"] a:not(.btn):not(.hub-card):not(.nav-item):not(.gs-item):not(.gs-brand) {
   color: #579dff;
 }
 
@@ -165,17 +175,17 @@ html[data-theme="dark"] .btn:hover:not(:disabled) {
 html[data-theme="dark"] .btn.ghost { background: transparent !important; border-color: transparent !important; color: #b6c2cf !important; }
 html[data-theme="dark"] .btn.ghost:hover:not(:disabled) { background: #1c2b41 !important; color: #85b8ff !important; }
 
-html[data-theme="dark"] :is(.btn.primary, .dl-btn.primary, .tab-btn.active, .studio-tab.active, .nav-pill.active, .persona-card.active) {
-  background: #0c66e4 !important;
+html[data-theme="dark"] :is(.btn.primary, a.btn.primary, .dl-btn.primary, .tab-btn.active, .studio-tab.active, .nav-pill.active, .persona-card.active) {
+  background: #0052cc !important;
   background-image: none !important;
-  border-color: #0c66e4 !important;
+  border-color: #1d7afc !important;
   color: #ffffff !important;
   box-shadow: none !important;
 }
 
-html[data-theme="dark"] :is(.btn.primary, .dl-btn.primary):hover:not(:disabled) {
-  background: #0055cc !important;
-  border-color: #0055cc !important;
+html[data-theme="dark"] :is(.btn.primary, a.btn.primary, .dl-btn.primary):hover:not(:disabled) {
+  background: #0065ff !important;
+  border-color: #579dff !important;
   color: #ffffff !important;
 }
 
@@ -232,8 +242,12 @@ html[data-theme="dark"] :is(.tag, .badge-pill, .badge-new, .badge-soft, .pill-bl
 
 html[data-theme="dark"] :is(.conn-pill, .doc-pill, .repo-pill, .user-pill, .profile-chip, .pill, .r-chip, .sp, .hc-badge) {
   background: #1d2125 !important;
-  border-color: #2c333a !important;
-  color: #b6c2cf !important;
+  border-color: #38414a !important;
+  color: #e6edf3 !important;
+}
+
+html[data-theme="dark"] :is(.conn-pill span, .doc-pill span, .repo-pill span, .user-pill span, .profile-chip div) {
+  color: #e6edf3 !important;
 }
 
 html[data-theme="dark"] :is(.conn-pill.connected, .r-chip.on, .sp.on, .session-banner, .risk-pill.low) {
