@@ -11,6 +11,7 @@
         { href: "/home.html", icon: "🏠", text: "Home Launcher", match: ["/home", "/home.html"] },
         { href: "/ai-chat.html", icon: "✦", text: "Unified AI Chat", match: ["/ai-chat", "/ai-chat.html", "/unified-chat"] },
         { href: "/jira-workspace.html", icon: "📊", text: "Jira Workspace", match: ["/jira-workspace.html", "/workspace", "/index.html"] },
+        { href: "/issue-finder.html", icon: "🔍", text: "Similar Issue Finder", match: ["/issue-finder", "/issue-finder.html", "/duplicate-finder"] },
         { href: "/testcase-exporter.html", icon: "🧪", text: "Test Case Exporter", match: ["/testcase-exporter", "/testcase-exporter.html", "/test-exporter"] },
         { href: "/bitbucket-hub.html", icon: "📦", text: "Bitbucket Hub", match: ["/bitbucket-hub.html"] },
         { href: "/bitbucket-diagram.html", icon: "🔀", text: "Flow Diagrams", match: ["/bitbucket-diagram.html"] },

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Similar Issue Finder — Application Knowledge Hub</title>
+  <link rel="stylesheet" href="/public/css/issue-finder/layout.css">
+  <link rel="stylesheet" href="/public/css/issue-finder/results.css">
+  <link rel="stylesheet" href="/public/css/shared/atlassian-theme.css">
+  <link rel="stylesheet" href="/public/css/shared/nav-sidebar.css">
+  <link rel="stylesheet" href="/public/css/shared/dark-theme.css">
+  <script src="/public/js/shared/theme-toggle.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🔍</div>
+      <div>
+        <h1>Similar Issue Finder</h1>
+        <p>Check for duplicate or related Jira tickets using Hybrid Keyword + AI Semantic Ranking</p>
+      </div>
+      <span class="tag" id="aiModeTag">HYBRID AI</span>
+    </div>
+
+    <div class="top-actions">
+      <div class="conn-pill" id="connPill" title="Switch Jira account" onclick="window.location.href='/login.html?switch=1&next=/issue-finder.html'">
+        <span class="dot" id="sessionDot"></span>
+        <span id="sessionText">Checking Jira session...</span>
+      </div>
+      <button class="btn sm" type="button" id="refreshMetaBtn" title="Reload Program/Project and Issue Types from Jira">↻ Filters</button>
+      <button class="btn sm primary" type="button" onclick="window.location.href='/home.html'">← Home</button>
+    </div>
+  </header>
+
+  <main class="if-main">
+    <section class="hero">
+      <div class="crumb">Knowledge Hub / Similar Issue Finder</div>
+      <h2>Find Similar or Duplicate Jira Tickets Before Raising a New One</h2>
+      <div class="muted">
+        Describe a defect, requirement, error message, or paste an existing Jira key. The engine expands intent, runs multi-pass JQL across your selected Program/Project, and ranks candidates with IDF keyword scoring + AI semantic verification.
+      </div>
+    </section>
+
+    <section class="card if-login-banner hidden" id="loginCard">
+      <div>
+        <strong>🔐 Jira Sign-In Required</strong>
+        <div class="muted">Sign in on the dedicated Jira Login page to search for similar issues and load Program/Project filters.</div>
+      </div>
+      <a class="btn primary" href="/login.html?next=/issue-finder.html">Sign In to Jira →</a>
+    </section>
+
+    <!-- Search Console -->
+    <section class="card if-console">
+      <div class="if-console-head">
+        <h3>1. Describe the Issue or Paste a Jira Key</h3>
+        <div class="if-shortcuts">
+          <span class="kbd-hint"><kbd>/</kbd> Focus</span>
+          <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> Search</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="queryInput">ISSUE DESCRIPTION, SYMPTOMS, ERROR MESSAGE OR TICKET KEY</label>
+          <span class="char-count" id="charCount">0 / 2000</span>
+        </div>
+        <textarea id="queryInput" class="control if-textarea" rows="3" maxlength="2000"
+          placeholder="Example: Users receive HTTP 500 timeout when downloading PDF statement after MyInfo login on mobile web..."></textarea>
+      </div>
+
+      <div class="if-filter-grid">
+        <div class="field">
+          <label for="programFilterInput" id="programLabel">PROGRAM / PROJECT FILTER</label>
+          <div class="if-program-combo">
+            <input id="programFilterInput" class="control" type="search" placeholder="Type to filter programs..." autocomplete="off">
+            <select id="programSelect" class="control">
+              <option value="ALL">All Programs / Projects</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="issueTypeSelect">ISSUE TYPE</label>
+          <select id="issueTypeSelect" class="control">
+            <option value="ALL">All Issue Types</option>
+          </select>
+        </div>
+
+        <div class="field if-toggle-field">
+          <label>RESOLUTION SCOPE</label>
+          <label class="if-checkbox">
+            <input type="checkbox" id="includeResolvedChk" checked>
+            <span>Include resolved &amp; closed tickets</span>
+          </label>
+        </div>
+
+        <div class="field if-action-field">
+          <label>&nbsp;</label>
+          <div class="if-btn-row">
+            <button id="searchBtn" class="btn primary if-search-btn" type="button">🔍 Find Similar Issues</button>
+            <button id="cancelBtn" class="btn danger hidden" type="button">✕ Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="if-quick-row">
+        <span class="if-quick-label">Quick examples:</span>
+        <div class="if-chips" id="exampleChips">
+          <button type="button" class="chip" data-q="Login session expires immediately with 401 unauthorized error after SSO redirect">SSO 401 session expiry</button>
+          <button type="button" class="chip" data-q="PDF statement download fails with timeout or blank page in production">PDF download timeout</button>
+          <button type="button" class="chip" data-q="Duplicate notification email triggered twice when approval status changes">Duplicate email trigger</button>
+          <button type="button" class="chip" data-q="OTP verification fails for international mobile numbers during onboarding">OTP failure on onboarding</button>
+        </div>
+      </div>
+
+      <div class="if-recent-row hidden" id="recentWrap">
+        <span class="if-quick-label">Recent searches:</span>
+        <div class="if-chips" id="recentChips"></div>
+        <button type="button" class="if-clear-link" id="clearRecentBtn">Clear</button>
+      </div>
+    </section>
+
+    <!-- Error Alert -->
+    <section class="if-alert hidden" id="errorBanner" role="alert"></section>
+
+    <!-- 3-Stage Live Progress -->
+    <section class="card if-progress hidden" id="progressCard">
+      <div class="if-progress-head">
+        <strong id="progressTitle">Running 3-Stage Similarity Pipeline...</strong>
+        <span class="muted" id="progressSub">Analyzing query intent and searching Jira</span>
+      </div>
+      <div class="if-steps">
+        <div class="if-step" id="step1">
+          <span class="if-step-num">1</span>
+          <div>
+            <strong>Query Understanding</strong>
+            <small>Extracting core terms, phrases &amp; synonyms</small>
+          </div>
+        </div>
+        <div class="if-step" id="step2">
+          <span class="if-step-num">2</span>
+          <div>
+            <strong>Multi-Pass Jira Retrieval</strong>
+            <small>Running scoped JQL passes (summary + text)</small>
+          </div>
+        </div>
+        <div class="if-step" id="step3">
+          <span class="if-step-num">3</span>
+          <div>
+            <strong>Hybrid Semantic Ranking</strong>
+            <small>Blending IDF keyword + AI relevance scores</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Workspace -->
+    <section class="if-results-wrap hidden" id="resultsSection">
+      <!-- Verdict Banner -->
+      <div class="if-verdict" id="verdictBanner">
+        <div class="if-verdict-copy">
+          <span class="if-verdict-badge" id="verdictBadge">VERDICT</span>
+          <h3 id="verdictTitle">Search Complete</h3>
+          <p id="verdictSummary"></p>
+        </div>
+        <div class="if-verdict-actions">
+          <button type="button" class="btn sm" id="copySummaryBtn">📋 Copy Markdown</button>
+          <button type="button" class="btn sm" id="exportCsvBtn">⬇ Export CSV</button>
+        </div>
+      </div>
+
+      <!-- AI Query Enrichment Strip -->
+      <div class="card if-enrichment" id="enrichmentStrip"></div>
+
+      <!-- Toolbar: Type Tabs + Tier + Sort + Sub-search -->
+      <div class="card if-toolbar">
+        <div class="if-type-tabs" id="typeTabs"></div>
+        <div class="if-toolbar-controls">
+          <div class="if-tier-pills" id="tierPills">
+            <button type="button" class="chip active" data-tier="all">All</button>
+            <button type="button" class="chip" data-tier="high">High ≥75%</button>
+            <button type="button" class="chip" data-tier="medium">Medium 50–74%</button>
+            <button type="button" class="chip" data-tier="low">Low &lt;50%</button>
+          </div>
+          <select id="sortSelect" class="control if-sort-select" aria-label="Sort results">
+            <option value="overall">Sort: Best Match</option>
+            <option value="ai">Sort: AI Relevance</option>
+            <option value="keyword">Sort: Keyword Score</option>
+            <option value="updated">Sort: Recently Updated</option>
+          </select>
+          <input id="subSearchInput" class="control if-subsearch" type="search" placeholder="Filter results by key, text, status...">
+        </div>
+      </div>
+
+      <!-- Master-Detail Split View -->
+      <div class="if-split">
+        <div class="if-list-col">
+          <div class="if-list-meta" id="listMeta"></div>
+          <div class="if-list" id="resultsList"></div>
+        </div>
+        <aside class="card if-inspector" id="inspectorPanel" aria-label="Selected ticket details"></aside>
+      </div>
+    </section>
+
+    <!-- Initial Empty State -->
+    <section class="card if-empty-hero" id="welcomeState">
+      <div class="if-empty-icon">🎯</div>
+      <h3>Prevent Duplicate Tickets in Seconds</h3>
+      <p class="muted">
+        Enter a bug summary, error stack excerpt, requirement, or Jira key above. We will compare it against existing Jira issues using both keyword overlap and AI semantic understanding.
+      </p>
+      <div class="if-feature-grid">
+        <div class="if-feat">
+          <strong>1. Smart Intent Expansion</strong>
+          <span>Extracts domain keywords, acronyms &amp; alternate phrasing automatically.</span>
+        </div>
+        <div class="if-feat">
+          <strong>2. Scoped Multi-Pass JQL</strong>
+          <span>Filters cleanly by Program/Project, Issue Type, and Resolution status.</span>
+        </div>
+        <div class="if-feat">
+          <strong>3. Explainable Match Reasons</strong>
+          <span>See shared concepts, key differences, comments, and direct Jira links side-by-side.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/public/js/shared/nav-sidebar.js"></script>
+  <script src="/public/js/issue-finder/renderers.js"></script>
+  <script src="/public/js/issue-finder/app.js"></script>
+</body>
+</html>
