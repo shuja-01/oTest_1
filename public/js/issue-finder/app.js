@@ -2,6 +2,7 @@
 
 (function initIssueFinderApp() {
   const R = window.IssueFinderRenderers;
+  const IMG = window.IssueFinderImage;
   const RECENT_KEY = 'kh_issue_finder_recent_v1';
   const $ = id => document.getElementById(id);
 
@@ -128,7 +129,7 @@
     });
   }
 
-  function setPipelineStage(stage) {
+  function setPipelineStage(stage, hasImage = false) {
     ['step1', 'step2', 'step3'].forEach((id, idx) => {
       const el = $(id);
       if (!el) return;
@@ -137,7 +138,7 @@
       else if (idx + 1 === stage) el.classList.add('active');
     });
     const labels = [
-      'Extracting core keywords, phrases & synonyms...',
+      hasImage ? 'Reading screenshot/photo with internal AI to extract errors & intent...' : 'Extracting core keywords, phrases & synonyms...',
       'Running scoped multi-pass JQL queries against Jira...',
       'Scoring candidates with IDF keyword + AI semantic comparison...'
     ];
@@ -181,8 +182,9 @@
       return;
     }
     const query = ($('queryInput')?.value || '').trim();
-    if (query.length < 4) {
-      showError('Please enter at least 4 characters describing the issue or a Jira ticket key.');
+    const attachedImage = IMG?.getImage ? IMG.getImage() : null;
+    if (query.length < 4 && !attachedImage) {
+      showError('Please enter at least 4 characters describing the issue, a Jira key, or upload/paste a screenshot.');
       $('queryInput')?.focus();
       return;
     }
@@ -195,11 +197,11 @@
     $('cancelBtn').classList.remove('hidden');
     $('welcomeState')?.classList.add('hidden');
     $('progressCard')?.classList.remove('hidden');
-    setPipelineStage(1);
+    setPipelineStage(1, Boolean(attachedImage));
 
     let stage = 1;
     clearInterval(state.stageTimer);
-    state.stageTimer = setInterval(() => { if (stage < 3) setPipelineStage(++stage); }, 1800);
+    state.stageTimer = setInterval(() => { if (stage < 3) setPipelineStage(++stage, Boolean(attachedImage)); }, 2000);
 
     try {
       const res = await fetch('/api/issue-finder/search', {
@@ -208,6 +210,8 @@
         signal: controller.signal,
         body: JSON.stringify({
           query,
+          imageDataUrl: attachedImage ? attachedImage.dataUrl : undefined,
+          imageName: attachedImage ? attachedImage.name : undefined,
           programProject: $('programSelect')?.value || 'ALL',
           issueType: $('issueTypeSelect')?.value || 'ALL',
           includeResolved: Boolean($('includeResolvedChk')?.checked)
@@ -222,8 +226,13 @@
       state.selectedKey = data.results?.[0]?.key || null;
       document.querySelectorAll('#tierPills button').forEach(b => b.classList.toggle('active', b.dataset.tier === 'all'));
 
-      saveRecentSearch(query);
+      if (data.query) saveRecentSearch(data.query);
       R.renderVerdict(data);
+      R.renderImageAnalysis(data, text => {
+        $('queryInput').value = text;
+        updateCharCount();
+        $('queryInput').focus();
+      });
       R.renderEnrichment(data);
       $('resultsSection')?.classList.remove('hidden');
       refreshResultsView();
@@ -306,6 +315,7 @@
     });
   }
 
+  IMG?.setErrorHandler(showError);
   wireEvents();
   updateCharCount();
   renderRecentSearches();

@@ -24,6 +24,21 @@
 .if-verdict p { margin: 0; font-size: 12.5px; color: var(--text-secondary, #344563); }
 .if-verdict-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
+.if-img-analysis {
+  padding: 13px 16px; display: flex; flex-direction: column; gap: 6px;
+  border-left: 4px solid #0070ad !important; background: #f4f9ff !important;
+}
+.if-img-analysis-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.if-img-analysis-head strong { font-size: 13px; color: var(--text, #172b4d); }
+.if-img-analysis p { margin: 0; font-size: 12.5px; color: var(--text-secondary, #344563); line-height: 1.45; }
+.if-img-ocr {
+  padding: 7px 10px; border-radius: 6px; background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #dfe1e6); font-family: var(--mono); font-size: 11.5px;
+  color: var(--text-secondary, #344563); word-break: break-word;
+}
+
 .if-enrichment {
   padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
   gap: 12px; flex-wrap: wrap; font-size: 12px;
@@ -157,6 +172,10 @@
 [data-theme="dark"] .if-verdict.v-overlap { background: #261d0e; border-color: #92400e; }
 [data-theme="dark"] .if-verdict.v-low { background: #102033; border-color: #1f4b82; }
 [data-theme="dark"] .if-verdict.v-clear { background: #0f2419; border-color: #238636; }
+[data-theme="dark"] .if-img-analysis { background: #102033 !important; border-color: #264973 !important; border-left-color: #58a6ff !important; }
+[data-theme="dark"] .if-img-analysis-head strong { color: #f0f6fc; }
+[data-theme="dark"] .if-img-analysis p { color: #c9d1d9; }
+[data-theme="dark"] .if-img-ocr { background: #161b22; border-color: #30363d; color: #c9d1d9; }
 [data-theme="dark"] :is(.if-verdict h3, .if-card-title, .if-ins-head h3, .if-score-box strong, .if-kv-grid b, .if-empty-hero h3, .if-feat strong) { color: #f0f6fc; }
 [data-theme="dark"] :is(.if-verdict p, .if-card-why, .if-ul) { color: #c9d1d9; }
 [data-theme="dark"] .if-card { background: #161b22; border-color: #30363d; }

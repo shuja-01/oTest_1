@@ -35,9 +35,9 @@
   <main class="if-main">
     <section class="hero">
       <div class="crumb">Knowledge Hub / Similar Issue Finder</div>
-      <h2>Find Similar or Duplicate Jira Tickets Before Raising a New One</h2>
+      <h2>Find Similar or Duplicate Jira Tickets by Text or Screenshot</h2>
       <div class="muted">
-        Describe a defect, requirement, error message, or paste an existing Jira key. The engine expands intent, runs multi-pass JQL across your selected Program/Project, and ranks candidates with IDF keyword scoring + AI semantic verification.
+        Describe a defect, paste a Jira key, or <strong>upload / paste (Ctrl+V) an error screenshot</strong>. Your internal AI reads the image without any external tool, runs multi-pass JQL across your Program/Project, and ranks matches with IDF keyword + semantic scoring.
       </div>
     </section>
 
@@ -55,6 +55,7 @@
         <h3>1. Describe the Issue or Paste a Jira Key</h3>
         <div class="if-shortcuts">
           <span class="kbd-hint"><kbd>/</kbd> Focus</span>
+          <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>V</kbd> Paste Image</span>
           <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> Search</span>
         </div>
       </div>
@@ -65,7 +66,31 @@
           <span class="char-count" id="charCount">0 / 2000</span>
         </div>
         <textarea id="queryInput" class="control if-textarea" rows="3" maxlength="2000"
-          placeholder="Example: Users receive HTTP 500 timeout when downloading PDF statement after MyInfo login on mobile web..."></textarea>
+          placeholder="Example: Users receive HTTP 500 timeout when downloading PDF statement — or leave blank and upload/paste a screenshot below..."></textarea>
+      </div>
+
+      <!-- Optional Screenshot / Photo Upload (Zero External Tools) -->
+      <div class="field">
+        <label>SCREENSHOT / PHOTO SEARCH (OPTIONAL — CLICK, DRAG &amp; DROP, OR CTRL+V PASTE)</label>
+        <input type="file" id="imageFileInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+        <div class="if-dropzone" id="imageDropzone" role="button" tabindex="0">
+          <div class="if-drop-left">
+            <span class="if-drop-icon">📷</span>
+            <div>
+              <strong>Upload or paste a screenshot / photo of the issue</strong>
+              <small>PNG, JPG, WEBP • Analyzed via your internal AI endpoint (zero external tools)</small>
+            </div>
+          </div>
+          <button type="button" class="btn sm" id="pickImageBtn">Choose Image</button>
+        </div>
+        <div class="if-img-preview hidden" id="imagePreviewRow">
+          <img id="imagePreviewThumb" alt="Uploaded issue screenshot preview">
+          <div class="if-img-info">
+            <strong>Screenshot attached — ready to search</strong>
+            <span class="muted" id="imageMetaText"></span>
+          </div>
+          <button type="button" class="btn sm danger" id="clearImageBtn">✕ Remove</button>
+        </div>
       </div>
 
       <div class="if-filter-grid">
@@ -169,6 +194,9 @@
         </div>
       </div>
 
+      <!-- Extracted Screenshot Summary (shown when image search was used) -->
+      <div class="card if-img-analysis hidden" id="imageAnalysisCard"></div>
+
       <!-- AI Query Enrichment Strip -->
       <div class="card if-enrichment" id="enrichmentStrip"></div>
 
@@ -228,6 +256,7 @@
 
   <script src="/public/js/shared/nav-sidebar.js"></script>
   <script src="/public/js/issue-finder/renderers.js"></script>
+  <script src="/public/js/issue-finder/image-upload.js"></script>
   <script src="/public/js/issue-finder/app.js"></script>
 </body>
 </html>

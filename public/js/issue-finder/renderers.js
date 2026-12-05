@@ -35,6 +35,37 @@
     summary.textContent = data.verdict.summary || '';
   }
 
+  function renderImageAnalysis(data, onUseText) {
+    const card = document.getElementById('imageAnalysisCard');
+    if (!card) return;
+    const img = data?.imageAnalysis;
+    if (!img) {
+      card.classList.add('hidden');
+      card.innerHTML = '';
+      return;
+    }
+    card.classList.remove('hidden');
+    const modBadge = img.screenOrModule ? `<span class="if-badge">Screen: ${esc(img.screenOrModule)}</span>` : '';
+    const ocrHtml = img.extractedText
+      ? `<div class="if-img-ocr"><strong>Visible Text / Errors:</strong> ${esc(img.extractedText)}</div>`
+      : '';
+    card.innerHTML = `
+      <div class="if-img-analysis-head">
+        <div class="if-key-row">
+          <strong>📷 Extracted from Screenshot (${esc(img.fileName || 'image')})</strong>
+          ${modBadge}
+        </div>
+        <button type="button" class="btn sm" id="useExtractedTextBtn">✎ Copy into Search Box</button>
+      </div>
+      <p>${esc(img.issueSummary || '')}</p>
+      ${ocrHtml}
+    `;
+    const btn = document.getElementById('useExtractedTextBtn');
+    if (btn && typeof onUseText === 'function') {
+      btn.addEventListener('click', () => onUseText(img.effectiveQuery || img.issueSummary || ''));
+    }
+  }
+
   function renderEnrichment(data) {
     const el = document.getElementById('enrichmentStrip');
     if (!el || !data) return;
@@ -250,6 +281,7 @@
 
   global.IssueFinderRenderers = {
     renderVerdict,
+    renderImageAnalysis,
     renderEnrichment,
     renderTypeTabs,
     renderResultsList,
