@@ -83,11 +83,23 @@ html[data-theme="dark"] :is(.brand h1, .brand-text h1, .top-title, .side-brand s
 }
 
 /* Navigation Items */
-html[data-theme="dark"] :is(.nav button, .nav-item, .gs-item) { color: #b6c2cf !important; }
+html[data-theme="dark"] :is(.nav button, .nav button.hub-link, .nav button.hub-kt, .nav-item, .gs-item) {
+  background: transparent !important;
+  background-image: none !important;
+  color: #b6c2cf !important;
+}
 
-html[data-theme="dark"] :is(.nav button, .nav-item, .gs-item):hover:not(.active) {
+html[data-theme="dark"] .nav button.hub-link,
+html[data-theme="dark"] .nav button.hub-kt {
   background: #1d2125 !important;
-  color: #579dff !important;
+  border-color: #2c333a !important;
+  color: #e6edf3 !important;
+}
+
+html[data-theme="dark"] :is(.nav button, .nav button.hub-link, .nav button.hub-kt, .nav-item, .gs-item):hover:not(.active) {
+  background: #22272b !important;
+  border-color: #579dff !important;
+  color: #85b8ff !important;
 }
 
 html[data-theme="dark"] :is(.nav button.active, .nav-item.active, .gs-item.active) {
@@ -146,12 +158,58 @@ html[data-theme="dark"] a:not(.btn):not(.hub-card):not(.nav-item):not(.gs-item):
 }
 
 /* Inner Tiles, Metrics, Analytics Panels & Slicers */
-html[data-theme="dark"] :is(.kpi, .metric, .fact, .analytics-panel, .analytics-filter-bar, .type-card, .persona-card, .src-card, .slicer-bar, .recent-item, .conn-state, .readiness, .ai-card, .context-output, .source-item, .repo-item, .doc-item, .dl-btn:not(.primary), .cq-chip, .source-citation, .src-cite, .footer) {
+html[data-theme="dark"] :is(.kpi, .metric, .fact, .analytics-panel, .analytics-filter-bar, .type-card, .persona-card, .src-card, .slicer-bar, .recent-item, .conn-state, .readiness, .ai-card, .context-output, .source-item, .repo-item, .doc-item, .doc-item.active-doc, .dropzone, .dl-btn:not(.primary), .cq-chip, .source-citation, .src-cite, .footer, .input-wrap, .check-item, .quiz-opt, .quiz-explain, .banner-cta, .page-mini, .tab-group) {
   background: #1d2125 !important;
   background-image: none !important;
   border-color: #2c333a !important;
   color: #e6edf3 !important;
 }
+
+html[data-theme="dark"] .metric::before {
+  background: #0052cc !important;
+  background-image: none !important;
+}
+
+html[data-theme="dark"] :is(.ctx-chip, .u-chip, .u-chip.loaded.checked, .pill.clickable, .nav-count, .btn-xs, .glossary-source, .sme-tag, .prompt-chip) {
+  background: #1c2b41 !important;
+  background-image: none !important;
+  border-color: #264973 !important;
+  color: #e6edf3 !important;
+}
+
+html[data-theme="dark"] .ctx-chip strong {
+  color: #85b8ff !important;
+}
+
+html[data-theme="dark"] :is(.context-output.success, .status.loaded, .status.success, .check-item.done, .quiz-opt.correct, .healthy, .nav-count.on) {
+  background: #1c3329 !important;
+  background-image: none !important;
+  border-color: #2b5b44 !important;
+  color: #7ee2b8 !important;
+}
+
+html[data-theme="dark"] :is(.healthy.warn, .btn.amber, .msg-bubble.analysis) {
+  background: #2b2618 !important;
+  background-image: none !important;
+  border-color: #6b5b1e !important;
+  color: #f5cd47 !important;
+}
+
+html[data-theme="dark"] :is(.context-output.error, .status.error, .msg-bubble.error-bubble, .msg-error, .quiz-opt.wrong, .btn-xs.danger) {
+  background: #42221f !important;
+  background-image: none !important;
+  border-color: #7a352e !important;
+  color: #fd9891 !important;
+}
+
+html[data-theme="dark"] .ai-card-head { color: #85b8ff !important; }
+html[data-theme="dark"] :is(.input-wrap:focus-within, .dropzone:hover, .dropzone.dragover, .search-item:hover, .persona-card:hover) {
+  background: #161b22 !important;
+  border-color: #579dff !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .dist-bar-fill { background: #0052cc !important; background-image: none !important; }
+html[data-theme="dark"] .dist-bar-fill.defect-bar { background: #c9372c !important; background-image: none !important; }
 
 html[data-theme="dark"] .src-card.loaded.checked {
   background: #1c2b41 !important;
