@@ -102,7 +102,8 @@ document.getElementById('clearQueueBtn').addEventListener('click', () => {
 document.getElementById('loadRepoUrlsBtn').addEventListener('click', async () => {
   const btn = document.getElementById('loadRepoUrlsBtn');
   const status = document.getElementById('repositoryStatus');
-  const maxFiles = Number(document.getElementById('maxFilesSelect').value) || 30;
+  const rawMax = document.getElementById('maxFilesSelect').value;
+  const maxFiles = rawMax === 'all' ? 'all' : (Number(rawMax) || 30);
 
   try {
     if (document.getElementById('repoUrlInput').value.trim()) {
@@ -232,7 +233,8 @@ document.getElementById('loadRepositoryKnowledgeBtn').addEventListener('click', 
   const status = document.getElementById('repositoryStatus');
   const { projectKey, repoSlug } = getSelectedRepoCoords();
   const branch = document.getElementById('branchSelect').value.trim();
-  const maxFiles = Number(document.getElementById('maxFilesSelect').value) || 30;
+  const rawMax = document.getElementById('maxFilesSelect').value;
+  const maxFiles = rawMax === 'all' ? 'all' : (Number(rawMax) || 30);
 
   if (!projectKey || !repoSlug) {
     status.className = 'status error';

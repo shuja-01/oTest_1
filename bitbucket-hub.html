@@ -58,13 +58,16 @@
           Paste any Bitbucket repository URL (browse URL with optional <code>?at=branch</code>, <code>/users/name/repos/slug</code>, <code>/scm/proj/repo.git</code>, or <code>PROJ/repo</code>) - one per line for bulk load.
         </div>
       </div>
-      <div class="field" style="margin:0;min-width:130px">
+      <div class="field" style="margin:0;min-width:165px">
         <label>MAX FILES / REPO</label>
         <select id="maxFilesSelect" class="control">
           <option value="20">20 files</option>
           <option value="30" selected>30 files</option>
           <option value="50">50 files</option>
           <option value="80">80 files</option>
+          <option value="200">200 files</option>
+          <option value="500">500 files</option>
+          <option value="all">All files (Full Repo)</option>
         </select>
       </div>
     </div>
@@ -129,10 +132,9 @@
 
       <button
         id="openFlowDiagramBtn"
-        class="btn hidden"
+        class="btn primary hidden"
         type="button"
-        style="background:linear-gradient(135deg,#0891b2,#4f46e5);color:#fff;border-color:#0891b2"
-        title="Open interactive GitDiagram-style architecture flow diagram"
+        title="Open interactive architecture &amp; sequence flow diagrams"
         onclick="window.location.href='/bitbucket-diagram.html'"
       >
         🔀 View Flow Diagram
@@ -159,9 +161,9 @@
         </select>
         <button
           id="statusFlowDiagramBtn"
-          class="btn hidden"
+          class="btn primary hidden"
           type="button"
-          style="height:34px;padding:0 13px;font-size:12px;background:linear-gradient(135deg,#0891b2,#4f46e5);color:#fff;border-color:#0891b2"
+          style="height:34px;padding:0 13px;font-size:12px"
           onclick="window.location.href='/bitbucket-diagram.html'"
         >
           🔀 Flow Diagram Studio

@@ -83,6 +83,17 @@ window.BitbucketDiagram = window.BitbucketDiagram || {};
   };
 
   BD.renderBuiltInSvg = function renderBuiltInSvg(diagram) {
+    const mode = String(diagram?.diagramType || 'architecture').toLowerCase();
+    if (mode === 'sequence' && typeof BD.renderSequenceSvg === 'function') {
+      return BD.renderSequenceSvg(diagram);
+    }
+    if (mode === 'dataflow' && typeof BD.renderDataflowSvg === 'function') {
+      return BD.renderDataflowSvg(diagram);
+    }
+    if (mode === 'dependencies' && typeof BD.renderDependenciesSvg === 'function') {
+      return BD.renderDependenciesSvg(diagram);
+    }
+
     const layers = Array.isArray(diagram.layers) && diagram.layers.length
       ? diagram.layers
       : [{ id: 'service', label: 'Repository Components', color: 'service' }];
