@@ -132,49 +132,53 @@ async function loadMetadata() {
   updateDynamicDashboard();
 }
 
-$("toggleConfig").onclick = () => {
-  $("setupBody").classList.remove("hidden");
-  $("toggleSetupBodyBtn").textContent = "▾ Hide Loader";
-  $("jiraConfig").classList.toggle("hidden");
-};
+if ($("toggleConfig")) {
+  $("toggleConfig").onclick = () => {
+    $("setupBody").classList.remove("hidden");
+    $("toggleSetupBodyBtn").textContent = "▾ Hide Loader";
+    if ($("jiraConfig")) $("jiraConfig").classList.toggle("hidden");
+  };
+}
 
 $("contextDomain").onchange = () => {
   domain = $("contextDomain").value;
   updateSelectedWorkspaceLabels();
 };
 
-$("connectJira").onclick = async () => {
-  const b = $("connectJira");
-  b.disabled = true;
-  b.innerHTML = `<span class="spin">⟳</span> Connecting`;
-  try {
-    const result = await api("/api/connect", {
-      method: "POST",
-      body: JSON.stringify({
-        baseUrl: $("jiraUrl").value.trim(),
-        username: $("jiraUser").value.trim(),
-        secret: $("jiraSecret").value,
-        authType: $("authType").value
-      })
-    });
+if ($("connectJira")) {
+  $("connectJira").onclick = async () => {
+    const b = $("connectJira");
+    b.disabled = true;
+    b.innerHTML = `<span class="spin">⟳</span> Connecting`;
+    try {
+      const result = await api("/api/connect", {
+        method: "POST",
+        body: JSON.stringify({
+          baseUrl: $("jiraUrl").value.trim(),
+          username: $("jiraUser").value.trim(),
+          secret: $("jiraSecret").value,
+          authType: $("authType").value
+        })
+      });
 
-    setConnection(true, `Connected as ${result.displayName || result.username || "Jira user"}`);
-    $("contextJql").value = `issuetype = "Test Cases" AND assignee = "${result.username}"`;
-    applyUserProfile(result);
+      setConnection(true, `Connected as ${result.displayName || result.username || "Jira user"}`);
+      $("contextJql").value = `issuetype = "Test Cases" AND assignee = "${result.username}"`;
+      applyUserProfile(result);
 
-    await loadMetadata();
-    await refreshDashboardSummary();
+      await loadMetadata();
+      await refreshDashboardSummary();
 
-    $("jiraSecret").value = "";
-    $("jiraConfig").classList.add("hidden");
-  } catch (e) {
-    setConnection(false, e.message);
-    alert("Jira connection failed: " + e.message);
-  } finally {
-    b.disabled = false;
-    b.textContent = "⚡ Connect";
-  }
-};
+      $("jiraSecret").value = "";
+      if ($("jiraConfig")) $("jiraConfig").classList.add("hidden");
+    } catch (e) {
+      setConnection(false, e.message);
+      alert("Jira connection failed: " + e.message);
+    } finally {
+      b.disabled = false;
+      b.textContent = "⚡ Connect";
+    }
+  };
+}
 
 $("loadContext").onclick = async () => {
   const b = $("loadContext");

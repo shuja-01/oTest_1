@@ -6,6 +6,7 @@
 <title>Jira Test Case Context Builder (No AI)</title>
 <link rel="stylesheet" href="/public/css/testcase-exporter/layout.css">
 <link rel="stylesheet" href="/public/css/testcase-exporter/components.css">
+<link rel="stylesheet" href="/public/css/shared/atlassian-theme.css">
 </head>
 <body>
 
@@ -20,14 +21,12 @@
   </div>
 
   <div class="top-actions">
-    <div class="conn-pill" id="connPill">
+    <div class="conn-pill" id="connPill" style="cursor:pointer" onclick="window.location.href='/login.html?switch=1&next=/testcase-exporter.html'">
       <span class="dot" id="sessionDot"></span>
       <span id="sessionText">Checking Jira session...</span>
     </div>
-    <button class="btn" id="toggleLoginBtn" type="button">🔐 Jira Login</button>
-    <button class="btn" type="button" onclick="window.location.href='/document-hub.html'">📄 Docs</button>
-    <button class="btn" type="button" onclick="window.location.href='/bitbucket-hub.html'">📦 Bitbucket</button>
-    <button class="btn" type="button" onclick="window.location.href='/'">← Jira Hub</button>
+    <button class="btn" type="button" onclick="window.location.href='/jira-workspace.html'">📊 Jira Workspace</button>
+    <button class="btn primary" type="button" onclick="window.location.href='/home.html'">← Home</button>
   </div>
 </header>
 
@@ -42,35 +41,13 @@
     </div>
   </section>
 
-  <!-- Collapsible Inline Jira Login -->
-  <section class="card hidden" id="loginCard">
-    <div class="card-head">
-      <h3>🔐 Connect to Jira</h3>
-      <span class="muted" style="font-size:12px">Reuses your active Jira Hub session or sign in directly here (RAM-only).</span>
+  <!-- Sign-In Prompt Banner (shown only when Jira session is not active) -->
+  <section class="card hidden" id="loginCard" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <strong style="font-size:14px">🔐 Jira Sign-In Required</strong>
+      <div class="muted" style="font-size:12.5px;margin-top:2px">Sign in on the dedicated Jira Login page to extract test cases and Zephyr steps.</div>
     </div>
-    <div class="login-grid">
-      <div class="field">
-        <label>Jira Base URL</label>
-        <input id="jiraUrl" class="control" placeholder="https://jira.your-company.com" />
-      </div>
-      <div class="field">
-        <label>Login ID / Username</label>
-        <input id="jiraUser" class="control" autocomplete="username" placeholder="Your Jira login ID" />
-      </div>
-      <div class="field">
-        <label>Password / PAT</label>
-        <input id="jiraSecret" class="control" type="password" autocomplete="current-password" placeholder="Stored in RAM only" />
-      </div>
-      <div class="field">
-        <label>Auth Type</label>
-        <select id="authType" class="control">
-          <option value="basic">Basic (Data Center)</option>
-          <option value="bearer">PAT / Bearer Token</option>
-          <option value="cloud">Cloud Email + API Token</option>
-        </select>
-      </div>
-      <button id="connectJiraBtn" class="btn primary" type="button" style="height:38px">⚡ Connect</button>
-    </div>
+    <a class="btn primary" href="/login.html?next=/testcase-exporter.html" style="text-decoration:none">Sign In to Jira →</a>
   </section>
 
   <!-- Step 1: JQL & Context Build Settings -->

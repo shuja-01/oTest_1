@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home — Application Knowledge Hub</title>
+  <link rel="stylesheet" href="/public/css/shared/atlassian-theme.css">
+  <link rel="stylesheet" href="/public/css/home/shell.css">
+  <link rel="stylesheet" href="/public/css/home/cards.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Clean Left Navigation Sidebar (Atlassian + Capgemini White & Blue) -->
+    <aside class="home-sidebar">
+      <div class="side-brand">
+        <div class="side-logo">
+          <svg width="20" height="20" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M18 3L31 29H22.2L18 20.5L13.8 29H5L18 3Z" fill="#FFFFFF"/>
+            <path d="M18 14.5L23.5 29H12.5L18 14.5Z" fill="#79E2F2"/>
+          </svg>
+        </div>
+        <div>
+          <strong>Knowledge Hub</strong>
+          <span>Capgemini • Atlassian</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Main navigation">
+        <div class="nav-label">Workspaces</div>
+        <a class="nav-item active" href="/home.html"><span class="ni-ic">🏠</span> Home</a>
+        <a class="nav-item" href="/jira-workspace.html"><span class="ni-ic">📊</span> Jira Workspace</a>
+        <a class="nav-item" href="/testcase-exporter.html"><span class="ni-ic">🧪</span> Test Case Exporter</a>
+        <a class="nav-item" href="/bitbucket-hub.html"><span class="ni-ic">📦</span> Bitbucket Hub</a>
+        <a class="nav-item" href="/bitbucket-diagram.html"><span class="ni-ic">🔀</span> Flow Diagrams</a>
+        <a class="nav-item" href="/confluence-hub.html"><span class="ni-ic">📘</span> Confluence Hub</a>
+        <a class="nav-item" href="/document-hub.html"><span class="ni-ic">📄</span> Document Hub</a>
+        <a class="nav-item" href="/onboarding-hub.html"><span class="ni-ic">🎓</span> New Joiner KT Studio</a>
+
+        <div class="nav-label">Documentation</div>
+        <a class="nav-item" href="/how-it-works.html"><span class="ni-ic">📖</span> How It Works</a>
+        <a class="nav-item" href="/pages-guide.html"><span class="ni-ic">🗂️</span> Pages Guide</a>
+        <a class="nav-item" href="/tool-overview.html"><span class="ni-ic">🧭</span> Tool Overview</a>
+      </nav>
+
+      <div class="side-footer">
+        <a class="nav-item" href="/login.html?switch=1"><span class="ni-ic">🔐</span> Switch Jira Account</a>
+      </div>
+    </aside>
+
+    <!-- Main Right Column -->
+    <div class="main-col">
+      <header class="topbar home-topbar">
+        <div class="top-left">
+          <h1 class="top-title">Application Knowledge Hub</h1>
+        </div>
+
+        <div class="top-search-wrap">
+          <input id="hubSearchInput" class="control top-search" type="search" placeholder="Search tools, Jira, Bitbucket, Confluence, Export..." />
+        </div>
+
+        <div class="top-right">
+          <button id="refreshHomeBtn" class="btn sm ghost" type="button" title="Refresh live source counts">↻ Sync</button>
+          <div class="user-pill" id="userPill">
+            <span class="avatar" id="homeAvatar">?</span>
+            <span class="user-name" id="homeUserName">Guest</span>
+          </div>
+          <button id="signOutBtn" class="btn sm" type="button">Sign Out</button>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <!-- Welcome Banner + Jira Connection Card (Exact Reference Layout) -->
+        <section class="welcome-grid">
+          <div class="welcome-banner">
+            <div class="welcome-mark" aria-hidden="true">
+              <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                <path d="M32 6L56 54H40L32 37L24 54H8L32 6Z" fill="#0052CC"/>
+                <path d="M32 25L42 54H22L32 25Z" fill="#12ABDB"/>
+              </svg>
+            </div>
+            <div class="welcome-copy">
+              <span class="eyebrow">ENTERPRISE KNOWLEDGE LAUNCHER</span>
+              <h2 id="welcomeHeading">Welcome to Application Knowledge Hub</h2>
+              <p>Your unified Atlassian &amp; Capgemini workspace for Jira analytics, Test Case context exports, Bitbucket repos, Confluence docs, and Day-1 onboarding packs.</p>
+              <div class="welcome-actions">
+                <a class="btn primary" href="/jira-workspace.html">Open Jira Workspace →</a>
+                <a class="btn" href="/testcase-exporter.html">🧪 Export Test Cases</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card status-card">
+            <div class="status-card-head">
+              <strong>Jira Connection</strong>
+              <span class="sync-time" id="homeSyncTime">Checking...</span>
+            </div>
+            <div class="conn-state" id="homeConnState">
+              <span class="s-dot" id="homeConnDot"></span>
+              <div>
+                <b id="homeConnLabel">Checking session...</b>
+                <small id="homeConnSub">Local RAM session</small>
+              </div>
+            </div>
+            <div class="readiness-mini">
+              <div class="rm-head">
+                <span>Knowledge Readiness</span>
+                <strong id="homeReadinessPct">0%</strong>
+              </div>
+              <div class="rm-bar"><span id="homeReadinessFill"></span></div>
+            </div>
+            <div class="status-card-actions">
+              <a id="homeConnectLink" class="btn primary sm" href="/login.html?switch=1" style="flex:1;text-align:center;text-decoration:none">Switch Account</a>
+              <a class="btn sm" href="/jira-workspace.html" style="text-decoration:none">View Workspace</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Access Hub Cards Grid -->
+        <section class="section-block">
+          <div class="section-head">
+            <div>
+              <h3>Quick Access Workspaces</h3>
+              <p>Select any module below to jump straight into that workflow.</p>
+            </div>
+            <span class="muted" id="cardMatchCount" style="font-size:12px">8 modules available</span>
+          </div>
+
+          <div class="hub-cards-grid" id="hubCardsGrid">
+            <a class="hub-card" href="/jira-workspace.html" data-keywords="jira extraction program kb analytics defects ai chat workspace">
+              <div class="hc-top">
+                <div class="hc-icon ic-blue">📊</div>
+                <span class="hc-badge" id="badgeJira">0 issues</span>
+              </div>
+              <h4>Jira Extraction &amp; AI Hub</h4>
+              <p>Load Jira tickets or full Program KB, explore live analytics &amp; defect breakdowns, and ask unified AI questions.</p>
+              <span class="hc-cta">Open Workspace →</span>
+            </a>
+
+            <a class="hub-card" href="/testcase-exporter.html" data-keywords="test case exporter jql zephyr steps markdown word excel bulk context">
+              <div class="hc-top">
+                <div class="hc-icon ic-cap">🧪</div>
+                <span class="hc-badge">100k+ Stream</span>
+              </div>
+              <h4>Test Case Context Exporter</h4>
+              <p>Extract test cases &amp; Zephyr steps by JQL (no AI) into compact Markdown, fast Word (.doc), or Excel CSV.</p>
+              <span class="hc-cta">Launch Exporter →</span>
+            </a>
+
+            <a class="hub-card" href="/bitbucket-hub.html" data-keywords="bitbucket repositories code search commits pull requests branches">
+              <div class="hc-top">
+                <div class="hc-icon ic-blue">📦</div>
+                <span class="hc-badge" id="badgeBB">0 files</span>
+              </div>
+              <h4>Bitbucket Hub</h4>
+              <p>Index multiple repositories by URL or project, inspect code, PRs &amp; commits, and ask architecture questions.</p>
+              <span class="hc-cta">Manage Repos →</span>
+            </a>
+
+            <a class="hub-card" href="/confluence-hub.html" data-keywords="confluence wiki pages spaces documentation cql comments">
+              <div class="hc-top">
+                <div class="hc-icon ic-cyan">📘</div>
+                <span class="hc-badge" id="badgeConf">0 pages</span>
+              </div>
+              <h4>Confluence Hub</h4>
+              <p>Load wiki pages, child trees, comments &amp; attachments from Confluence spaces into your AI knowledge base.</p>
+              <span class="hc-cta">Explore Wiki →</span>
+            </a>
+
+            <a class="hub-card" href="/document-hub.html" data-keywords="documents pdf word docx excel upload requirement coverage gap analysis">
+              <div class="hc-top">
+                <div class="hc-icon ic-cap">📄</div>
+                <span class="hc-badge" id="badgeDoc">0 docs</span>
+              </div>
+              <h4>Document Hub</h4>
+              <p>Upload BRDs, specs, Word, PDF &amp; Excel files (up to 100 MB) and run AI-powered requirement gap checks.</p>
+              <span class="hc-cta">Upload &amp; Ask →</span>
+            </a>
+
+            <a class="hub-card" href="/onboarding-hub.html" data-keywords="onboarding new joiner kt pack handbook quiz glossary studio">
+              <div class="hc-top">
+                <div class="hc-icon ic-blue">🎓</div>
+                <span class="hc-badge">KT Studio</span>
+              </div>
+              <h4>New Joiner KT Studio</h4>
+              <p>Generate role-tailored Day-1 onboarding handbooks, acronym glossaries &amp; quizzes from all loaded sources.</p>
+              <span class="hc-cta">Build KT Pack →</span>
+            </a>
+
+            <a class="hub-card" href="/bitbucket-diagram.html" data-keywords="diagram architecture flow sequence visual svg bitbucket">
+              <div class="hc-top">
+                <div class="hc-icon ic-cyan">🔀</div>
+                <span class="hc-badge">Offline SVG</span>
+              </div>
+              <h4>Bitbucket Flow Diagrams</h4>
+              <p>Generate interactive architecture, API flow &amp; sequence diagrams from your indexed Bitbucket repositories.</p>
+              <span class="hc-cta">View Diagrams →</span>
+            </a>
+
+            <a class="hub-card" href="/how-it-works.html" data-keywords="how it works guide overview pages help architecture faq">
+              <div class="hc-top">
+                <div class="hc-icon ic-soft">📖</div>
+                <span class="hc-badge">Guides</span>
+              </div>
+              <h4>How It Works &amp; Guides</h4>
+              <p>Interactive workflow walkthrough, complete pages directory, button reference, and security overview.</p>
+              <span class="hc-cta">Learn the Flow →</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Compact Live Sources Summary Strip -->
+        <section class="card summary-strip">
+          <div class="strip-left">
+            <strong>Loaded Knowledge Sources</strong>
+            <div class="source-pills" id="homeSourcePills">
+              <span class="sp" id="pillJira">Jira: 0</span>
+              <span class="sp" id="pillProgram">Program KB: Not loaded</span>
+              <span class="sp" id="pillBB">Bitbucket: 0</span>
+              <span class="sp" id="pillConf">Confluence: 0</span>
+              <span class="sp" id="pillDoc">Docs: 0</span>
+              <span class="sp" id="pillAi">AI: Checking...</span>
+            </div>
+          </div>
+          <div class="strip-links">
+            <a href="/pages-guide.html" class="btn sm ghost">🗂️ Pages Guide</a>
+            <a href="/tool-overview.html" class="btn sm ghost">🧭 Tool Overview</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/public/js/home/home.js"></script>
+</body>
+</html>

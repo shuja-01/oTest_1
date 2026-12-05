@@ -52,7 +52,7 @@ function buildDownloadUrl(jobId, fmt, { useSlicers = true } = {}) {
 async function checkJiraSession() {
   try {
     const summary = await api("/api/dashboard/summary");
-    if (summary.defaultJiraUrl && !$("jiraUrl").value.trim()) {
+    if (summary.defaultJiraUrl && $("jiraUrl") && !$("jiraUrl").value.trim()) {
       $("jiraUrl").value = summary.defaultJiraUrl;
     }
     if (summary.connected && summary.user) {
@@ -167,32 +167,36 @@ async function pollJobStatus(includePreview = false) {
   }
 }
 
-$("toggleLoginBtn").onclick = () => $("loginCard").classList.toggle("hidden");
+if ($("toggleLoginBtn")) {
+  $("toggleLoginBtn").onclick = () => $("loginCard")?.classList.toggle("hidden");
+}
 
-$("connectJiraBtn").onclick = async () => {
-  const btn = $("connectJiraBtn");
-  btn.disabled = true;
-  btn.textContent = "⟳ Connecting...";
-  try {
-    const res = await api("/api/connect", {
-      method: "POST",
-      body: JSON.stringify({
-        baseUrl: $("jiraUrl").value.trim(),
-        username: $("jiraUser").value.trim(),
-        secret: $("jiraSecret").value,
-        authType: $("authType").value
-      })
-    });
-    $("jiraSecret").value = "";
-    $("loginCard").classList.add("hidden");
-    setSessionUi(true, `Connected as ${res.displayName || res.username}`);
-  } catch (err) {
-    alert("Jira login failed: " + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "⚡ Connect";
-  }
-};
+if ($("connectJiraBtn")) {
+  $("connectJiraBtn").onclick = async () => {
+    const btn = $("connectJiraBtn");
+    btn.disabled = true;
+    btn.textContent = "⟳ Connecting...";
+    try {
+      const res = await api("/api/connect", {
+        method: "POST",
+        body: JSON.stringify({
+          baseUrl: $("jiraUrl").value.trim(),
+          username: $("jiraUser").value.trim(),
+          secret: $("jiraSecret").value,
+          authType: $("authType").value
+        })
+      });
+      $("jiraSecret").value = "";
+      $("loginCard").classList.add("hidden");
+      setSessionUi(true, `Connected as ${res.displayName || res.username}`);
+    } catch (err) {
+      alert("Jira login failed: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "⚡ Connect";
+    }
+  };
+}
 
 $("jqlPresets").onclick = e => {
   const chip = e.target.closest("[data-jql]");

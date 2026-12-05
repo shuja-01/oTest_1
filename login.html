@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Application Knowledge Hub</title>
+  <link rel="stylesheet" href="/public/css/shared/atlassian-theme.css">
+  <link rel="stylesheet" href="/public/css/login/login.css">
+</head>
+<body>
+  <div class="login-shell">
+    <!-- Left Brand Showcase (Atlassian + Capgemini White & Blue) -->
+    <section class="brand-panel">
+      <div class="brand-top">
+        <div class="brand-mark">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M18 3L31 29H22.2L18 20.5L13.8 29H5L18 3Z" fill="#FFFFFF"/>
+            <path d="M18 14.5L23.5 29H12.5L18 14.5Z" fill="#79E2F2"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-eyebrow">CAPGEMINI • ATLASSIAN WORKSPACE</span>
+          <h1>Application Knowledge Hub</h1>
+        </div>
+      </div>
+
+      <p class="brand-lead">
+        Your unified enterprise workspace for Jira test &amp; defect intelligence, high-scale Test Case context exports, Bitbucket repositories, Confluence wikis, and onboarding KT packs.
+      </p>
+
+      <div class="feature-list">
+        <div class="feature-item">
+          <span class="f-icon">🔒</span>
+          <div>
+            <strong>Read-Only &amp; RAM-Only Session</strong>
+            <span>Jira credentials stay strictly in local server memory and are never written to disk.</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="f-icon">⚡</span>
+          <div>
+            <strong>Zero-API Program Analytics &amp; Unified AI</strong>
+            <span>Slice loaded tickets by Domain &amp; Application instantly and cross-check Jira, code &amp; docs.</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="f-icon">🧪</span>
+          <div>
+            <strong>100k+ Test Case &amp; Zephyr Steps Builder</strong>
+            <span>Stream massive JQL queries into AI-ready Markdown, fast Word, and Excel context packs.</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="f-icon">🎓</span>
+          <div>
+            <strong>One-Click Workspace Profiles &amp; KT Studio</strong>
+            <span>Bundle Jira, Bitbucket &amp; Confluence into reusable Day-1 onboarding starter kits.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="brand-footer">
+        <span>© 2026 Capgemini • Enterprise Knowledge Intelligence</span>
+        <a href="/tool-overview.html">Tool Overview →</a>
+      </div>
+    </section>
+
+    <!-- Right Sign-In Card -->
+    <section class="form-panel">
+      <div class="form-card">
+        <div class="form-header">
+          <span class="pill-blue">Jira Data Center / Cloud Sign-In</span>
+          <h2>Sign in to your workspace</h2>
+          <p>Connect your Jira account to unlock all hubs, analytics, and test case context tools.</p>
+        </div>
+
+        <div id="activeSessionBanner" class="session-banner hidden">
+          <div>
+            <strong>Already signed in</strong>
+            <div id="activeSessionUser" class="muted" style="font-size:12px"></div>
+          </div>
+          <a href="/home.html" class="btn primary">Continue to Home →</a>
+        </div>
+
+        <div id="loginErrorBox" class="error-box hidden" role="alert"></div>
+
+        <form id="loginForm" autocomplete="on">
+          <div class="field">
+            <label for="jiraUrl">Jira Base URL</label>
+            <input id="jiraUrl" class="control" type="url" required placeholder="https://jira.your-company.com" />
+          </div>
+
+          <div class="field">
+            <label for="jiraUser">Login ID / Username</label>
+            <input id="jiraUser" class="control" type="text" required autocomplete="username" placeholder="Enter your Jira username or email" />
+          </div>
+
+          <div class="field">
+            <label for="jiraSecret">Password / Personal Access Token</label>
+            <input id="jiraSecret" class="control" type="password" required autocomplete="current-password" placeholder="Stored in local RAM only" />
+          </div>
+
+          <div class="field">
+            <label for="authType">Authentication Type</label>
+            <select id="authType" class="control">
+              <option value="basic">Basic Auth (Jira Data Center / Server)</option>
+              <option value="bearer">PAT / Bearer Token</option>
+              <option value="cloud">Jira Cloud (Email + API Token)</option>
+            </select>
+          </div>
+
+          <button id="loginSubmitBtn" class="btn primary submit-btn" type="submit">
+            Sign In &amp; Open Home Hub →
+          </button>
+        </form>
+
+        <div class="divider"><span>or explore offline tools</span></div>
+
+        <div class="alt-actions">
+          <a href="/home.html" class="btn alt-btn">Continue without Jira (Docs / Bitbucket / Guides)</a>
+        </div>
+
+        <p class="security-note">
+          🔒 Read-only Jira API access. Your password/token is never persisted to disk, logs, or external servers.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script src="/public/js/login/login.js"></script>
+</body>
+</html>

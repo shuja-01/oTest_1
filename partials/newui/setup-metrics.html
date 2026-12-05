@@ -25,23 +25,23 @@
   </div>
 </section>
 
-<!-- Step 1 & 2: Jira Connection + Data Loader -->
+<!-- Step 1: Jira Context & Program KB Loader -->
 <section class="card setup-card" id="setupSection">
   <div class="setup-header">
     <div class="setup-title-wrap">
       <div class="step-badge">1</div>
       <div>
-        <b style="font-size:14px;color:var(--text)">Jira Connection &amp; Context Loader</b>
+        <b style="font-size:14px;color:var(--text)">Jira Context &amp; Program KB Loader</b>
         <div class="muted" style="font-size:11.5px">
-          Sign in to Jira, pick your Program/Project or Application, and load tickets into memory.
+          Pick your Program/Project or Application and load tickets into memory for live analytics &amp; AI Q&amp;A.
         </div>
       </div>
     </div>
 
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <button id="toggleConfig" class="btn sm primary" type="button"
-        data-tip="Show or hide the Jira login form (Base URL, Username, Password/PAT, Auth Type). Credentials stay in local RAM only.">
-        🔐 Configure Jira
+      <button class="btn sm" type="button" onclick="window.location.href='/login.html?switch=1&next=/jira-workspace.html'"
+        data-tip="Open the dedicated Jira Login page to sign in or switch your Jira credentials (stored in local RAM only).">
+        🔐 Switch Jira Login
       </button>
       <button id="toggleSetupBodyBtn" class="btn sm" type="button"
         data-tip="Collapse or expand the Domain/Application/JQL loader controls to give more screen space to the chat and analytics.">
@@ -51,39 +51,6 @@
   </div>
 
   <div id="setupBody" class="setup-body">
-    <!-- Credentials Panel -->
-    <div id="jiraConfig" class="config-box hidden">
-      <div class="config-grid">
-        <div class="field">
-          <label>Jira Base URL</label>
-          <input id="jiraUrl" placeholder="https://jira.your-company.com"
-            data-tip="Your company's Jira Server / Data Center base URL (e.g., https://jira.company.com)." />
-        </div>
-        <div class="field">
-          <label>Login ID / Username</label>
-          <input id="jiraUser" autocomplete="username" placeholder="Your Jira login ID"
-            data-tip="Your Jira username or enterprise login ID." />
-        </div>
-        <div class="field">
-          <label>Password / API Token</label>
-          <input id="jiraSecret" type="password" autocomplete="current-password" placeholder="Stored in RAM only"
-            data-tip="Your Jira password or Personal Access Token (PAT). Never saved to disk or files." />
-        </div>
-        <div class="field">
-          <label>Auth Type</label>
-          <select id="authType" data-tip="Choose Basic for Jira Data Center username/password, Bearer for PAT, or Cloud for email + API token.">
-            <option value="basic">Basic (Data Center)</option>
-            <option value="bearer">PAT / Bearer token</option>
-            <option value="cloud">Cloud email + API token</option>
-          </select>
-        </div>
-        <button id="connectJira" class="btn primary" type="button"
-          data-tip="Verify your credentials against Jira (read-only) and fetch available Domains, Applications, and Programs.">
-          ⚡ Connect
-        </button>
-      </div>
-    </div>
-
     <!-- Context Mapping & Load Actions -->
     <div class="mapping-grid">
       <div class="field">

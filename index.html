@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/public/css/newui/charts.css">
   <link rel="stylesheet" href="/public/css/newui/modals-responsive.css">
   <link rel="stylesheet" href="/public/css/shared/chat-queue.css">
+  <link rel="stylesheet" href="/public/css/shared/atlassian-theme.css">
 </head>
 
 <body>
@@ -30,29 +31,20 @@
     </div>
 
     <div class="topbar-right">
-      <div id="topConnPill" class="conn-pill" data-tip="Shows your live Jira session status. Click 'Configure Jira' below to sign in or switch credentials.">
+      <button class="btn sm" type="button" onclick="window.location.href='/home.html'"
+        data-tip="Return to the Home Hub Launcher showing cards for every workspace and tool.">
+        ← Home
+      </button>
+
+      <div id="topConnPill" class="conn-pill" style="cursor:pointer" onclick="window.location.href='/login.html?switch=1&next=/jira-workspace.html'"
+        data-tip="Live Jira session status. Click to sign in or switch Jira credentials.">
         <span id="jiraDot" class="connect-dot"></span>
         <span id="connectionText">Not connected</span>
       </div>
 
       <button id="openQuickGuideBtn" class="btn sm ghost" type="button"
-        data-tip="Open a quick 4-step walkthrough popup explaining how to connect Jira, load Program KB, and ask AI questions.">
-        ❓ Quick Guide
-      </button>
-
-      <button class="btn sm ghost" type="button" onclick="window.location.href='/tool-overview.html'"
-        data-tip="Learn what Application Knowledge Hub is about, who uses it, and how all 5 knowledge sources connect.">
-        🧭 Tool Overview
-      </button>
-
-      <button class="btn sm ghost" type="button" onclick="window.location.href='/pages-guide.html'"
-        data-tip="Explore every page in the tool (Main Workspace, Document, Bitbucket, Diagrams, Confluence, KT Pack).">
-        🗂️ Pages Guide
-      </button>
-
-      <button class="btn sm ghost" type="button" onclick="window.location.href='/how-it-works.html'"
-        data-tip="Open the full interactive How It Works guide with architecture diagram, hub walkthroughs, button cheat sheet &amp; FAQ.">
-        📖 How It Works
+        data-tip="Open a quick 4-step walkthrough popup explaining how to load Program KB and ask AI questions.">
+        ❓ Guide
       </button>
 
       <div class="profile-chip" data-tip="Signed-in Jira user profile for this local browser session.">
