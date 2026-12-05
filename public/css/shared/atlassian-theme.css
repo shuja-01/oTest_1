@@ -213,11 +213,6 @@ input.control:focus, select.control:focus, textarea.control:focus,
 }
 
 /* Metric Cards & Badges (Atlassian Blue Accent Harmony) */
-.step-badge {
-  background: #0052cc !important;
-  color: #ffffff !important;
-}
-
 .avatar {
   background: linear-gradient(135deg, #0052cc, #0070ad) !important;
   color: #ffffff !important;
@@ -225,6 +220,59 @@ input.control:focus, select.control:focus, textarea.control:focus,
 
 .progress-fill, .bar > span {
   background: linear-gradient(90deg, #0052cc, #12abdb) !important;
+}
+
+/* Harmonize Chat Bubbles, Tabs, Chips, Starters & Cards Across All Hubs */
+.msg.user, .message.user, .bubble.user {
+  background: #0052cc !important;
+  color: #ffffff !important;
+  border-color: #0052cc !important;
+}
+
+.tab-btn.active, .mode-tabs .tab-btn.active, .studio-tab.active, .nav-pill.active {
+  background: #0052cc !important;
+  border-color: #0052cc !important;
+  color: #ffffff !important;
+}
+
+.chip, .starter, .step-badge, .count-badge, .ai-label, .row-ask-btn {
+  background: #e9f2ff !important;
+  border-color: #cce0ff !important;
+  color: #0052cc !important;
+}
+
+.chip:hover, .starter:hover, .row-ask-btn:hover {
+  background: #d6e8ff !important;
+  border-color: #0052cc !important;
+  color: #0043a8 !important;
+}
+
+.persona-card.active, .dl-btn.primary {
+  border-color: #0052cc !important;
+  background: #0052cc !important;
+  color: #ffffff !important;
+}
+
+.dl-btn.primary:hover:not(:disabled) {
+  background: #0043a8 !important;
+  border-color: #0043a8 !important;
+  color: #ffffff !important;
+}
+
+.persona-card.active .persona-title,
+.persona-card.active .persona-desc,
+.dl-btn.primary span {
+  color: #e6f0ff !important;
+}
+
+.download-box, .profiles-bar {
+  border-color: #cce0ff !important;
+  background: #f7faff !important;
+}
+
+.status-badge {
+  background: #e9f2ff !important;
+  color: #0052cc !important;
 }
 
 /* Clean Scrollbars */
