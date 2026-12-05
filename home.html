@@ -28,6 +28,7 @@
       <nav class="side-nav" aria-label="Main navigation">
         <div class="nav-label">Workspaces</div>
         <a class="nav-item active" href="/home.html"><span class="ni-ic">🏠</span> Home</a>
+        <a class="nav-item" href="/ai-chat.html"><span class="ni-ic">✦</span> Unified AI Chat</a>
         <a class="nav-item" href="/jira-workspace.html"><span class="ni-ic">📊</span> Jira Workspace</a>
         <a class="nav-item" href="/testcase-exporter.html"><span class="ni-ic">🧪</span> Test Case Exporter</a>
         <a class="nav-item" href="/bitbucket-hub.html"><span class="ni-ic">📦</span> Bitbucket Hub</a>
@@ -83,7 +84,8 @@
               <h2 id="welcomeHeading">Welcome to Application Knowledge Hub</h2>
               <p>Your unified Atlassian &amp; Capgemini workspace for Jira analytics, Test Case context exports, Bitbucket repos, Confluence docs, and Day-1 onboarding packs.</p>
               <div class="welcome-actions">
-                <a class="btn primary" href="/jira-workspace.html">Open Jira Workspace →</a>
+                <a class="btn primary" href="/ai-chat.html">✦ Open Unified AI Chat →</a>
+                <a class="btn" href="/jira-workspace.html">📊 Jira Workspace</a>
                 <a class="btn" href="/testcase-exporter.html">🧪 Export Test Cases</a>
               </div>
             </div>
@@ -122,10 +124,20 @@
               <h3>Quick Access Workspaces</h3>
               <p>Select any module below to jump straight into that workflow.</p>
             </div>
-            <span class="muted" id="cardMatchCount" style="font-size:12px">8 modules available</span>
+            <span class="muted" id="cardMatchCount" style="font-size:12px">9 modules available</span>
           </div>
 
           <div class="hub-cards-grid" id="hubCardsGrid">
+            <a class="hub-card" href="/ai-chat.html" data-keywords="unified ai chat full context ask questions all sources cross check jira bitbucket confluence documents">
+              <div class="hc-top">
+                <div class="hc-icon ic-blue">✦</div>
+                <span class="hc-badge" id="badgeUnifiedAi">0/5 sources</span>
+              </div>
+              <h4>Unified AI Knowledge Chat</h4>
+              <p>Send your full loaded context (Jira, Program KB, Bitbucket, Confluence &amp; Docs) together to AI with stop &amp; queue controls.</p>
+              <span class="hc-cta">Ask Full Context →</span>
+            </a>
+
             <a class="hub-card" href="/jira-workspace.html" data-keywords="jira extraction program kb analytics defects ai chat workspace">
               <div class="hc-top">
                 <div class="hc-icon ic-blue">📊</div>

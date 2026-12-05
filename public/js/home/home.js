@@ -49,6 +49,15 @@ async function loadHomeSummary() {
     const confPages = s.confluence?.totalPages || 0;
     const docCount = s.document?.totalDocuments || (s.document?.loaded ? 1 : 0);
 
+    const loadedSourcesCount = [
+      (s.jira?.count || 0) > 0,
+      Boolean(s.program?.loaded),
+      bbFiles > 0,
+      confPages > 0,
+      docCount > 0
+    ].filter(Boolean).length;
+
+    setBadge("badgeUnifiedAi", `${loadedSourcesCount}/5 loaded`, loadedSourcesCount > 0);
     setBadge("badgeJira", jiraCount > 0 ? `${jiraCount.toLocaleString()} issues` : "Ready", jiraCount > 0);
     setBadge("badgeBB", bbFiles > 0 ? `${bbFiles.toLocaleString()} files` : "0 files", bbFiles > 0);
     setBadge("badgeConf", confPages > 0 ? `${confPages.toLocaleString()} pages` : "0 pages", confPages > 0);

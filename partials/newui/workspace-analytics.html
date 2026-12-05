@@ -1,3 +1,125 @@
+<!-- Live Jira / Program Analytics + Zero-API Filter + App Health Table (Top Priority!) -->
+<section id="jiraAnalyticsStrip" class="card analytics-strip hidden" style="margin:0 0 18px 0">
+  <div class="side-title" style="flex-wrap:wrap;gap:10px">
+    <h3 id="analyticsHeading" style="margin:0;font-size:15.5px">Live Jira Ticket Breakdown</h3>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
+      <button id="exportAnalysisHtmlBtn" class="btn sm primary" type="button"
+        data-tip="Download a styled, offline HTML executive report of the currently displayed dashboard analysis (open in browser or Save as PDF).">
+        ⬇ HTML Report
+      </button>
+      <button id="exportAnalysisCsvBtn" class="btn sm" type="button"
+        data-tip="Download the currently displayed breakdown, defect analysis, and Application Health table as an Excel-ready CSV file.">
+        ⬇ CSV (Excel)
+      </button>
+      <button id="exportAnalysisJsonBtn" class="btn sm" type="button"
+        data-tip="Download the raw structured dashboard analytics data as a JSON file.">
+        ⬇ JSON
+      </button>
+    </div>
+  </div>
+
+  <div id="programFilterBar" class="analytics-filter-bar hidden">
+    <label for="analyticsDomainFilter">Domain:</label>
+    <select id="analyticsDomainFilter"
+      data-tip="Instantly slice loaded Program KB charts, counts, and AI chat by Domain with zero Jira API calls.">
+      <option value="">All Domains</option>
+    </select>
+    <label for="analyticsAppFilter">Application:</label>
+    <select id="analyticsAppFilter"
+      data-tip="Instantly slice loaded Program KB charts, counts, and AI chat by Application with zero Jira API calls.">
+      <option value="">All Applications</option>
+    </select>
+    <button id="clearAnalyticsFilterBtn" class="btn sm hidden" type="button"
+      data-tip="Clear the active Domain/Application filter and restore full Program KB analytics.">
+      ✕ Clear Filter
+    </button>
+    <span class="zero-api-badge"
+      data-tip="All filtering happens in local server memory - zero extra Jira API calls and zero rate-limit delay.">
+      ⚡ Instant 0-API Filter
+    </span>
+  </div>
+
+  <div id="issueTypeCardsRow" class="type-cards-row"></div>
+
+  <div class="analytics-grid">
+    <div class="analytics-panel">
+      <h4>All Issue Types</h4>
+      <div id="issueTypeDistList"></div>
+    </div>
+    <div class="analytics-panel">
+      <h4>Status Distribution</h4>
+      <div id="statusDistList"></div>
+    </div>
+    <div class="analytics-panel">
+      <h4>Test Phases</h4>
+      <div id="phaseDistList"></div>
+    </div>
+    <div class="analytics-panel">
+      <h4>Scenarios (Click to Ask AI)</h4>
+      <div id="scenarioChips" class="pills"></div>
+    </div>
+  </div>
+
+  <div id="defectAnalyticsSection" class="defect-analytics-wrap hidden">
+    <div class="app-health-head" style="margin-bottom:8px">
+      <h4>
+        🐞 Defect Analysis Breakdown
+        <span id="defectAnalyticsMeta" class="muted" style="font-weight:600;font-size:11.5px;margin-left:6px"></span>
+      </h4>
+      <span class="ai-label" style="background:var(--rose-soft);color:#be123c;border-color:var(--rose-border)">
+        Mapped via Defect Custom Fields (Severity • Application • Env • Phase • Platform • Country)
+      </span>
+    </div>
+    <div class="analytics-grid" style="margin-top:8px">
+      <div class="analytics-panel">
+        <h4>Defect Severity</h4>
+        <div id="defectSeverityDistList"></div>
+      </div>
+      <div class="analytics-panel">
+        <h4>Test Environment</h4>
+        <div id="defectEnvDistList"></div>
+      </div>
+      <div class="analytics-panel">
+        <h4>Defect Test Phase</h4>
+        <div id="defectPhaseDistList"></div>
+      </div>
+      <div class="analytics-panel">
+        <h4>Platform &amp; Country</h4>
+        <div id="defectPlatformCountryList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appHealthSection" class="app-health-wrap hidden">
+    <div class="app-health-head">
+      <h4>
+        📊 Application Health Comparison
+        <span id="appHealthCount" class="muted" style="font-weight:500;font-size:11.5px"></span>
+      </h4>
+      <input id="appHealthSearch" class="app-health-search" type="text" placeholder="Filter applications..."
+        data-tip="Search applications or domains inside the health comparison table below." />
+    </div>
+    <div class="app-health-scroll">
+      <table class="app-health-table">
+        <thead>
+          <tr>
+            <th>Application</th>
+            <th>Domain</th>
+            <th>Total</th>
+            <th>Test Cases</th>
+            <th>Defects (Open)</th>
+            <th>Stories / UST</th>
+            <th>Defect %</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="appHealthTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
 <!-- Main Workspace: AI Chat + Right Inspector -->
 <section class="workspace">
   <div class="card chat" id="chatCard">
@@ -29,6 +151,10 @@
     <!-- Tier 2: Quick Hub & Chat Utility Toolbar -->
     <div class="chat-head-tools">
       <div class="tool-group">
+        <button class="btn sm primary" type="button" onclick="window.location.href='/ai-chat.html'"
+          data-tip="Open the full-screen dedicated Unified AI Chat Studio across all loaded context sources.">
+          ✦ Full-Screen AI Chat
+        </button>
         <button class="btn sm" type="button" onclick="window.location.href='/bitbucket-hub.html'"
           data-tip="Open Bitbucket Hub to index source code repositories and inspect architecture diagrams.">
           📦 Bitbucket Hub
@@ -153,128 +279,6 @@
       <p id="healthDesc">
         Connect to Jira or load a Bitbucket/Confluence/Document source. Last synced: <span id="lastSync">Not synced yet</span>.
       </p>
-    </div>
-  </div>
-</section>
-
-<!-- Live Jira / Program Analytics + Zero-API Filter + App Health Table -->
-<section id="jiraAnalyticsStrip" class="card analytics-strip hidden">
-  <div class="side-title" style="flex-wrap:wrap;gap:10px">
-    <h3 id="analyticsHeading" style="margin:0;font-size:15.5px">Live Jira Ticket Breakdown</h3>
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-      <span id="analyticsMeta" class="ai-label">Real-time from loaded issues</span>
-      <button id="exportAnalysisHtmlBtn" class="btn sm primary" type="button"
-        data-tip="Download a styled, offline HTML executive report of the currently displayed dashboard analysis (open in browser or Save as PDF).">
-        ⬇ HTML Report
-      </button>
-      <button id="exportAnalysisCsvBtn" class="btn sm" type="button"
-        data-tip="Download the currently displayed breakdown, defect analysis, and Application Health table as an Excel-ready CSV file.">
-        ⬇ CSV (Excel)
-      </button>
-      <button id="exportAnalysisJsonBtn" class="btn sm" type="button"
-        data-tip="Download the raw structured dashboard analytics data as a JSON file.">
-        ⬇ JSON
-      </button>
-    </div>
-  </div>
-
-  <div id="programFilterBar" class="analytics-filter-bar hidden">
-    <label for="analyticsDomainFilter">Domain:</label>
-    <select id="analyticsDomainFilter"
-      data-tip="Instantly slice loaded Program KB charts, counts, and AI chat by Domain with zero Jira API calls.">
-      <option value="">All Domains</option>
-    </select>
-    <label for="analyticsAppFilter">Application:</label>
-    <select id="analyticsAppFilter"
-      data-tip="Instantly slice loaded Program KB charts, counts, and AI chat by Application with zero Jira API calls.">
-      <option value="">All Applications</option>
-    </select>
-    <button id="clearAnalyticsFilterBtn" class="btn sm hidden" type="button"
-      data-tip="Clear the active Domain/Application filter and restore full Program KB analytics.">
-      ✕ Clear Filter
-    </button>
-    <span class="zero-api-badge"
-      data-tip="All filtering happens in local server memory - zero extra Jira API calls and zero rate-limit delay.">
-      ⚡ Instant 0-API Filter
-    </span>
-  </div>
-
-  <div id="issueTypeCardsRow" class="type-cards-row"></div>
-
-  <div class="analytics-grid">
-    <div class="analytics-panel">
-      <h4>All Issue Types</h4>
-      <div id="issueTypeDistList"></div>
-    </div>
-    <div class="analytics-panel">
-      <h4>Status Distribution</h4>
-      <div id="statusDistList"></div>
-    </div>
-    <div class="analytics-panel">
-      <h4>Test Phases</h4>
-      <div id="phaseDistList"></div>
-    </div>
-    <div class="analytics-panel">
-      <h4>Scenarios (Click to Ask AI)</h4>
-      <div id="scenarioChips" class="pills"></div>
-    </div>
-  </div>
-
-  <div id="defectAnalyticsSection" class="defect-analytics-wrap hidden">
-    <div class="app-health-head" style="margin-bottom:8px">
-      <h4>
-        🐞 Defect Analysis Breakdown
-        <span id="defectAnalyticsMeta" class="muted" style="font-weight:600;font-size:11.5px;margin-left:6px"></span>
-      </h4>
-      <span class="ai-label" style="background:var(--rose-soft);color:#be123c;border-color:var(--rose-border)">
-        Mapped via Defect Custom Fields (Severity • Application • Env • Phase • Platform • Country)
-      </span>
-    </div>
-    <div class="analytics-grid" style="margin-top:8px">
-      <div class="analytics-panel">
-        <h4>Defect Severity</h4>
-        <div id="defectSeverityDistList"></div>
-      </div>
-      <div class="analytics-panel">
-        <h4>Test Environment</h4>
-        <div id="defectEnvDistList"></div>
-      </div>
-      <div class="analytics-panel">
-        <h4>Defect Test Phase</h4>
-        <div id="defectPhaseDistList"></div>
-      </div>
-      <div class="analytics-panel">
-        <h4>Platform &amp; Country</h4>
-        <div id="defectPlatformCountryList"></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="appHealthSection" class="app-health-wrap hidden">
-    <div class="app-health-head">
-      <h4>
-        📊 Application Health Comparison
-        <span id="appHealthCount" class="muted" style="font-weight:500;font-size:11.5px"></span>
-      </h4>
-      <input id="appHealthSearch" class="app-health-search" type="text" placeholder="Filter applications..."
-        data-tip="Search applications or domains inside the health comparison table below." />
-    </div>
-    <div class="app-health-scroll">
-      <table class="app-health-table">
-        <thead>
-          <tr>
-            <th>Application</th>
-            <th>Domain</th>
-            <th>Total</th>
-            <th>Test Cases</th>
-            <th>Defects (Open)</th>
-            <th>Stories / UST</th>
-            <th>Defect %</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="appHealthTableBody"></tbody>
-      </table>
     </div>
   </div>
 </section>

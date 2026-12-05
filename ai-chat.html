@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unified AI Chat — Application Knowledge Hub</title>
+  <link rel="stylesheet" href="/public/css/shared/atlassian-theme.css">
+  <link rel="stylesheet" href="/public/css/shared/nav-sidebar.css">
+  <link rel="stylesheet" href="/public/css/shared/chat-queue.css">
+  <link rel="stylesheet" href="/public/css/ai-chat/studio.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">✦</div>
+      <div>
+        <h1>Unified AI Knowledge Chat</h1>
+        <p>Ask grounded questions across all your loaded Jira, Program KB, Bitbucket, Confluence &amp; Document context</p>
+      </div>
+      <span class="tag" id="aiModelTag">AI Ready</span>
+    </div>
+
+    <div class="top-actions">
+      <div class="conn-pill" id="sourcesReadyPill">
+        <span class="dot" id="sourcesReadyDot"></span>
+        <span id="sourcesReadyText">Checking loaded sources...</span>
+      </div>
+      <button id="syncSourcesBtn" class="btn sm" type="button">↻ Sync Sources</button>
+      <button id="exportChatBtn" class="btn sm" type="button">⬇ Export Chat (.md)</button>
+      <button id="clearAiChatBtn" class="btn sm" type="button">🧹 Clear</button>
+      <button class="btn sm primary" type="button" onclick="window.location.href='/home.html'">← Home</button>
+    </div>
+  </header>
+
+  <main class="ai-main">
+    <!-- Loaded Context Sources Strip -->
+    <section class="card context-strip">
+      <div class="cs-head">
+        <div>
+          <h3>Active Loaded Context Sent to AI</h3>
+          <p class="muted">Toggle any loaded source on/off, or click a source link to load more data into server memory.</p>
+        </div>
+        <div class="mode-wrap">
+          <label for="chatModeSelect">Query Mode:</label>
+          <select id="chatModeSelect" class="control" style="min-width:230px;height:36px">
+            <option value="all" selected>✦ All Selected Sources (Unified)</option>
+            <option value="program">Program Knowledge Base Only</option>
+            <option value="jira">Jira Context Only</option>
+            <option value="bitbucket">Bitbucket Codebase Only</option>
+            <option value="confluence">Confluence Wiki Only</option>
+            <option value="document">Uploaded Documents Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="source-cards-grid" id="sourceCardsGrid">
+        <!-- Populated dynamically from /api/dashboard/summary -->
+      </div>
+    </section>
+
+    <!-- Full-Width AI Chat Studio -->
+    <section class="card chat-studio">
+      <div class="messages-feed" id="aiMessages">
+        <div class="msg-row assistant">
+          <div class="msg-bubble">
+            <strong>Unified AI Knowledge Assistant ready.</strong><br>
+            Load context in any hub (Jira, Program KB, Bitbucket, Confluence, or Documents), toggle the sources you want above, and ask cross-source questions here. You can stop responses mid-way or queue multiple questions in sequence.
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-box">
+        <div class="starter-row" id="aiStarters">
+          <button type="button" class="starter" data-prompt="Give an executive summary combining all currently loaded knowledge sources (Jira, Program KB, Bitbucket, Confluence, Documents).">Executive cross-source summary</button>
+          <button type="button" class="starter" data-prompt="Cross-check loaded requirements/documents, Jira test cases, and Bitbucket code — what coverage gaps or missing validations exist?">Find coverage &amp; requirement gaps</button>
+          <button type="button" class="starter" data-prompt="Summarize the top open defects by severity and environment, and relate them to affected applications or code modules.">Analyze defect hotspots &amp; risk</button>
+          <button type="button" class="starter" data-prompt="Explain the end-to-end business workflow and architecture based on all loaded sources with citations.">Explain end-to-end flow</button>
+        </div>
+
+        <div id="aiChatQueueBar" class="chat-queue-bar hidden"></div>
+
+        <div class="input-row">
+          <textarea id="aiQuestionInput" class="control" rows="2" placeholder="Ask across all loaded context (Enter to send / queue, Shift+Enter for new line)..."></textarea>
+          <button id="aiStopBtn" class="stop-chat-btn hidden" type="button">⏹ Stop</button>
+          <button id="aiSendBtn" class="btn primary send-btn" type="button">Send ➤</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/public/js/shared/nav-sidebar.js"></script>
+  <script src="/public/js/shared/chat-queue.js"></script>
+  <script src="/public/js/ai-chat/app.js"></script>
+</body>
+</html>
